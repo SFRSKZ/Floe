@@ -277,6 +277,9 @@ public static class GlassSettings
 
     public static bool VisualizerThemeColours { get; private set; }
 
+    /// <summary>MilkDrop mode: the Blade Runner looks flow as a MilkDrop preset does, each frame drifting over the last.</summary>
+    public static bool VisualizerMilkFlow { get; private set; }
+
     public static bool SignalEqualizer { get; private set; }
 
     /// <summary>The strand curtain plays behind the desktop icons of the primary monitor.</summary>
@@ -392,6 +395,7 @@ public static class GlassSettings
             Language = Enum.TryParse<AppLanguage>(model.Language, true, out var language) ? language : AppLanguage.Auto;
             GlyphNegative = model.GlyphNegative;
             VisualizerThemeColours = model.VisualizerThemeColours;
+            VisualizerMilkFlow = model.VisualizerMilkFlow;
             SignalEqualizer = model.SignalEqualizer;
             StrandWallpaper = model.StrandWallpaper;
             DesktopScene = Array.Find(Effects.Gpu.Desktop.DesktopScenes.Names, n => string.Equals(n, model.DesktopScene, StringComparison.OrdinalIgnoreCase)) ?? "Strands";
@@ -450,6 +454,7 @@ public static class GlassSettings
             if (args.Contains("--no-negative", StringComparer.OrdinalIgnoreCase)) GlyphNegative = false;
             if (args.Contains("--themed", StringComparer.OrdinalIgnoreCase)) VisualizerThemeColours = true;
             if (args.Contains("--equalizer", StringComparer.OrdinalIgnoreCase)) SignalEqualizer = true;
+            if (args.Contains("--milk", StringComparer.OrdinalIgnoreCase)) VisualizerMilkFlow = true;
             var gpuArg = args.FirstOrDefault(a => a.StartsWith("--gpu-viz=", StringComparison.OrdinalIgnoreCase));
             if (gpuArg is not null) GpuVisualizer = gpuArg[10..] is "1" or "on" or "true";
         }
@@ -596,6 +601,18 @@ public static class GlassSettings
         }
 
         StrandWallpaper = enabled;
+        Save();
+        RaiseChanged();
+    }
+
+    public static void SetVisualizerMilkFlow(bool enabled)
+    {
+        if (VisualizerMilkFlow == enabled)
+        {
+            return;
+        }
+
+        VisualizerMilkFlow = enabled;
         Save();
         RaiseChanged();
     }
@@ -984,6 +1001,7 @@ public static class GlassSettings
                 Language = Language.ToString(),
                 GlyphNegative = GlyphNegative,
                 VisualizerThemeColours = VisualizerThemeColours,
+                VisualizerMilkFlow = VisualizerMilkFlow,
                 SignalEqualizer = SignalEqualizer,
                 StrandWallpaper = StrandWallpaper,
                 DesktopScene = DesktopScene,
@@ -1079,6 +1097,8 @@ public static class GlassSettings
         public bool GlyphNegative { get; set; }
 
         public bool VisualizerThemeColours { get; set; }
+
+        public bool VisualizerMilkFlow { get; set; }
 
         public bool SignalEqualizer { get; set; }
 

@@ -439,10 +439,11 @@ internal sealed class VisualizerWindow : Window
         {
             if (_novelLayer is { IsRunning: true })
             {
-                // a playing layer hands over to the next look with a zoom or a push instead of a cut
+                // a playing layer hands over to the next look with a zoom or a push instead of a plain cut; the cyber
+                // strips cut on the beat with a torn tape, like a title sequence cut to the music
                 var scene = GpuSceneCatalog.Create(look);
                 _themed = scene as IThemedGpuScene;
-                var move = (SceneTransition)Dice.Next(Enum.GetValues<SceneTransition>().Length);
+                var move = GlassSettings.Cyber ? SceneTransition.TapeCut : (SceneTransition)Dice.Next((int)SceneTransition.SlideDown + 1);
                 _novelLayer.ChangeScene(scene, move);
                 _novelLook = look;
             }
@@ -685,6 +686,7 @@ internal sealed class VisualizerWindow : Window
     private void ApplySceneColours()
     {
         var theme = GlassSettings.VisualizerThemeColours ? CyberLook.Current : null;
+        Effects.Gpu.BladeRunner.BrScene.MilkMode = GlassSettings.VisualizerMilkFlow;
         if (_themed is not null) _themed.Theme = theme;
         if (_idleScene is not null) _idleScene.Theme = theme;
     }

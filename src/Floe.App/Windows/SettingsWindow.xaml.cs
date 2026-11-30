@@ -581,6 +581,10 @@ public partial class SettingsWindow : Window
         VisualizerThemeToggle.Checked += (_, _) => GlassSettings.SetVisualizerThemeColours(true);
         VisualizerThemeToggle.Unchecked += (_, _) => GlassSettings.SetVisualizerThemeColours(false);
         VisualizerThemeToggle.Visibility = Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
+        VisualizerMilkToggle.IsChecked = GlassSettings.VisualizerMilkFlow;
+        VisualizerMilkToggle.Checked += (_, _) => GlassSettings.SetVisualizerMilkFlow(true);
+        VisualizerMilkToggle.Unchecked += (_, _) => GlassSettings.SetVisualizerMilkFlow(false);
+        VisualizerMilkToggle.Visibility = Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
         StrandWallpaperToggle.IsChecked = GlassSettings.StrandWallpaper;
         foreach (var (toggle, angle) in new[] { (StrandAngleAuto, 0), (StrandAngle1, 1), (StrandAngle2, 2), (StrandAngle3, 3), (StrandAngle4, 4) })
         {

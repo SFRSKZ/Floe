@@ -581,6 +581,8 @@
 
                 <CheckBox x:Name="VisualizerThemeToggle" Style="{StaticResource GlassToggle}" Content="Tema rengini kullan" Margin="0,8,0,0"
                           ToolTip="Görselleştirici kendi renkleri yerine Stüdyo'daki renklerle oynar" />
+                <CheckBox x:Name="VisualizerMilkToggle" Style="{StaticResource GlassToggle}" Content="MilkDrop modu" Margin="0,8,0,0"
+                          ToolTip="BR görünümleri MilkDrop gibi akar: her kare bir öncekinin üstüne kayarak iner, parlak ışık iz bırakır, vuruşta itilir; sessizlikte durur" />
                 <CheckBox x:Name="SignalEqualizerToggle" Style="{StaticResource GlassToggle}" Content="Yatay ekolayzer" Margin="0,8,0,0"
                           ToolTip="Şeritler yerine ortadan yanlara uzanan ince çizgiler" />
                 <CheckBox x:Name="GlyphNegativeToggle" Style="{StaticResource GlassToggle}" Content="Negatif renk" Margin="0,8,0,0"

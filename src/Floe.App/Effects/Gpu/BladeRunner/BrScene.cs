@@ -1,4 +1,5 @@
 using Floe.App.Effects.Gpu;
+using Floe.App.Services;
 using Color = System.Windows.Media.Color;
 
 namespace Floe.App.Effects.Gpu.BladeRunner;
@@ -9,18 +10,21 @@ namespace Floe.App.Effects.Gpu.BladeRunner;
 /// This class gives them the same clock, beat, dock gap and film finish:
 /// <list type="bullet">
 /// <item>the clock only runs while there is sound, so in silence the picture stands still as a photo;</item>
-/// <item>the feedback pass takes four turned-grid samples and may keep a fading trail (<c>Persist</c>);</item>
-/// <item>the show pass tones it (ACES), adds clock-driven grain, fades the top edge; the scene runs on behind the dock.</item>
+/// <item>the feedback pass takes two samples and may keep a fading trail (<c>Persist</c>);</item>
+/// <item>the MilkDrop flow: while there is sound the last frame drifts with the shared motion (out from the middle,
+/// turning, wobbling, kicked by the beat) and fades, and the new frame lands crisp over it (<see cref="MilkMode"/>);</item>
+/// <item>the show pass prints it on the film (mottle, burns, dust), tones it (ACES), adds clock-driven grain and fades
+/// the top edge; the scene runs on behind the dock.</item>
 /// </list>
 /// Port note: production y is down too, so nothing flips; only the namespace and SceneDoc change.
 /// </summary>
 public abstract class BrScene : FeedbackGpuScene
 {
-    private const int ConstantFloats = 76;
+    private const int ConstantFloats = 80;
     private readonly float _persist;
     private readonly Color[] _colours;
     private readonly float[] _bands = new float[24];
-    private float _level, _bass, _mid, _treble, _clock, _kickAge = 9, _snareAge = 9, _seed = 1;
+    private float _level, _bass, _mid, _treble, _clock, _kickAge = 9, _snareAge = 9, _seed = 1, _step = 1;
 
     protected BrScene(string scene, float persist, params Color[] colours)
         : base(ConstantFloats, Header + scene + FeedbackMain, Header + "float3 Scene(float2 p) { return 0; }\n" + ShowMain)
@@ -53,9 +57,22 @@ public abstract class BrScene : FeedbackGpuScene
     /// </summary>
     protected virtual (float Slip, float Mesh, float Burn, float Pitch) Material2 => (0f, .35f, .5f, 3.5f);
 
+    /// <summary>
+    /// The MilkDrop mode, set from the UI and read on the render thread: while it is on, the last frame drifts with the
+    /// shared motion and the new one lands over it, so the shapes leave trails. One flow for every look, the cbuffer's
+    /// <c>Drift</c>: how much of the last frame is left after one frame at 60 fps (<see cref="FlowKeep"/>), how much light it
+    /// loses on top of that each frame, so the dim field dies at once and only the bright light streams on
+    /// (<see cref="FlowKnee"/>), and how far it moves against the shared motion (<see cref="FlowMove"/>). The trail fades
+    /// with the sound, so silence stays still.
+    /// </summary>
+    public static bool MilkMode { get; set; } = GlassSettings.VisualizerMilkFlow;
+
+    private const float FlowKeep = .92f, FlowKnee = .03f, FlowMove = .8f;
+
     protected override void Advance(GpuFrame frame)
     {
         float dt = Math.Clamp(frame.Dt, 0f, .1f);
+        _step = dt * 60;
         var a = frame.Audio;
         static float Ease(float cur, float target, float dt) =>
             cur + ((target - cur) * (1 - MathF.Exp(-dt * (target > cur ? 18f : 4.5f))));
@@ -106,6 +123,10 @@ public abstract class BrScene : FeedbackGpuScene
         d[68] = mat.Erode; d[69] = mat.Grille; d[70] = mat.Mottle; d[71] = mat.Dust;
         var m2 = Material2;
         d[72] = m2.Slip; d[73] = m2.Mesh; d[74] = m2.Burn; d[75] = m2.Pitch;
+        d[76] = MilkMode ? MathF.Pow(FlowKeep, _step) : 0;
+        d[77] = FlowKnee * _step;
+        d[78] = FlowMove;
+        d[79] = _step;
     }
 
     protected static Color Hex(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
@@ -138,6 +159,7 @@ public abstract class BrScene : FeedbackGpuScene
             float4 Film;
             float4 Mat;
             float4 Mat2;
+            float4 Drift;
         };
 
         """ + ShaderHelpers + """
@@ -186,6 +208,28 @@ public abstract class BrScene : FeedbackGpuScene
             return p + (slow * 2.6 + fine * .9) * Mat.x + float2(slip * Mat2.x, 0);
         }
 
+        float4 main(float4 pos : SV_Position) : SV_Target
+        {
+            float2 p = Tear(pos.xy);
+            // two taps are enough now that the shapes are drawn with soft edges; four cost twice as much
+            float3 c = (Scene(p + float2(-.25, -.25)) + Scene(p + float2(.25, .25))) * .5;
+            int2 at = int2(pos.xy);
+            float3 last = Last.Load(int3(at, 0)).rgb;
+            // the MilkDrop flow: the last frame drifts with the shared motion (out from the middle, turning, wobbling,
+            // kicked by the beat) and fades, and the new frame lands over it, so every shape leaves a trail into the
+            // dark round it. The trail is read smoothly, so its edge is soft like the forms and never a ragged pixel
+            // step; it fades fast enough not to blur. The film surface is printed later, in the show pass, so dust and
+            // burns stay where they are and do not smear.
+            float run = saturate(Level * 6.0);
+            float3 echo = Last.SampleLevel(Linear, (pos.xy - MilkFlow(pos.xy) * Drift.z) / Size, 0).rgb;
+            float e = max(max(echo.r, echo.g), max(echo.b, 1e-4));
+            echo *= max(e * Drift.x - Drift.y, 0) / e * run;      // the loss taken from the brightness, so the hue holds
+            return float4(max(c, max(last * Persist, echo)), 1);
+        }
+        """;
+
+    private const string ShowMain = """
+
         float3 Emulsion(float2 p, float3 c)
         {
             // mottle: the light is uneven inside every surface, in two sizes
@@ -214,19 +258,6 @@ public abstract class BrScene : FeedbackGpuScene
 
         float4 main(float4 pos : SV_Position) : SV_Target
         {
-            float2 p = Tear(pos.xy);
-            // two taps are enough now that the shapes are drawn with soft edges; four cost twice as much
-            float3 c = Scene(p + float2(-.25, -.25)) + Scene(p + float2(.25, .25));
-            c = Emulsion(pos.xy, c * .5);
-            float3 last = Last.Load(int3(pos.xy, 0)).rgb;
-            return float4(max(c, last * Persist), 1);
-        }
-        """;
-
-    private const string ShowMain = """
-
-        float4 main(float4 pos : SV_Position) : SV_Target
-        {
             float2 inv = 1.0 / Size;
             float2 uv = pos.xy * inv;
             // a slight lens colour split, stronger toward the screen edges
@@ -237,6 +268,8 @@ public abstract class BrScene : FeedbackGpuScene
             h.g = Last.Load(int3(pos.xy, 0)).g;
             h.b = Last.SampleLevel(Linear, uv - ca, 0).b;
             h = max(h, 0);
+            // the film the light is printed on: mottle, burns, hue drift and dust, fixed to the screen
+            h = Emulsion(pos.xy, h);
 
             // bloom: only the light above the knee spills, in rings of growing radius; the streak is the same spill
             // stretched along x, the anamorphic flare of the title cards

@@ -38,6 +38,14 @@ internal sealed class GpuLayerWindow : IDisposable
     private SceneTransitionPass? _transitionPass;
     private bool _transitionUnavailable;
     private const double MoveSeconds = 1.6;
+    private double _moveSeconds = MoveSeconds;
+    private int _cutVariant;
+    private float _cutSeed;
+    // a scene waiting, ready, for the kick its cut lands on (SceneTransition.TapeCut); after ArmSeconds it cuts anyway
+    private IGpuScene? _armed;
+    private double _armedAt;
+    private const double ArmSeconds = 2.5;
+    private readonly Random _cutDice = new();
     private readonly bool _needAudio;
     private readonly Thread _thread;
     private readonly AutoResetEvent _wake = new(false);
@@ -135,7 +143,8 @@ internal sealed class GpuLayerWindow : IDisposable
 
     /// <summary>
     /// Swaps in another scene without tearing the layer down: the current one keeps drawing while the new one zooms
-    /// or pushes it out over <see cref="MoveSeconds"/>. The layer owns <paramref name="next"/> from here on.
+    /// or pushes it out over <see cref="MoveSeconds"/>, or (<see cref="SceneTransition.TapeCut"/>) it cuts on the next
+    /// kick. The layer owns <paramref name="next"/> from here on.
     /// </summary>
     public void ChangeScene(IGpuScene next, SceneTransition move)
     {
@@ -362,6 +371,8 @@ internal sealed class GpuLayerWindow : IDisposable
             _scene.Dispose();
             _outgoing?.Dispose();
             _outgoing = null;
+            _armed?.Dispose();
+            _armed = null;
             lock (_sceneGate)
             {
                 _pendingScene?.Dispose();
@@ -436,6 +447,7 @@ internal sealed class GpuLayerWindow : IDisposable
         _audio = null;
         try { _scene.ReleaseDevice(); } catch (Exception ex) { Log(ex); }
         try { _outgoing?.ReleaseDevice(); } catch (Exception ex) { Log(ex); }
+        try { _armed?.ReleaseDevice(); } catch (Exception ex) { Log(ex); }
         ReleaseDevice();
         if (_hwnd != IntPtr.Zero)
         {
@@ -667,6 +679,7 @@ internal sealed class GpuLayerWindow : IDisposable
     {
         _scene.Resize(SceneWidth, SceneHeight);
         _outgoing?.Resize(SceneWidth, SceneHeight);
+        _armed?.Resize(SceneWidth, SceneHeight);
         _transitionPass?.Resize(SceneWidth, SceneHeight);
         _ledPass?.Resize(SceneWidth, SceneHeight);
         _turnPass?.Resize(SceneWidth, SceneHeight);
@@ -694,6 +707,7 @@ internal sealed class GpuLayerWindow : IDisposable
         _frame.Wave = _waveRequested;
         _audio?.Read(_frame.Audio, dt);
         _calm.Apply(_frame.Audio, (float)dt);
+        FireArmed();
         _frame.Balance = _frame.Audio.Balance;
         _frame.Cover = _cover;
         _frame.CoverSize = _coverSize;
@@ -793,12 +807,49 @@ internal sealed class GpuLayerWindow : IDisposable
             return;
         }
 
-        // a move still running ends at once: its old scene goes, the scene it brought in becomes the old one
+        // a newer change replaces a cut still waiting for its kick
+        DropArmed();
+        if (move == SceneTransition.TapeCut)
+        {
+            _armed = next;
+            _armedAt = _time;
+            return;
+        }
+
+        StartMove(next, move, 0);
+    }
+
+    // a move still running ends at once: its old scene goes, the scene it brought in becomes the old one
+    private void StartMove(IGpuScene next, SceneTransition move, int variant)
+    {
         DropOutgoing();
         _outgoing = _scene;
         _scene = next;
         _move = move;
         _moveStart = _time;
+        _cutVariant = variant;
+        _cutSeed = (float)(_cutDice.NextDouble() * 97.0);
+        _moveSeconds = SceneTransitionPass.Seconds(move, variant);
+    }
+
+    /// <summary>Cuts to the waiting scene on a kick, or once it has waited long enough (no beat, or no music).</summary>
+    private void FireArmed()
+    {
+        if (_armed is null) return;
+        if (_frame.Audio.Kick <= 0 && _time - _armedAt < ArmSeconds) return;
+        var next = _armed;
+        _armed = null;
+        // mostly torn cuts, sometimes a smear, a dip through black or a focus pull
+        double roll = _cutDice.NextDouble();
+        int variant = roll < .4 ? 0 : roll < .65 ? 1 : roll < .8 ? 2 : 3;
+        StartMove(next, SceneTransition.TapeCut, variant);
+    }
+
+    private void DropArmed()
+    {
+        if (_armed is null) return;
+        try { _armed.ReleaseDevice(); _armed.Dispose(); } catch (Exception ex) { Log(ex); }
+        _armed = null;
     }
 
     private void DropOutgoing()
@@ -813,7 +864,7 @@ internal sealed class GpuLayerWindow : IDisposable
     {
         if (_outgoing is not null && _context is not null)
         {
-            double progress = (_time - _moveStart) / MoveSeconds;
+            double progress = (_time - _moveStart) / _moveSeconds;
             if (progress >= 1 || progress < 0)
             {
                 DropOutgoing();
@@ -828,7 +879,7 @@ internal sealed class GpuLayerWindow : IDisposable
                     _context.ClearRenderTargetView(newTarget, clear);
                     _outgoing.Render(_context, oldTarget, _frame);
                     _scene.Render(_context, newTarget, _frame);
-                    _transitionPass.Apply(_context, target, _move, (float)progress);
+                    _transitionPass.Apply(_context, target, _move, (float)progress, _cutVariant, _cutSeed);
                     return;
                 }
 
@@ -942,6 +993,7 @@ internal sealed class GpuLayerWindow : IDisposable
     private void RecoverDevice()
     {
         DropOutgoing();
+        DropArmed();
         _scene.ReleaseDevice();
         ReleaseDevice();
         _device = GpuDevice.Create();

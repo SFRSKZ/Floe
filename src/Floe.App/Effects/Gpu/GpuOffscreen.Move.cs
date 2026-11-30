@@ -11,7 +11,8 @@ public static partial class GpuOffscreen
 {
     /// <summary>
     /// Handles <c>--render-gpu-move=From;To;Move;dir</c>: one look handing over to another through the live layer's
-    /// transition pass, as PNG frames at 30 fps (a second of the old look, the 1.6 s move, half a second after).
+    /// transition pass, as PNG frames at 30 fps (a second of the old look, the move, half a second after). A cut takes
+    /// its variant after a colon (<c>TapeCut:2</c>); here it starts on the frame the move starts, not on a kick.
     /// </summary>
     public static bool TryRenderMove(string[] args)
     {
@@ -27,15 +28,17 @@ public static partial class GpuOffscreen
             if (parts.Length < 3
                 || !Enum.TryParse<VisualizerStyle>(parts[0].Trim(), true, out var from) || !GpuSceneCatalog.Has(from)
                 || !Enum.TryParse<VisualizerStyle>(parts[1].Trim(), true, out var to) || !GpuSceneCatalog.Has(to)
-                || !Enum.TryParse<SceneTransition>(parts[2].Trim(), true, out var move))
+                || !Enum.TryParse<SceneTransition>(parts[2].Split(':')[0].Trim(), true, out var move))
             {
-                File.WriteAllText(Path.Combine(folder, "render-error.txt"), "usage: --render-gpu-move=FromLook;ToLook;ZoomIn|ZoomOut|SlideLeft|SlideRight|SlideUp|SlideDown;dir");
+                File.WriteAllText(Path.Combine(folder, "render-error.txt"), "usage: --render-gpu-move=FromLook;ToLook;ZoomIn|ZoomOut|SlideLeft|SlideRight|SlideUp|SlideDown|TapeCut[:0-3];dir");
                 Environment.ExitCode = 2;
                 return true;
             }
 
-            const int before = 30, during = 48, after = 15;
-            using var scene = new MovePreview(GpuSceneCatalog.Create(from), GpuSceneCatalog.Create(to), move, before, during);
+            int variant = parts[2].Split(':') is { Length: > 1 } v && int.TryParse(v[1], out int n) ? Math.Clamp(n, 0, SceneTransitionPass.CutVariants - 1) : 0;
+            const int before = 30, after = 15;
+            int during = (int)Math.Round(SceneTransitionPass.Seconds(move, variant) * 30);
+            using var scene = new MovePreview(GpuSceneCatalog.Create(from), GpuSceneCatalog.Create(to), move, variant, before, during);
             RenderFrames(scene, 3840, 126, 1.5f, before + during + after, (frame, index) =>
             {
                 MockFrame(frame, 6 + (index / 30f));
@@ -59,12 +62,12 @@ public static partial class GpuOffscreen
     {
         private readonly IGpuScene _from, _to;
         private readonly SceneTransition _move;
-        private readonly int _start, _length;
+        private readonly int _variant, _start, _length;
         private readonly SceneTransitionPass _pass = new();
 
-        public MovePreview(IGpuScene from, IGpuScene to, SceneTransition move, int start, int length)
+        public MovePreview(IGpuScene from, IGpuScene to, SceneTransition move, int variant, int start, int length)
         {
-            (_from, _to, _move, _start, _length) = (from, to, move, start, length);
+            (_from, _to, _move, _variant, _start, _length) = (from, to, move, variant, start, length);
         }
 
         public int Index { get; set; }
@@ -92,7 +95,7 @@ public static partial class GpuOffscreen
             _from.Render(context, _pass.OldTarget!, frame);
             _to.Render(context, _pass.NewTarget!, frame);
             float progress = Math.Clamp((Index - _start + 1) / (float)_length, 0, 1);
-            _pass.Apply(context, target, _move, progress);
+            _pass.Apply(context, target, _move, progress, _variant, 17.3f);
         }
 
         public void ReleaseDevice()

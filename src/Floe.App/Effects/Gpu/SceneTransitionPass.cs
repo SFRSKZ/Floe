@@ -22,6 +22,13 @@ public enum SceneTransition
     SlideUp,
     /// <summary>The new scene pushes the old one out downwards.</summary>
     SlideDown,
+    /// <summary>
+    /// A cut as in a title sequence cut to the music: the layer holds the new scene back until the next kick and cuts
+    /// on it, and the tape tears for a moment around the cut. Its variants (<see cref="SceneTransitionPass.CutVariants"/>):
+    /// 0 the new picture comes in with bands of rows torn sideways; 1 the old one smears sideways first; 2 the old one
+    /// drops to black and the new one snaps in; 3 the new one comes in out of focus and pulls sharp.
+    /// </summary>
+    TapeCut,
 }
 
 /// <summary>
@@ -53,6 +60,17 @@ internal sealed class SceneTransitionPass : IDisposable
     private ID3D11BlendState? _blend;
     private ID3D11RasterizerState? _raster;
     private ID3D11DepthStencilState? _noDepth;
+
+    /// <summary>How many ways a <see cref="SceneTransition.TapeCut"/> can go.</summary>
+    public const int CutVariants = 4;
+
+    /// <summary>How long a move takes, in seconds.</summary>
+    public static double Seconds(SceneTransition kind, int variant) => kind != SceneTransition.TapeCut ? 1.6 : variant switch
+    {
+        1 => .55,
+        2 => .7,
+        _ => .45,
+    };
 
     /// <summary>Where the outgoing scene draws; null until <see cref="Resize"/> made it.</summary>
     public ID3D11RenderTargetView? OldTarget => _oldTarget;
@@ -117,8 +135,11 @@ internal sealed class SceneTransitionPass : IDisposable
 
     public void Dispose() => ReleaseDevice();
 
-    /// <summary>Lays the two pictures over <paramref name="target"/>: <paramref name="progress"/> 0 is all old, 1 all new.</summary>
-    public void Apply(ID3D11DeviceContext context, ID3D11RenderTargetView target, SceneTransition kind, float progress)
+    /// <summary>
+    /// Lays the two pictures over <paramref name="target"/>: <paramref name="progress"/> 0 is all old, 1 all new.
+    /// A cut takes its <paramref name="variant"/> and a <paramref name="seed"/> for where the tape tears.
+    /// </summary>
+    public void Apply(ID3D11DeviceContext context, ID3D11RenderTargetView target, SceneTransition kind, float progress, int variant = 0, float seed = 0)
     {
         if (_oldView is null || _newView is null || _pixelShader is null || _vertexShader is null || _constants is null) return;
 
@@ -126,6 +147,9 @@ internal sealed class SceneTransitionPass : IDisposable
         _values[1] = _height;
         _values[2] = Math.Clamp(progress, 0, 1);
         _values[3] = (float)kind;
+        _values[4] = variant;
+        _values[5] = seed;
+        _values[6] = (float)Seconds(kind, variant);
 
         context.PSSetShaderResources(0, _noInputs);
         _viewport[0] = new Viewport(0, 0, _width, _height, 0, 1);
@@ -173,6 +197,7 @@ internal sealed class SceneTransitionPass : IDisposable
 
     // Zooms scale about the strip's middle in pixels (not in 0..1), so the picture keeps its proportions on a
     // 30:1 strip. Pushes move by whole pixels, so the edges stay crisp while they travel. Outside a picture is transparent.
+    // The cut counts in seconds from the kick (Spare: variant, seed, length) and steps its tears at film rate.
     private const string BlendPs = """
         cbuffer Params : register(b0)
         {
@@ -204,11 +229,74 @@ internal sealed class SceneTransitionPass : IDisposable
             return tex.SampleLevel(Point, q / Size, 0);
         }
 
+        float H1(float2 q) { return frac(sin(dot(q, float2(12.9898, 78.233))) * 43758.5453); }
+
+        // one frame of torn tape: bands of rows jump sideways and flicker; amount 0 leaves the picture whole
+        float4 Torn(Texture2D<float4> tex, float2 p, float amount, float tick, float seed)
+        {
+            float bh = lerp(3.0, 14.0, H1(float2(tick, seed + 1.7)));
+            float band = floor(p.y / bh);
+            float torn = step(.5, H1(float2(band + 3.1, tick + seed)));
+            float reach = lerp(12.0, 90.0, H1(float2(band, seed + tick * .7)));
+            float off = (H1(float2(band + 7.3, tick + seed * 1.3)) - .5) * 2.0 * reach * amount * torn;
+            float4 c = Pushed(tex, p, float2(off, 0));
+            c.rgb *= 1 + (H1(float2(band + 11.0, tick + seed)) - .5) * .7 * amount * torn;
+            return c;
+        }
+
+        float4 Cut(float2 p)
+        {
+            float t = saturate(Progress) * Spare.z;                    // seconds since the kick
+            int v = (int)round(Spare.x);
+            float seed = Spare.y;
+            float tick = floor(t * 24.0);
+            if (v == 1)
+            {
+                // the old picture smears sideways, then the cut
+                if (t < .12)
+                {
+                    float u = t / .12;
+                    float4 acc = 0;
+                    [unroll] for (int i = 0; i < 8; i++) acc += Torn(Old, p + float2((i - 3.5) * (2.0 + 9.0 * u), 0), .6 * u, tick, seed);
+                    return acc / 8;
+                }
+                t -= .12;
+            }
+            else if (v == 2)
+            {
+                // a dip through black, then the new picture snaps in
+                if (t < .3) return Torn(Old, p, 1, tick, seed) * saturate(1 - t / .06);
+                t -= .3;
+            }
+            else if (v == 3)
+            {
+                // the new picture comes in out of focus and pulls sharp
+                float f = 1 - smoothstep(0, .32, t);
+                if (f > .001)
+                {
+                    float2 c = Size * .5;
+                    float2 q = c + (p - c) / (1 + .05 * f);
+                    float4 acc = 0;
+                    [unroll] for (int i = 0; i < 16; i++)
+                    {
+                        float a = i * 2.39996, r = sqrt((i + .5) / 16.0);
+                        acc += New.SampleLevel(Linear, (q + float2(cos(a), sin(a)) * r * float2(22.0, 6.0) * f) / Size, 0);
+                    }
+                    acc /= 16;
+                    acc.rgb *= 1 + .3 * f;
+                    return acc;
+                }
+                return Pushed(New, p, 0);
+            }
+            return Torn(New, p, pow(saturate(1 - t / .32), 2), tick, seed + 5);
+        }
+
         float4 main(float4 position : SV_Position) : SV_Target
         {
             float2 p = position.xy;
             float e = Ease(saturate(Progress));
             int kind = (int)round(Kind);
+            if (kind == 6) return Cut(p);
 
             if (kind <= 1)
             {
