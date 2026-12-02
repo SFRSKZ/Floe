@@ -99,6 +99,8 @@ public static partial class GpuOffscreen
                 frame.PixelsPerDip = pixelsPerDip;
                 frame.Performance = Performance.Level;
                 frame.Wave = false;
+                // the spans the live layer would clear, so a scene sees the strip as it would on the taskbar
+                frame.Clear = feather is not null ? _lookClear! : Array.Empty<float>();
 
                 VisualizerPalette.Fill(PaletteR, PaletteG, PaletteB, time, BasePrimary);
                 for (int i = 0; i < GpuFrame.PaletteSize; i++)

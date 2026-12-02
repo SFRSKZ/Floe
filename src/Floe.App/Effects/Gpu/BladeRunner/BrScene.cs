@@ -20,7 +20,7 @@ namespace Floe.App.Effects.Gpu.BladeRunner;
 /// </summary>
 public abstract class BrScene : FeedbackGpuScene
 {
-    private const int ConstantFloats = 80;
+    private const int ConstantFloats = 84;
     private readonly float _persist;
     private readonly Color[] _colours;
     private readonly float[] _bands = new float[24];
@@ -127,6 +127,30 @@ public abstract class BrScene : FeedbackGpuScene
         d[77] = FlowKnee * _step;
         d[78] = FlowMove;
         d[79] = _step;
+        var (viewLeft, viewRight) = View(frame.Clear);
+        d[80] = viewLeft;
+        d[81] = viewRight;
+        d[82] = 0;
+        d[83] = 0;
+    }
+
+    /// <summary>
+    /// The widest stretch of the strip the layer does not clear (on the taskbar the icons and the tray are wiped
+    /// after every frame), 0..1: the part that is actually seen, so a look can frame its ends there.
+    /// </summary>
+    private static (float Left, float Right) View(float[] spans)
+    {
+        if (spans.Length < 2) return (0, 1);
+        // the free stretches lie between the cleared spans: (0, s0), (s1, s2), ... (sn, 1)
+        float left = 0, right = 1, widest = -1;
+        for (int i = -1; i < spans.Length; i += 2)
+        {
+            float from = i < 0 ? 0 : Math.Clamp(spans[i], 0, 1);
+            float to = i + 1 < spans.Length ? Math.Clamp(spans[i + 1], 0, 1) : 1;
+            if (to - from > widest) { widest = to - from; left = from; right = to; }
+        }
+
+        return widest > .05f ? (left, right) : (0, 1);
     }
 
     protected static Color Hex(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
@@ -160,6 +184,7 @@ public abstract class BrScene : FeedbackGpuScene
             float4 Mat;
             float4 Mat2;
             float4 Drift;
+            float4 View;     // x, y: the seen stretch of the strip (0..1) when the layer clears spans of it
         };
 
         """ + ShaderHelpers + """
@@ -173,10 +198,13 @@ public abstract class BrScene : FeedbackGpuScene
         float Hash3(float a, float b, float c) { return Hash(float2(a + c * 17.13, b - c * 5.71)); }
 
         // x: 0 at the dock edge, 1 at the screen edge; y: -1 left wing, +1 right, 0 under the dock; z: pixels from the dock edge
+        // With no dock on the strip (the taskbar hands an inverted span, DockL >= DockR) the strip is one piece: a single
+        // wing from the left edge to the right, so the picture neither restarts nor mirrors at a seam in the middle.
         float3 Wing(float x)
         {
+            if (DockL >= DockR) return float3(saturate(x / max(Size.x, 1.0)), 1, x);
             // the wings meet at the dock's centre, so the scene runs on behind the dock instead of stopping at its edges
-            float l = DockL < DockR ? .5 * (DockL + DockR) * Size.x : .5 * Size.x, r = l;
+            float l = .5 * (DockL + DockR) * Size.x, r = l;
             if (x < l) return float3(saturate((l - x) / max(l, 1.0)), -1, l - x);
             return float3(saturate((x - r) / max(Size.x - r, 1.0)), 1, x - r);
         }
@@ -184,7 +212,8 @@ public abstract class BrScene : FeedbackGpuScene
         // the width of one wing in pixels
         float WingPx(float side)
         {
-            float l = DockL < DockR ? .5 * (DockL + DockR) * Size.x : .5 * Size.x, r = l;
+            if (DockL >= DockR) return Size.x;
+            float l = .5 * (DockL + DockR) * Size.x, r = l;
             return side < 0 ? l : Size.x - r;
         }
 
