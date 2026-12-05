@@ -58,9 +58,10 @@ internal sealed class ClearFeatherPass : IDisposable
     /// <param name="spans">Sorted, merged 0..1 pairs; past <see cref="MaxSpans"/> the rest are dropped.</param>
     /// <param name="feather">How far before each span the light starts to fade, in pixels.</param>
     /// <param name="top">The row the spans start at, in pixels; above it (less the ramp) the light is left alone.</param>
-    public void Apply(ID3D11DeviceContext context, ID3D11RenderTargetView target, int width, int height, float[] spans, float feather, float top = 0, float ramp = 1)
+    /// <param name="strength">How strongly the spans clear (1 = full clear, 0 = light blooms through).</param>
+    public void Apply(ID3D11DeviceContext context, ID3D11RenderTargetView target, int width, int height, float[] spans, float feather, float top = 0, float ramp = 1, float strength = 1f)
     {
-        if (_pixelShader is null || _vertexShader is null || _constants is null) return;
+        if (_pixelShader is null || _vertexShader is null || _constants is null || strength <= 0.001f) return;
 
         int count = Math.Min(MaxSpans, spans.Length / 2);
         Array.Clear(_values);
@@ -71,6 +72,7 @@ internal sealed class ClearFeatherPass : IDisposable
         for (int i = 0; i < count * 2; i++) _values[4 + i] = spans[i];
         _values[4 + (MaxSpans * 2)] = Math.Max(0, top);
         _values[5 + (MaxSpans * 2)] = Math.Max(.5f, ramp);
+        _values[6 + (MaxSpans * 2)] = Math.Clamp(strength, 0f, 1f);
 
         context.PSSetShaderResources(0, _noInputs);
         _viewport[0] = new Viewport(0, 0, Math.Max(1, width), Math.Max(1, height), 0, 1);
@@ -115,7 +117,8 @@ internal sealed class ClearFeatherPass : IDisposable
             float4 Spans[4];
             float Top;
             float TopRamp;
-            float2 Pad;
+            float Strength;
+            float Pad;
         };
 
         float4 main(float4 position : SV_Position) : SV_Target
@@ -147,7 +150,7 @@ internal sealed class ClearFeatherPass : IDisposable
 
             // above the bar the peaks run on: the clearing fades in over a few pixels down to its top
             float cover = smoothstep(Top - TopRamp, Top, position.y);
-            return float4(0, 0, 0, (1 - keep) * cover);
+            return float4(0, 0, 0, (1 - keep) * cover * Strength);
         }
         """;
 }

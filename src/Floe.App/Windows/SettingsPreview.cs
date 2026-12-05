@@ -28,6 +28,8 @@ public static class SettingsPreview
             if (window.Content is not FrameworkElement content) return true;
             window.Content = null;
             var stage = new System.Windows.Controls.Border { Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x20, 0x2A)), Child = content };
+            // the theme's colours live on the window (FloeAccent and friends); out of it the buttons' faces drew empty
+            foreach (var key in window.Resources.Keys) stage.Resources[key] = window.Resources[key];
             stage.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             stage.Arrange(new Rect(stage.DesiredSize));
             stage.UpdateLayout();

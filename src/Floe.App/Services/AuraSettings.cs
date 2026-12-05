@@ -36,6 +36,9 @@ public enum CyberActiveStyle
     FocusPop,
     ChromaticEcho,
     PerimeterRunner,
+    // light studies drawn on the icon by ActiveIconEffect (IconLab F14 / F15), instead of the lock mark
+    BlackwallLattice,
+    Barcode,
 }
 
 /// <summary>Colours of the click effect's rim; the values are the shader's Palette constant.</summary>
@@ -60,6 +63,14 @@ public enum AuraEffect
     Logogram,
     CodeRain,
     OneRing,
+    Wraith,
+    // Gondor's own: never picked in the settings, the theme puts it on (see AuraSettings.ActiveEffect)
+    WhiteTree,
+    // Rohan's own, the same way
+    Dawn,
+    // CP77's light studies: never picked here, the cyber active style puts them on (see AuraSettings.ActiveEffect)
+    CyberBlackwall,
+    CyberBarcode,
 }
 
 public sealed class AuraPalette
@@ -97,10 +108,7 @@ public static class AuraSettings
     };
 
     private static readonly Dictionary<string, Color[]> IconCache = new();
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Product.Folder,
-        "aura.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.File("aura.json");
 
     public static AuraColorMode Mode { get; private set; } = AuraColorMode.Palette;
 
@@ -127,6 +135,16 @@ public static class AuraSettings
     public static bool ClickCubes { get; private set; }
 
     public static ClickTone ClickTone { get; private set; } = ClickTone.Dark;
+
+    /// <summary>The effect the dock draws: Gondor always has its White Tree, Rohan its dawn, other themes the one picked.</summary>
+    public static AuraEffect ActiveEffect => GlassSettings.Theme switch
+    {
+        DockTheme.Gondor => AuraEffect.WhiteTree,
+        DockTheme.Rohan => AuraEffect.Dawn,
+        DockTheme.CyberHud when CyberActive == CyberActiveStyle.BlackwallLattice => AuraEffect.CyberBlackwall,
+        DockTheme.CyberHud when CyberActive == CyberActiveStyle.Barcode => AuraEffect.CyberBarcode,
+        _ => Effect,
+    };
 
     public static CyberClickStyle CyberClick { get; private set; } = CyberClickStyle.Glitch;
 
@@ -182,9 +200,7 @@ public static class AuraSettings
             DerezzParticles = model.DerezzParticles;
             Mode = Enum.TryParse<AuraColorMode>(model.Mode, true, out var mode) ? mode : AuraColorMode.Palette;
             Effect = Enum.TryParse<AuraEffect>(model.Effect, true, out var effect) ? effect : AuraEffect.Glow;
-#if CP77
-            Effect = AuraEffect.Neon; // the only one with the theme's hard edges
-#endif
+            if (Floe.Core.Services.Product.Cp77) Effect = AuraEffect.Neon; // the only one with the theme's hard edges
             SpectralIntensity = model.SpectralIntensity <= 0 ? 1.5 : Math.Clamp(model.SpectralIntensity, 0.5, 2.5);
             PaletteIndex = Math.Clamp(model.PaletteIndex, 0, Palettes.Count - 1);
         }

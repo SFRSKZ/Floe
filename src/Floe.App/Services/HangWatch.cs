@@ -21,12 +21,18 @@ public static class HangWatch
     private static long _markAt;
     private static bool _dumped;
     private static string Tag => Product.Cp77 ? "cp77" : "floe";
+    // two docks (or an old one closing while the new one starts) write the same log: the pid tells them apart
+    private static readonly int Pid = Environment.ProcessId;
 
     public static void Start(Dispatcher ui)
     {
         if (_ui is not null) return;
         _ui = ui;
         _lastPong = Stopwatch.GetTimestamp();
+        var build = typeof(HangWatch).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            is [System.Reflection.AssemblyInformationalVersionAttribute info, ..] ? info.InformationalVersion : "?";
+        Log($"start build={build} exe={Environment.ProcessPath}");
         new Thread(Watch) { IsBackground = true, Name = "FloeHangWatch" }.Start();
     }
 
@@ -72,13 +78,19 @@ public static class HangWatch
     {
         try
         {
+            // one file per product, overwritten, so dumps never pile up
             var path = Path.Combine(Path.GetTempPath(), $"floe-hang-{Tag}.dmp");
             using var process = Process.GetCurrentProcess();
             using var file = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-            // full memory, so the managed stacks of every thread can be read back
-            const int type = 0x2 | 0x4 | 0x800 | 0x1000; // FullMemory | HandleData | FullMemoryInfo | ThreadInfo
+            // Full memory (~1 GB) lets the managed stacks of every thread be read back, but writing it makes a freeze
+            // worse, so it is opt-in (FLOE_FULL_DUMP=1). The default keeps the threads, their stacks and what those
+            // point at: native stacks and the stuck call are there, at a few tens of MB.
+            bool full = Environment.GetEnvironmentVariable("FLOE_FULL_DUMP") == "1";
+            int type = full
+                ? 0x2 | 0x4 | 0x800 | 0x1000   // FullMemory | HandleData | FullMemoryInfo | ThreadInfo
+                : 0x1 | 0x4 | 0x40 | 0x1000;   // DataSegs | HandleData | IndirectlyReferencedMemory | ThreadInfo
             bool ok = MiniDumpWriteDump(process.Handle, (uint)process.Id, file.SafeFileHandle, type, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            Log(ok ? $"hang dump {path}" : $"hang dump failed {Marshal.GetLastWin32Error()}");
+            Log(ok ? $"hang dump {path} ({(full ? "full" : "small")})" : $"hang dump failed {Marshal.GetLastWin32Error()}");
         }
         catch (Exception ex)
         {
@@ -90,7 +102,7 @@ public static class HangWatch
     {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} [{Tag}] {line}{Environment.NewLine}");
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} [{Tag} {Pid}] {line}{Environment.NewLine}");
         }
         catch
         {

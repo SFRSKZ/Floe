@@ -15,7 +15,18 @@ public sealed class BrLances : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .05f, .12f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (.3f, .1f, 0f, 3f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.3f, .04f, .25f, .08f);
-    public BrLances() : base(Body, .55f, Hex(0x9FC8FF), Hex(0xFF3A6A), Hex(0xFF2A24), Hex(0xF0F6FF), Hex(0x6A5CFF)) { }
+    // MilkDrop mode: a kick throws the lances in toward the dock, and their bodies ripple with the mids
+    private const string Shape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            return float2(SideX(p.x) * (Kick() * 60.0 + b * 26.0), sin(p.x * .03 - Clock * 12.0) * Mid * 10.0);
+        }
+
+        """;
+
+    public BrLances() : base(Body, Shape, .55f, Hex(0x9FC8FF), Hex(0xFF3A6A), Hex(0xFF2A24), Hex(0xF0F6FF), Hex(0x6A5CFF)) { }
 
     private const string Body = """
         // the colour down a lance, head to tail: cyan, blue, violet, magenta, crimson

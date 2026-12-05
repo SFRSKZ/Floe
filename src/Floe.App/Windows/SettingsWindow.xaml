@@ -309,7 +309,6 @@
             <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel>
             <StackPanel x:Name="LookPage">
-                <StackPanel x:Name="StudioHost" />
                 <TextBlock x:Name="ThemeTitle" Text="Tema" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
                 <WrapPanel x:Name="ThemeRow">
                     <RadioButton x:Name="ThemeNone" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Yok" />
@@ -317,8 +316,19 @@
                                  ToolTip="Siyah cam, buz mavisi ışık çizgileri, mavi OLED" />
                     <RadioButton x:Name="ThemeTronAres" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Tron: Ares"
                                  ToolTip="Siyah cam, kırmızı ışık çizgileri, kırmızı OLED" />
+                    <RadioButton x:Name="ThemeRohan" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Rohan"
+                                 ToolTip="Riddermark zümrüt cam, Meduseld altın örgü işleme, Ak At sancağı ve Pelennor şafağı" />
+                    <RadioButton x:Name="ThemeGondor" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Gondor"
+                                 ToolTip="Gece mermeri cam, gümüş korniş işleme, Ak Ağaç arması ve İşaret Ateşleri" />
+                    <RadioButton x:Name="ThemeMordor" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Mordor"
+                                 ToolTip="Volkanik obsidyen cam, kara demir &amp; kor rün işleme, Sauron'un Gözü ve Hüküm Dağı közleri" />
+                    <RadioButton x:Name="ThemeDwarves" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Cüceler"
+                                 ToolTip="Khazad-dûm bazalt cam, Erebor geometrik rün işleme, canlı Arkentaşı ve İthildin ışığı" />
+                    <RadioButton x:Name="ThemeCp77" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="CP77"
+                                 ToolTip="Cyberpunk dock, kendi ayarlarıyla; geçişte Floe One yeniden başlar" />
                 </WrapPanel>
                 <Border Height="6" />
+                <StackPanel x:Name="StudioHost" />
                 <CheckBox x:Name="DockColorToggle"
                           Style="{StaticResource GlassToggle}"
                           Content="Dock rengini kendim seçeyim"
@@ -383,6 +393,8 @@
                     <RadioButton x:Name="EffectLogogram" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Logogram" />
                     <RadioButton x:Name="EffectCodeRain" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Kod yağmuru" />
                     <RadioButton x:Name="EffectOneRing" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Tek yüzük" />
+                    <RadioButton x:Name="EffectWraith" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Gölge dünya"
+                                 ToolTip="Aktif ikonun ortası net kalırken kenarlarından fırtınalı hayalet sis ve ışık kuyrukları yayılır" />
                 </WrapPanel>
 
                 <StackPanel x:Name="IntensityPanel" Margin="0,4,0,0">
@@ -494,6 +506,10 @@
                                  ToolTip="Rastgele yanıp sönen ateşböcekleri şarkı ilerledikçe ritme kilitlenip birlikte yanar" />
                     <RadioButton x:Name="VisualizerLookFerrofluid" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ferrosıvı"
                                  ToolTip="Manyetik sıvı şerit: her frekans bandı sıvıdan diken çıkarır, bas vuruşta dikenler fışkırır" />
+                    <RadioButton x:Name="VisualizerLookMithril" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Mithril"
+                                 ToolTip="Sıvı gerçek-gümüş dalgaları, ince mithril zırh halkaları ve yıldız ışığı parıltısı" />
+                    <RadioButton x:Name="VisualizerLookWraithWorld" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Gölge Dünya"
+                                 ToolTip="Yüzük takıldığında görünen gölge dünya: keskin kenarlardan fırtınalı kül-yeşili hayalet sis akışı" />
                     <RadioButton x:Name="VisualizerLookSilkContour" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İpek kontur" />
                     <RadioButton x:Name="VisualizerLookOled" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="OLED ekran" />
                     <RadioButton x:Name="VisualizerLookLed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="LED ekran"
@@ -550,12 +566,14 @@
                                  ToolTip="Termal Monowire plazma teli: karanlık duman içinde kırbaçlanan akkor tel ve kick&apos;te anamorfik sinema mercek parlaması" />
                     <RadioButton x:Name="VisualizerLookCyberStrands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Tel Perde"
                                  ToolTip="Noktalı tellerden kızıl perde: müzikle dalgalanan, vuruşta saçılan hatlar ve mavi gölge" />
-                    <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Ufuk"
-                                 ToolTip="Bladerunner: ufka yayılan şehir ışıkları, yavaş nefes alan pencere ızgarası" />
+                    <RadioButton x:Name="VisualizerLookCyberQuadra" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Quadra"
+                                 ToolTip="Quadra Turbo-R arka lambası: beş ince kırmızı hat sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
+                    <RadioButton x:Name="VisualizerLookCyberAldecaldos" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Aldecaldos"
+                                 ToolTip="Aldecaldos klanının Badlands konvoyu: kum ortasında kor turuncusu ufuk, üst ve alt kenarda dikişli deri kuşak; her konvoy lambası bir banda bağlı, kick dalga yollar, snare parlatır" />
+                    <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
+                                 ToolTip="Bladerunner: noktalardan oluşan yeşil-turkuaz cam şişeler, sesle dolup boşalır, şekilleri sürekli akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrLightBands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Işık bantları"
                                  ToolTip="Bladerunner: ince dikmelerle hücrelenmiş ışık bandı, amber ve buz mavisi bloklar, ortada sıcak çizgi" />
-                    <RadioButton x:Name="VisualizerLookCyberBrPulseLine" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Nabız hattı"
-                                 ToolTip="Bladerunner: sabit sütunlu nabız çizgisi, iğneler bantla yükselir" />
                     <RadioButton x:Name="VisualizerLookCyberBrHangingFlames" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Sarkan alevler"
                                  ToolTip="Bladerunner: pembe-turuncu banttan sarkan mavi alev sütunları; kenardan dock&apos;a yanma dalgası" />
                     <RadioButton x:Name="VisualizerLookCyberBrWarmColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Sıcak sütunlar"
@@ -572,8 +590,10 @@
                                  ToolTip="Bladerunner: ekran kenarına çakılı ışık mızrakları, parlaklık müziği izler" />
                     <RadioButton x:Name="VisualizerLookCyberBrGreenOrbs" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Yeşil küreler"
                                  ToolTip="Bladerunner: yeşil metaball küreler, kenarlarında keskin taneler" />
-                    <RadioButton x:Name="VisualizerLookCyberBrChevron" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Şerit ok"
-                                 ToolTip="Bladerunner: büyük ok formu, kenar ışıkları ve glitch şeritleri" />
+                    <RadioButton x:Name="VisualizerLookCyberBrSmokeColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Duman sütunları"
+                                 ToolTip="Bladerunner: ortada kırmızı çizgi, üstünde mum alevleri, altında mavi ovaller, solda iğ alevler" />
+                    <RadioButton x:Name="VisualizerLookCyberBrScanColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Tarama sütunları"
+                                 ToolTip="Bladerunner: yatay tarama çizgilerinden kırık neon sütunlar, VHS yırtılması ve renk kayması" />
                     <RadioButton x:Name="VisualizerLookPrism" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Cam prizma" />
                     <RadioButton x:Name="VisualizerLookWheat" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Başak tarlası" />
                     <RadioButton x:Name="VisualizerLookRibbon" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Işık şeridi" />

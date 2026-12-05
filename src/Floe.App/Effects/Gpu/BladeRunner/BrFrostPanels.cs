@@ -9,8 +9,23 @@ public sealed class BrFrostPanels : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (.4f, .2f, .25f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (0f, .2f, .2f, 3.5f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.22f, .05f, .8f, .05f);
+    // MilkDrop mode: the panels swell from their own middles with their band and a snare shatters them into shards
+    private const string Shape = """
 
-    public BrFrostPanels() : base(Body, 0, Hex(0x1630C8), Hex(0x3AA0FF), Hex(0xEAF4FF), Hex(0xC81A12), Hex(0x7A3AD8)) { }
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            float2 size = float2(52.0, Size.y * .5);
+            float2 cell = floor(p / size);
+            float2 mid = (cell + .5) * size;
+            float2 shard = float2(Hash(cell + 1.3), Hash(cell * 1.7 + 8.1)) - .5;
+            return (mid - p) * .35 * b + shard * Snr() * 36.0;
+        }
+
+        """;
+
+
+    public BrFrostPanels() : base(Body, Shape, 0, Hex(0x1630C8), Hex(0x3AA0FF), Hex(0xEAF4FF), Hex(0xC81A12), Hex(0x7A3AD8)) { }
 
     private const string Body = """
         // a 3x5 pixel font for the die's code labels: 0-9, A-F, a dash (rows top to bottom, 3 bits each)

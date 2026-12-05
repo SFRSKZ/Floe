@@ -45,7 +45,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
                  + tex2D(Input, uv + float2(0, px.y)).a + tex2D(Input, uv - float2(0, px.y)).a) * 0.25;
     float rim = saturate((1.0 - inner) * 2.5);
     float arc = pow(saturate(dot(normal, normalize(float2(-0.7, -0.7)))), 8.0);
-    float caustic = pow(saturate(normal.y), 6.0) * exp(-pow(h - 0.72, 2.0) / 0.025);
+    float band = h - 0.72;
+    float caustic = pow(saturate(normal.y), 6.0) * exp(-band * band / 0.025);
     glass *= 1.0 - nearEdge * 0.22;
     glass += rim * 0.55 + arc * nearEdge * 0.65 + caustic * 0.24;
     return float4(saturate(glass) * alpha, alpha);

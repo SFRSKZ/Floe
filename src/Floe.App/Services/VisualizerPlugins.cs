@@ -25,7 +25,7 @@ internal static class VisualizerPlugins
     /// <summary>The folder a user drops plugins into.</summary>
     public static string UserFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Floe",
+        Floe.Core.Services.Product.Folder,
         "plugins");
 
     public static void Reload()

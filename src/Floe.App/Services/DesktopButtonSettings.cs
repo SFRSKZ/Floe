@@ -29,10 +29,7 @@ public static class DesktopButtonSettings
         ("Gül", Color.FromRgb(0xFF, 0xB6, 0xD5)),
     };
 
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Product.Folder,
-        "desktop-button.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.File("desktop-button.json");
 
     public static double Size { get; private set; } = 0.72;
 

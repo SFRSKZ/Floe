@@ -28,6 +28,25 @@ public sealed class ShaderCacheTests
     }
 
     [Fact]
+    public void Every_icon_study_is_prebuilt()
+    {
+        // IconLab.Source: Lab.Head + the study + Lab.Foot, run as ps_3_0. A missing one is compiled on the UI thread
+        // the first time a theme picks it (Rohan's Dawn froze the dock for up to 24 s).
+        var lab = Path.Combine(RepoRoot(), "src", "Floe.App", "Effects", "ActiveIcon", "Lab");
+        var cache = Path.Combine(RepoRoot(), "src", "Floe.App", "Effects", "ShaderCache");
+        var head = File.ReadAllText(Path.Combine(lab, "Lab.Head.hlsl"));
+        var foot = File.ReadAllText(Path.Combine(lab, "Lab.Foot.hlsl"));
+        var studies = Directory.GetFiles(lab, "*.hlsl").Where(f => !Path.GetFileName(f).StartsWith("Lab.")).ToList();
+        Assert.NotEmpty(studies);
+        foreach (var study in studies)
+        {
+            var source = System.Text.Encoding.UTF8.GetBytes(head + "\n" + File.ReadAllText(study) + "\n" + foot);
+            Assert.True(File.Exists(Path.Combine(cache, ShaderKey.For(source, "ps_3_0") + ".cso")),
+                $"{Path.GetFileName(study)} changed: run python tools/compile-shaders.py");
+        }
+    }
+
+    [Fact]
     public void Key_ignores_line_endings()
     {
         Assert.Equal(ShaderKey.For("a\r\nb"u8.ToArray(), "ps_3_0"), ShaderKey.For("a\nb"u8.ToArray(), "ps_3_0"));

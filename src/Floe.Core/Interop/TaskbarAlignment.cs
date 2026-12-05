@@ -4,17 +4,17 @@ using Microsoft.Win32;
 namespace Floe.Core.Interop;
 
 /// <summary>
-/// Where Windows opens its Start menu: in the middle or at the left, as the taskbar's alignment says. A dock laid out
-/// as a taskbar keeps its start button at the left, so while it runs the alignment is turned left; the value Windows
-/// had before is kept under Floe's own key and put back when the dock gives the taskbar back, even after a crash.
+/// Earlier docks turned the taskbar's alignment left while they ran (Defender flagged that registry write), keeping
+/// the value Windows had under Floe's own key. Floe One no longer writes it: the Start menu is slid over the dock's
+/// start button instead (<see cref="StartMenuPlacer"/>). This puts the kept value back once and forgets it.
 /// </summary>
 public static class TaskbarAlignment
 {
     private const string ExplorerKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
     private const string AlignValue = "TaskbarAl";
     private const string FloeKey = @"Software\Floe";
+    private const string SavedSuffix = ".TaskbarAlBefore";
 
-    private const int Left = 0;
     // Windows 11 aligns to the middle when the value is missing
     private const int Centre = 1;
 
@@ -25,37 +25,44 @@ public static class TaskbarAlignment
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessageTimeout(IntPtr hWnd, int msg, IntPtr wParam, string lParam, int flags, int timeout, out IntPtr result);
 
-    /// <summary>left: the dock is a taskbar now; otherwise the alignment Windows had comes back.</summary>
-    public static void Apply(bool left, string product)
+    /// <summary>
+    /// The value an older dock kept, if any, goes back to Windows and every kept value is deleted. The docks Floe One
+    /// replaced come first: a Floe One that ran before this change saved what they had already turned left.
+    /// Returns what was done, for the log, or null when there was nothing to restore.
+    /// </summary>
+    public static string? RestoreOnce(IReadOnlyList<string> legacyProducts, string product)
     {
         try
         {
-            var savedName = $"{product}.TaskbarAlBefore";
-            using var floe = Registry.CurrentUser.CreateSubKey(FloeKey);
+            using var floe = Registry.CurrentUser.OpenSubKey(FloeKey, writable: true);
+            if (floe is null) return null;
+            var names = floe.GetValueNames().Where(n => n.EndsWith(SavedSuffix, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (names.Count == 0) return null;
+
+            int? saved = null;
+            foreach (var name in legacyProducts.Append(product))
+            {
+                if (floe.GetValue(name + SavedSuffix) is int value)
+                {
+                    saved = value;
+                    break;
+                }
+            }
+
+            foreach (var name in names) floe.DeleteValue(name, false);
+            if (saved is null) return $"forgot {names.Count} kept alignment(s)";
+
             using var explorer = Registry.CurrentUser.CreateSubKey(ExplorerKey);
-            var current = explorer.GetValue(AlignValue) is int value ? value : Centre;
-            var saved = floe.GetValue(savedName) as int?;
+            var current = explorer.GetValue(AlignValue) is int now ? now : Centre;
+            if (current == saved.Value) return $"alignment already {saved.Value}, forgot {names.Count} kept value(s)";
 
-            if (left)
-            {
-                // the first time only: a crash leaves the old value behind, and it must not be overwritten with left
-                if (saved is null) floe.SetValue(savedName, current, RegistryValueKind.DWord);
-                if (current == Left) return;
-                explorer.SetValue(AlignValue, Left, RegistryValueKind.DWord);
-            }
-            else
-            {
-                if (saved is null) return;
-                floe.DeleteValue(savedName, false);
-                if (current == saved.Value) return;
-                explorer.SetValue(AlignValue, saved.Value, RegistryValueKind.DWord);
-            }
-
+            explorer.SetValue(AlignValue, saved.Value, RegistryValueKind.DWord);
             SendMessageTimeout((IntPtr)HwndBroadcast, WmSettingChange, IntPtr.Zero, "TraySettings", SmtoAbortIfHung, 500, out _);
+            return $"alignment {current} -> {saved.Value}, forgot {names.Count} kept value(s)";
         }
-        catch
+        catch (Exception ex)
         {
-            // the Start menu opening in the middle is no reason to stop the dock
+            return $"restore failed: {ex.Message}";
         }
     }
 }

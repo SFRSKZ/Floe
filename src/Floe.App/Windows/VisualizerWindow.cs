@@ -182,9 +182,22 @@ internal sealed class VisualizerWindow : Window
         PlaceWeb();
     }
 
+    /// <summary>
+    /// The dock's gap alone, the strip staying where it is: the gap closes while the dock sleeps, and a resize would
+    /// wipe a feedback look's field.
+    /// </summary>
+    public void SetGapRect(Rect dockRect)
+    {
+        if (dockRect == _dockRect) return;
+        _dockRect = dockRect;
+        PlacePanel(_bounds);
+        PlaceWeb();
+    }
+
     /// <summary>Spans of the strip (0..1 pairs) the GPU looks leave empty; an empty array clears nothing.</summary>
     /// <param name="top">How far down the strip (0..1) the spans start: above that the light runs on unbroken.</param>
-    public void SetClear(float[] spans, float top = 0)
+    /// <param name="strength">How strongly the spans clear (1 = full clear, 0 = light blooms through).</param>
+    public void SetClear(float[] spans, float top = 0, float strength = 1f)
     {
         // a crowded bar gives overlapping spans: merged, the mask never fades back in where two of them meet
         spans = Floe.Core.Services.ClearSpans.Merge(spans);
@@ -193,50 +206,115 @@ internal sealed class VisualizerWindow : Window
         // as the GPU layers' (ClearFeatherPass)
         // the icons move while they animate and set the spans every frame: the mask is only redrawn when it changes
         _clearTop = top;
-        var maskKey = (string.Join(',', spans) + "|" + top.ToString("F3", System.Globalization.CultureInfo.InvariantCulture), _bounds.Width, _bounds.Height);
-        if (maskKey != _clearMaskKey)
-        {
-            _clearMaskKey = maskKey;
-            _root.OpacityMask = _bounds.Width >= 1 && _bounds.Height >= 1
-                ? RoundClearMask(spans, _bounds.Width, _bounds.Height, top)
-                : ClearMask(spans, _bounds.Width > 0 ? ClearFeatherDip / _bounds.Width : 0);
-        }
+        strength = Math.Clamp(strength, 0f, 1f);
+        _clearStrength = strength;
+        _clearSpans = spans;
+        // a GPU look clears the gap itself on its own layer and the WPF root is empty then: no mask is built
+        if (GpuCarryingClear) _maskKeyValid = false;
+        else SetWpfMask(spans, top, strength);
 
-        _gpu?.SetClear(spans, top);
-        _holo?.SetClear(spans, top);
-        _cubeLayer?.SetClear(spans, top);
-        _novelLayer?.SetClear(spans, top);
-        _idleLayer?.SetClear(spans, top);
-        _oled?.SetClear(spans, top);
+        _gpu?.SetClear(spans, top, strength);
+        _holo?.SetClear(spans, top, strength);
+        _cubeLayer?.SetClear(spans, top, strength);
+        _novelLayer?.SetClear(spans, top, strength);
+        _idleLayer?.SetClear(spans, top, strength);
+        _oled?.SetClear(spans, top, strength);
     }
 
-    private (string, double, double) _clearMaskKey;
+    // whether a GPU layer carries the strip's look right now: it runs ClearFeatherPass over its own gap
+    private bool GpuCarryingClear => _gpu is { IsRunning: true } || _holo is { IsRunning: true } || _cubeLayer is { IsRunning: true }
+        || _novelLayer is { IsRunning: true } || _idleLayer is { IsRunning: true } || _oled is { IsRunning: true };
+
     private float _clearTop;
+    private float _clearStrength = 1f;
+    private float[]? _clearSpans;
+
+    // the mask last built: span edges in whole device pixels, the strip's pixel size, top row and strength
+    private int[] _maskEdges = new int[8];
+    private int _maskEdgeCount;
+    private int _maskWidth, _maskHeight, _maskTopRow, _maskStrengthKey = -1;
+    private bool _maskKeyValid;
+    private bool _maskPixelPath = true;
+    // redrawn in place while the strip keeps its size
+    private byte[]? _maskPixels;
+
+    // the WPF mask over the strip; the icons move every frame, so an unchanged mask is left as it is
+    private void SetWpfMask(float[] spans, float top, float strength)
+    {
+        if (strength <= 0.005f)
+        {
+            if (_maskStrengthKey == 0) return;
+            _maskStrengthKey = 0;
+            _maskKeyValid = false;
+            _root.OpacityMask = null;
+            return;
+        }
+
+        double widthDip = _bounds.Width, heightDip = _bounds.Height;
+        bool pixels = widthDip >= 1 && heightDip >= 1;
+        int width = pixels ? Math.Clamp((int)Math.Round(widthDip), 1, 8192) : Math.Max(1, (int)Math.Round(widthDip));
+        int height = pixels ? Math.Clamp((int)Math.Round(heightDip), 1, 512) : Math.Max(1, (int)Math.Round(heightDip));
+        int count = spans.Length & ~1;
+        int topRow = (int)Math.Round(top * height);
+        int strengthKey = (int)Math.Round(strength * 100);
+        // hover moves the spans in half-DIP steps: quantized to device pixels the same key is reused, no rebuild
+        if (_maskKeyValid && _maskPixelPath == pixels && _maskStrengthKey == strengthKey && _maskWidth == width
+            && _maskHeight == height && _maskTopRow == topRow && _maskEdgeCount == count && EdgesMatch(spans, width))
+            return;
+
+        EnsureMaskEdges(count);
+        for (int i = 0; i < count; i++) _maskEdges[i] = MaskEdge(spans[i], width);
+        _maskEdgeCount = count;
+        _maskPixelPath = pixels;
+        _maskWidth = width;
+        _maskHeight = height;
+        _maskTopRow = topRow;
+        _maskStrengthKey = strengthKey;
+        _maskKeyValid = true;
+        _root.OpacityMask = pixels
+            ? RoundClearMask(_maskEdges, count, width, height, topRow, strength, widthDip)
+            : ClearMask(spans, widthDip > 0 ? ClearFeatherDip / widthDip : 0);
+    }
+
+    private void EnsureMaskEdges(int count)
+    {
+        if (_maskEdges.Length < count) _maskEdges = new int[Math.Max(8, count)];
+    }
+
+    private static int MaskEdge(float value, int width) => Math.Clamp((int)Math.Round(value * width), 0, width);
+
+    private bool EdgesMatch(float[] spans, int width)
+    {
+        for (int i = 0; i < _maskEdgeCount; i++)
+            if (_maskEdges[i] != MaskEdge(spans[i], width)) return false;
+        return true;
+    }
 
     // how far the light thins out outside a cleared span, in DIP (the GPU layers use the same)
     private const double ClearFeatherDip = 36;
 
     /// <summary>
     /// Keeps every icon/group span completely clear (alpha = 0) and feathers smoothly outside each open boundary
-    /// into the free glass, matching ClearFeatherPass on the GPU.
+    /// into the free glass, matching ClearFeatherPass on the GPU. <paramref name="edges"/> are whole device pixels.
     /// </summary>
-    private static Brush? RoundClearMask(float[] spans, double widthDip, double heightDip, float top = 0)
+    private Brush? RoundClearMask(int[] edges, int count, int width, int height, int topRow, float strength, double widthDip)
     {
-        if (spans.Length < 2) return null;
-        int width = Math.Clamp((int)Math.Round(widthDip), 1, 8192), height = Math.Clamp((int)Math.Round(heightDip), 1, 512);
-        double feather = ClearFeatherDip * width / widthDip;
-        var pixels = new byte[width * height * 4];
-        double topRow = top * height;
+        if (count < 2) return null;
+        int bytes = width * height * 4;
+        // the strip keeps its size while the icons move: the same buffer is redrawn
+        if (_maskPixels is null || _maskPixels.Length != bytes) _maskPixels = new byte[bytes];
+        var pixels = _maskPixels;
+        double feather = (ClearFeatherDip + ((1f - strength) * 56.0)) * width / widthDip;
         for (int y = 0; y < height; y++)
         {
-            // above the bar the light is left whole, the clearing fades in over 4 DIP down to its top
+            // above the bar the light is left whole, the clearing fades in over 4 pixels down to its top
             double cover = Smooth(topRow - 4, topRow, y + .5);
             for (int x = 0; x < width; x++)
             {
                 double px = x + .5, keep = 1;
-                for (int i = 0; i + 1 < spans.Length; i += 2)
+                for (int i = 0; i < count; i += 2)
                 {
-                    double a = spans[i] * width, b = spans[i + 1] * width;
+                    double a = edges[i], b = edges[i + 1];
                     if (px >= a && px <= b)
                     {
                         keep = 0;
@@ -248,7 +326,7 @@ internal sealed class VisualizerWindow : Window
                 }
 
                 // premultiplied white: only the alpha counts in a mask
-                byte alpha = (byte)Math.Round(Math.Clamp(1 - ((1 - keep) * cover), 0, 1) * 255);
+                byte alpha = (byte)Math.Round(Math.Clamp(1 - ((1 - keep) * cover * strength), 0, 1) * 255);
                 int at = ((y * width) + x) * 4;
                 pixels[at] = pixels[at + 1] = pixels[at + 2] = pixels[at + 3] = alpha;
             }
@@ -305,8 +383,8 @@ internal sealed class VisualizerWindow : Window
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrPulseLine or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrChevron
-        or VisualizerStyle.Chladni or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberAldecaldos
+        or VisualizerStyle.Chladni or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
         or VisualizerStyle.Stardust or VisualizerStyle.DustWave or VisualizerStyle.DustMilk;
 
     public void PlaceBelowDock(IntPtr dock)
@@ -480,6 +558,9 @@ internal sealed class VisualizerWindow : Window
         // a GPU layer carries its look by itself; this window only fades out what it drew before
         running &= !(dust || oled || holo || cubes || novel || idleOn || web);
         _running = running;
+        // the mask is skipped while a GPU layer clears the gap itself: a WPF look taking over needs it now, the
+        // dock only hands the spans over again once they move
+        if (!GpuCarryingClear && _clearSpans is { } clearSpans) SetWpfMask(clearSpans, _clearTop, _clearStrength);
         _glow.IsActive = running && look == VisualizerStyle.Glow;
         _hologram.IsActive = running && look == VisualizerStyle.Hologram;
         _cubes.IsActive = running && look == VisualizerStyle.Cubes;

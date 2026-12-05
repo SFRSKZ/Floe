@@ -341,7 +341,11 @@ public partial class DockWindow : Window
             if (IsVisible) RefreshRunning();
         };
 
-        _foregroundHook = new EventHooks.Hook(EventHooks.EventSystemForeground, EventHooks.EventSystemForeground, _ => UpdateForeground());
+        _foregroundHook = new EventHooks.Hook(EventHooks.EventSystemForeground, EventHooks.EventSystemForeground, hwnd =>
+        {
+            PlaceStartMenu(hwnd);
+            UpdateForeground();
+        });
         _windowHook = new EventHooks.Hook(EventHooks.EventObjectCreate, EventHooks.EventObjectDestroy, _ => ScheduleRunningRefresh());
         _alertHook = new EventHooks.Hook(EventHooks.EventSystemAlert, EventHooks.EventSystemAlert, OnSystemAlert);
         _ambientTimer.Tick += (_, _) =>
@@ -419,6 +423,7 @@ public partial class DockWindow : Window
         ShapeLayer.Children.Add(_grain);
         InitializeCyber();
         ShapeLayer.Children.Add(_metalHost);
+        ShapeLayer.Children.Add(_rohanHost);
         ShapeLayer.Children.Add(_tronCubes);
 
         _glowLayer.Children.Add(_glow);
@@ -585,7 +590,7 @@ public partial class DockWindow : Window
             _fullscreenTimer.Start();
             _ambientTimer.Start();
 
-            _trayIcon = TrayNotification.LoadAppIcon(Environment.ProcessPath ?? string.Empty);
+            _trayIcon = TrayNotification.LoadAppIcon(TrayIconPath);
             TrayNotification.Add(_hwnd, Product.Name, _trayIcon);
         };
     }

@@ -12,6 +12,8 @@ internal static class ShaderCompiler
     private static readonly Lazy<byte[]?> Cached = new(Compile);
     internal static byte[]? Bytecode => Cached.Value;
     internal static string? Error { get; private set; }
+    // every blob handed out, by ShaderKey: callers only read them
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> Compiled = new();
 
     // RenderTargetBitmap cannot execute ps_3_0. The diagnostic runs the same
     // HLSL math on D3D11 WARP, changing only constant-buffer and output bindings.
@@ -120,13 +122,15 @@ internal static class ShaderCompiler
     {
         // compiled at build time (tools/compile-shaders.py): the HLSL compiler takes seconds and runs on the UI thread
         var key = Floe.Core.Services.ShaderKey.For(bytes, target);
+        // a renderer rebuilt on every look change asks for the same blob again and again: hand back the one made
+        if (Compiled.TryGetValue(key, out var made)) return made;
         using (var built = typeof(ShaderCompiler).Assembly.GetManifestResourceStream($"Floe.ShaderCache.{key}.cso"))
         {
             if (built is not null)
             {
                 var blob = new byte[built.Length];
                 built.ReadExactly(blob);
-                return blob;
+                return Compiled[key] = blob;
             }
         }
 
@@ -141,7 +145,7 @@ internal static class ShaderCompiler
             if (hr < 0 || code == IntPtr.Zero)
                 throw new InvalidOperationException($"D3DCompile {target} 0x{hr:X8}: {diagnostics}");
             if (!string.IsNullOrWhiteSpace(diagnostics)) Log(diagnostics);
-            return ReadBlob(code);
+            return Compiled[key] = ReadBlob(code);
         }
         finally
         {

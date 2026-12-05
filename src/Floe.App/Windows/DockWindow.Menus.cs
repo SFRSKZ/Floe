@@ -193,10 +193,21 @@ public partial class DockWindow
             return;
         }
 
-        if (_clock.IsMouseOver || _clockDivider.IsMouseOver)
+        // the gear: left click is the Windows quick settings, right click our own settings
+        if (_quickSettings.IsMouseOver)
         {
+            Log("gear: right click -> settings");
             if (!_settingsClosedByClick) OpenSettings();
             _settingsClosedByClick = false;
+            e.Handled = true;
+            return;
+        }
+
+        // the clock answers like the taskbar clock: the Windows calendar and notifications (Win+N)
+        if (_clock.IsMouseOver || _clockDivider.IsMouseOver)
+        {
+            Floe.Core.Interop.Keyboard.SendWinKey(0x4E);
+            Log("clock: right click -> calendar");
             e.Handled = true;
             return;
         }
@@ -264,7 +275,7 @@ public partial class DockWindow
         _settings?.Close();
     }
 
-    // the right click on the clock that closed the settings must not open them again on release
+    // the right click on the gear that closed the settings must not open them again on release
     private bool _settingsClosedByClick;
 
     private void OpenSettings(bool studio = false)
@@ -297,7 +308,7 @@ public partial class DockWindow
         window.Show();
         window.UpdateLayout();
         var work = SettingsWindow.GetWorkArea(this);
-        PlacePopover(window, DockAnchor(Canvas.GetLeft(_clock) + (_clock.Width / 2)), work, 12);
+        PlacePopover(window, DockAnchor(Canvas.GetLeft(_quickSettings) + (StartWidth / 2)), work, 12);
         window.Activate();
     }
 

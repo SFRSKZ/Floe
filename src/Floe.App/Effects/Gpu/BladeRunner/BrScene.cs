@@ -27,11 +27,34 @@ public abstract class BrScene : FeedbackGpuScene
     private float _level, _bass, _mid, _treble, _clock, _kickAge = 9, _snareAge = 9, _seed = 1, _step = 1;
 
     protected BrScene(string scene, float persist, params Color[] colours)
-        : base(ConstantFloats, Header + scene + FeedbackMain, Header + "float3 Scene(float2 p) { return 0; }\n" + ShowMain)
+        : this(scene, DefaultShape, persist, colours)
+    {
+    }
+
+    /// <summary>
+    /// <paramref name="shape"/> is the look's MilkDrop warp, one HLSL function <c>float2 Shape(float2 p)</c>: how far, in
+    /// pixels, the point where pixel <c>p</c> reads the scene moves with the music. It bends the look's own forms the way
+    /// its design moves (towers grow, a line turns into the waveform, flames lick, slats rise as an equalizer), so in
+    /// MilkDrop mode the shapes themselves answer the sound. It is scaled by the sound level, so silence keeps the skeleton.
+    /// </summary>
+    protected BrScene(string scene, string shape, float persist, params Color[] colours)
+        : base(ConstantFloats, Header + scene + shape + FeedbackMain, Header + "float3 Scene(float2 p) { return 0; }\n" + ShowMain)
     {
         _persist = persist;
         _colours = colours;
     }
+
+    /// <summary>
+    /// How fast the level and the bands follow the music, as rates per second going up and coming down (higher is
+    /// quicker): the default answers at once and lets go in a moment; a look whose forms should flow overrides it.
+    /// </summary>
+    protected virtual (float Rise, float Fall) BandEase => (18f, 4.5f);
+
+    /// <summary>
+    /// A lens at the two ends of the strip, the cbuffer's <c>View.zw</c>: how wide the bent zone is (a fraction of the strip at
+    /// each end) and how hard it stretches the picture outward and splits red from blue there. Off by default.
+    /// </summary>
+    protected virtual (float Width, float Strength) Lens => (0f, 0f);
 
     /// <summary>Per-look numbers, the cbuffer's <c>P</c>.</summary>
     protected virtual (float, float, float, float) Params => (0, 0, 0, 0);
@@ -58,16 +81,22 @@ public abstract class BrScene : FeedbackGpuScene
     protected virtual (float Slip, float Mesh, float Burn, float Pitch) Material2 => (0f, .35f, .5f, 3.5f);
 
     /// <summary>
-    /// The MilkDrop mode, set from the UI and read on the render thread: while it is on, the last frame drifts with the
-    /// shared motion and the new one lands over it, so the shapes leave trails. One flow for every look, the cbuffer's
-    /// <c>Drift</c>: how much of the last frame is left after one frame at 60 fps (<see cref="FlowKeep"/>), how much light it
-    /// loses on top of that each frame, so the dim field dies at once and only the bright light streams on
-    /// (<see cref="FlowKnee"/>), and how far it moves against the shared motion (<see cref="FlowMove"/>). The trail fades
-    /// with the sound, so silence stays still.
+    /// The MilkDrop mode, set from the UI and read on the render thread: while it is on, each look's own warp
+    /// (<c>Shape</c>) bends its forms with the music; the cbuffer's <c>Drift.x</c> is the switch. There is no trail: an echo
+    /// of the last frame read as smoke over the forms.
     /// </summary>
     public static bool MilkMode { get; set; } = GlassSettings.VisualizerMilkFlow;
 
-    private const float FlowKeep = .92f, FlowKnee = .03f, FlowMove = .8f;
+    /// <summary>The warp for a look that brings none of its own: the forms swell from the strip's middle with their band.</summary>
+    protected const string DefaultShape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            return float2(0, (Size.y * .5 - p.y) * .4 * b);
+        }
+
+        """;
 
     protected override void Advance(GpuFrame frame)
     {
@@ -76,11 +105,14 @@ public abstract class BrScene : FeedbackGpuScene
         var a = frame.Audio;
         static float Ease(float cur, float target, float dt) =>
             cur + ((target - cur) * (1 - MathF.Exp(-dt * (target > cur ? 18f : 4.5f))));
-        _level = Ease(_level, a.Level, dt);
+        var (rise, fall) = BandEase;
+        float EaseBand(float cur, float target) =>
+            cur + ((target - cur) * (1 - MathF.Exp(-dt * (target > cur ? rise : fall))));
+        _level = EaseBand(_level, a.Level);
         _bass = Ease(_bass, a.Bass, dt);
         _mid = Ease(_mid, a.Mid, dt);
         _treble = Ease(_treble, a.Treble, dt);
-        for (int i = 0; i < 24; i++) _bands[i] = Ease(_bands[i], Math.Clamp(a.Bands[i * a.Bands.Length / 24], 0, 1), dt);
+        for (int i = 0; i < 24; i++) _bands[i] = EaseBand(_bands[i], Math.Clamp(a.Bands[i * a.Bands.Length / 24], 0, 1));
 
         // everything that moves rides this clock: no sound, no motion
         if (a.Level > .012f) _clock = (_clock + (dt * (.2f + (.8f * _level) + (.6f * _bass)))) % 5000f;
@@ -123,15 +155,16 @@ public abstract class BrScene : FeedbackGpuScene
         d[68] = mat.Erode; d[69] = mat.Grille; d[70] = mat.Mottle; d[71] = mat.Dust;
         var m2 = Material2;
         d[72] = m2.Slip; d[73] = m2.Mesh; d[74] = m2.Burn; d[75] = m2.Pitch;
-        d[76] = MilkMode ? MathF.Pow(FlowKeep, _step) : 0;
-        d[77] = FlowKnee * _step;
-        d[78] = FlowMove;
+        d[76] = MilkMode ? 1 : 0;   // the shader's MilkDrop switch
+        d[77] = 0;
+        d[78] = 0;
         d[79] = _step;
         var (viewLeft, viewRight) = View(frame.Clear);
         d[80] = viewLeft;
         d[81] = viewRight;
-        d[82] = 0;
-        d[83] = 0;
+        var lens = Lens;
+        d[82] = lens.Width;
+        d[83] = lens.Strength;
     }
 
     /// <summary>
@@ -141,16 +174,20 @@ public abstract class BrScene : FeedbackGpuScene
     private static (float Left, float Right) View(float[] spans)
     {
         if (spans.Length < 2) return (0, 1);
-        // the free stretches lie between the cleared spans: (0, s0), (s1, s2), ... (sn, 1)
-        float left = 0, right = 1, widest = -1;
+        // the free stretches lie between the cleared spans: (0, s0), (s1, s2), ... (sn, 1). The seen picture runs from the
+        // first real one to the last, so its two ends are the strip's outer ends, never the edges of the gap the dock
+        // (or the taskbar's icons) leaves in the middle
+        float left = -1, right = -1;
         for (int i = -1; i < spans.Length; i += 2)
         {
             float from = i < 0 ? 0 : Math.Clamp(spans[i], 0, 1);
             float to = i + 1 < spans.Length ? Math.Clamp(spans[i + 1], 0, 1) : 1;
-            if (to - from > widest) { widest = to - from; left = from; right = to; }
+            if (to - from < .02f) continue;
+            if (left < 0) left = from;
+            right = to;
         }
 
-        return widest > .05f ? (left, right) : (0, 1);
+        return left >= 0 && right - left > .05f ? (left, right) : (0, 1);
     }
 
     protected static Color Hex(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
@@ -184,7 +221,7 @@ public abstract class BrScene : FeedbackGpuScene
             float4 Mat;
             float4 Mat2;
             float4 Drift;
-            float4 View;     // x, y: the seen stretch of the strip (0..1) when the layer clears spans of it
+            float4 View;     // x, y: the seen stretch of the strip (0..1) when the layer clears spans of it; z, w: the end lens
         };
 
         """ + ShaderHelpers + """
@@ -219,6 +256,10 @@ public abstract class BrScene : FeedbackGpuScene
 
         float Edge(float d, float w) { return saturate(.5 - (d - w)); }
 
+        // for the MilkDrop warps: the band at a strip position (0 at the dock, 1 at the screen edge), the wing side (-1, +1)
+        float BandX(float x) { return BandW(Wing(x).x); }
+        float SideX(float x) { return Wing(x).y; }
+
         float3 Aces(float3 x) { return saturate((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14)); }
 
         """;
@@ -240,20 +281,19 @@ public abstract class BrScene : FeedbackGpuScene
         float4 main(float4 pos : SV_Position) : SV_Target
         {
             float2 p = Tear(pos.xy);
+            float run = saturate(Level * 6.0);
+            // MilkDrop mode, part one: the look's own warp moves where the scene is read, so its forms bend, grow and
+            // break with the music in the way the design moves; silence leaves them as they are
+            float2 s = 0;
+            [branch] if (Drift.x > 0) s = Shape(pos.xy) * run;
+            p += s;
             // two taps are enough now that the shapes are drawn with soft edges; four cost twice as much
             float3 c = (Scene(p + float2(-.25, -.25)) + Scene(p + float2(.25, .25))) * .5;
             int2 at = int2(pos.xy);
             float3 last = Last.Load(int3(at, 0)).rgb;
-            // the MilkDrop flow: the last frame drifts with the shared motion (out from the middle, turning, wobbling,
-            // kicked by the beat) and fades, and the new frame lands over it, so every shape leaves a trail into the
-            // dark round it. The trail is read smoothly, so its edge is soft like the forms and never a ragged pixel
-            // step; it fades fast enough not to blur. The film surface is printed later, in the show pass, so dust and
-            // burns stay where they are and do not smear.
-            float run = saturate(Level * 6.0);
-            float3 echo = Last.SampleLevel(Linear, (pos.xy - MilkFlow(pos.xy) * Drift.z) / Size, 0).rgb;
-            float e = max(max(echo.r, echo.g), max(echo.b, 1e-4));
-            echo *= max(e * Drift.x - Drift.y, 0) / e * run;      // the loss taken from the brightness, so the hue holds
-            return float4(max(c, max(last * Persist, echo)), 1);
+            // no trail of its own: an echo of the last frame laid over the forms read as smoke and blurred them, so
+            // MilkDrop mode is the warp alone and the look keeps only its own persistence
+            return float4(max(c, last * Persist), 1);
         }
         """;
 
@@ -292,10 +332,27 @@ public abstract class BrScene : FeedbackGpuScene
             // a slight lens colour split, stronger toward the screen edges
             float edgeK = abs(uv.x - .5) * 2.0;
             float2 ca = float2(Film.z * edgeK, 0) * inv;
+            // the end lens: near either end the picture is pulled outward and its colours part
+            float smear = 0, toC = uv.x < .5 ? 1.0 : -1.0;
+            [branch] if (View.z > 0)
+            {
+                float ed = min(uv.x, 1.0 - uv.x);
+                float lt = saturate(1.0 - ed / View.z);
+                uv.x += toC * lt * lt * View.z * .35 * View.w;
+                ca.x += lt * lt * 5.0 * View.w * inv.x;
+                smear = lt * lt * 16.0 * View.w;          // and smeared outward, like a streak at the glass's edge
+            }
             float3 h;
             h.r = Last.SampleLevel(Linear, uv + ca, 0).r;
-            h.g = Last.Load(int3(pos.xy, 0)).g;
+            h.g = Last.SampleLevel(Linear, uv, 0).g;
             h.b = Last.SampleLevel(Linear, uv - ca, 0).b;
+            [branch] if (smear > .5)
+            {
+                float3 acc = h;
+                [unroll] for (int sm = 1; sm <= 4; sm++)
+                    acc += Last.SampleLevel(Linear, uv - float2(toC * smear * sm * .25 * inv.x, 0), 0).rgb;
+                h = acc / 5.0;
+            }
             h = max(h, 0);
             // the film the light is printed on: mottle, burns, hue drift and dust, fixed to the screen
             h = Emulsion(pos.xy, h);

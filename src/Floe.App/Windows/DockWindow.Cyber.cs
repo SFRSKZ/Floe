@@ -252,7 +252,10 @@ public partial class DockWindow
         bool cyber = GlassSettings.Cyber;
         UpdateCyberGrain();
         var look = CyberLook.Current;
-        var ink = cyber ? look.Ink : Colors.White;
+        var family = ThemeGlyphs.Current;
+        var themedFont = ThemeGlyphs.Font(family);
+        // Tron and Middle-earth write in their own light: Legacy's ice, Ares's warm white, the metals' cream
+        var ink = cyber ? look.Ink : family == GlyphFamily.Dots ? Colors.White : ThemePalette.HotColor;
         var brush = new SolidColorBrush(ink);
         brush.Freeze();
         var soft = new SolidColorBrush(Color.FromArgb(0xB0, ink.R, ink.G, ink.B));
@@ -261,21 +264,23 @@ public partial class DockWindow
         _weatherPlace.Foreground = soft;
 
         var body = cyber ? CyberLook.Font : FontFamily;
-        _clockTime.FontFamily = _clockDate.FontFamily = cyber ? CyberLook.Font : _clockFont;
+        _clockTime.FontFamily = _clockDate.FontFamily = cyber ? CyberLook.Font : themedFont ?? _clockFont;
         _clockTime.FontSize = ClockTimeSize(cyber);
-        _clockDate.FontSize = cyber ? 15 : 14;
+        _clockDate.FontSize = cyber ? 15 : family switch { GlyphFamily.Tron => 12.5, GlyphFamily.Earth => 14.5, _ => 14 };
         _clockDate.Opacity = cyber ? 1 : 0.9;
-        _weatherTemp.FontSize = cyber ? 20 : 17;
-        _weatherPlace.FontSize = cyber ? 13 : 10;
+        _weatherTemp.FontSize = cyber ? 20 : family switch { GlyphFamily.Tron => 15, GlyphFamily.Earth => 19.5, _ => 17 };
+        _weatherPlaceSize = cyber ? 13 : family switch { GlyphFamily.Tron => 9.5, GlyphFamily.Earth => 12, _ => 10 };
+        _weatherPlace.FontSize = _weatherPlaceSize;
         _weatherPlace.Foreground = cyber ? brush : soft;
         _weatherPlace.Width = cyber ? 56 : 46;
         _weatherIcon.Width = _weatherIcon.Height = cyber ? 26 : 30;
         _weatherIcon.Margin = new Thickness(0, 0, cyber ? 4 : 6, 0);
-        _weatherTemp.FontFamily = _weatherPlace.FontFamily = _mediaTitle.FontFamily = _mediaArtist.FontFamily = _tooltipText.FontFamily = cyber ? CyberLook.Font : new FontFamily("Segoe UI");
+        _weatherTemp.FontFamily = _weatherPlace.FontFamily = _mediaTitle.FontFamily = _mediaArtist.FontFamily = _tooltipText.FontFamily = cyber ? CyberLook.Font : themedFont ?? new FontFamily("Segoe UI");
 
         foreach (var text in new[] { _clockTime, _clockDate })
         {
-            if (text.Effect is DropShadowEffect halo && cyber) halo.Opacity = 0;
+            // the glass clock's soft glow; the themed faces stay crisp without it
+            if (text.Effect is DropShadowEffect halo) halo.Opacity = cyber || family != GlyphFamily.Dots ? 0 : 0.6;
         }
 
         byte line = !cyber ? (byte)0x2E : (byte)0x66;
@@ -321,8 +326,8 @@ public partial class DockWindow
         foreach (var (image, key, size) in _inkGlyphs)
         {
             var drawn = image == _settingsGlyph ? _appliedButtonGlyph : size;
-            image.Source = cyber ? CyberIcons.Draw(CyberGlyph(key), brush) : DotMatrixIcons.Render(key, drawn, InkGlyphColor, DpiScale);
-            image.Opacity = cyber ? 1 : 0.82;
+            image.Source = cyber ? CyberIcons.Draw(CyberGlyph(key), brush) : ThemeGlyphs.Render(key, drawn, InkGlyphColor, DpiScale);
+            image.Opacity = cyber || family != GlyphFamily.Dots ? 1 : 0.82;
         }
 
         _cyberSettings.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
@@ -333,6 +338,7 @@ public partial class DockWindow
         }
 
         if (_weatherCondition is not null) _weatherIcon.Source = WeatherGlyph(_weatherCondition);
+        FitWeatherPlace();
         ApplyCyberMedia();
         UpdateStartGlyph();
         UpdateDesktopGlyph();
@@ -394,11 +400,11 @@ public partial class DockWindow
 
     private ImageSource? WeatherGlyph(string condition) => GlassSettings.Cyber
         ? CyberIcons.Weather(condition, CyberFxLayer.Solid(CyberLook.Current.Ink))
-        : DotMatrixIcons.Render(condition, 30, InkGlyphColor, DpiScale);
+        : ThemeGlyphs.Render(condition, 30, InkGlyphColor, DpiScale);
 
     private ImageSource? MediaGlyphSource(string key, double size) => GlassSettings.Cyber
         ? CyberIcons.Draw($"floe-{key}", CyberFxLayer.Solid(CyberLook.Current.Ink))
-        : DotMatrixIcons.Render(key, size, GlyphColor, DpiScale);
+        : ThemeGlyphs.Render(key, size, GlyphColor, DpiScale);
 
     private Image MediaGlyph(string key, double size)
     {
@@ -412,7 +418,8 @@ public partial class DockWindow
     private void ApplyCyberMedia()
     {
         bool cyber = GlassSettings.Cyber;
-        var ink = cyber ? CyberLook.Current.Ink : Colors.White;
+        var family = ThemeGlyphs.Current;
+        var ink = cyber ? CyberLook.Current.Ink : family == GlyphFamily.Dots ? Colors.White : ThemePalette.HotColor;
         Brush Tone(byte alpha) => CyberFxLayer.Solid(Color.FromArgb(alpha, ink.R, ink.G, ink.B));
 
         _media.Width = MediaWidth;
@@ -427,14 +434,30 @@ public partial class DockWindow
         _mediaText.Margin = cyber ? new Thickness(CoverSquare + 8, 0, 2, 0) : new Thickness(6, 0, 6, 0);
         _mediaTitle.Foreground = Tone(0xFF);
         _mediaArtist.Foreground = Tone(cyber ? (byte)0xFF : (byte)0xB0);
-        _mediaTitle.FontSize = cyber ? 16 : 12.5;
-        _mediaArtist.FontSize = cyber ? 13 : 10.5;
+        _mediaTitle.FontSize = cyber ? 16 : family switch { GlyphFamily.Tron => 11, GlyphFamily.Earth => 14.5, _ => 12.5 };
+        _mediaArtist.FontSize = cyber ? 13 : family switch { GlyphFamily.Tron => 9, GlyphFamily.Earth => 12, _ => 10.5 };
         _mediaTrack.Background = Tone(0x33);
         _mediaFill.Background = cyber ? CyberFxLayer.Solid(CyberLook.Current.Accent) : Tone(0xDD);
         _mediaTrack.CornerRadius = _mediaFill.CornerRadius = new CornerRadius(cyber ? 0 : 1);
 
         foreach (var (image, key, size) in _mediaGlyphs) image.Source = MediaGlyphSource(key, size);
         _playGlyph.Source = MediaGlyphSource(_mediaPlaying ? "pause" : "play", 22);
+    }
+
+    private double _weatherPlaceSize = 10;
+
+    // Orbitron runs wide: a long town name in a Tron theme shrinks to its slot (down to 7) before it is cut short
+    private void FitWeatherPlace()
+    {
+        double size = _weatherPlaceSize;
+        if (ThemeGlyphs.Current == GlyphFamily.Tron && !string.IsNullOrEmpty(_weatherPlace.Text) && _weatherPlace.Width > 0)
+        {
+            var text = new FormattedText(_weatherPlace.Text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                new Typeface(_weatherPlace.FontFamily, _weatherPlace.FontStyle, _weatherPlace.FontWeight, _weatherPlace.FontStretch), size, Brushes.White, DpiScale);
+            if (text.Width > _weatherPlace.Width) size = Math.Max(7, Math.Floor(size * _weatherPlace.Width / text.Width * 4) / 4);
+        }
+
+        _weatherPlace.FontSize = size;
     }
 
     private Color InkGlyphColor => GlassSettings.Cyber ? CyberLook.Current.Ink : GlyphColor;

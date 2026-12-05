@@ -1,4 +1,4 @@
-"""Compiles every WPF pixel shader of the dock once, so it never runs the HLSL compiler on its UI thread.
+"""Compiles every WPF pixel shader of the dock (and the active icon's film studies) once, so it never runs the HLSL compiler on its UI thread.
 
 Run after editing any src/Floe.App/Effects/**/*.hlsl:  python tools/compile-shaders.py
 Writes src/Floe.App/Effects/ShaderCache/<key>.cso, keyed like Floe.Core.Services.ShaderKey.
@@ -42,22 +42,55 @@ os.makedirs(OUT, exist_ok=True)
 for old in glob.glob(os.path.join(OUT, "*.cso")):
     os.remove(old)
 
+def compile_one(source, target, label):
+    """Writes the blob for one source and profile; False when this profile can't hold the shader."""
+    code, errors = ctypes.c_void_p(), ctypes.c_void_p()
+    # same call as ShaderCompiler.CompileBytes: entry main, optimization level 3
+    hr = compile_(source, len(source), b"MetalRim.hlsl", None, None, b"main", target, 1 << 15, 0,
+                  ctypes.byref(code), ctypes.byref(errors))
+    if errors.value:
+        text = blob_bytes(errors).decode("utf-8", "replace")
+        method(errors, 2, release)(errors)
+        if hr >= 0 and "X3571" in text:
+            # pow() of a negative base: undefined on the GPU, shows as black or see-through bands
+            print(f"WARNING {label} {target.decode()}: pow of a possibly negative base (X3571)")
+    if hr < 0 or not code.value:
+        return False  # this profile can't hold the shader; the dock never asks for it there
+    with open(os.path.join(OUT, key(source, target) + ".cso"), "wb") as f:
+        f.write(blob_bytes(code))
+    method(code, 2, release)(code)
+    print(f"{label:40s} {target.decode()}")
+    return True
+
+
+def text(path):
+    data = open(path, "rb").read()
+    return data[3:] if data.startswith(BOM) else data
+
+
+BOM = bytes((0xEF, 0xBB, 0xBF))
+NL = bytes((0x0A,))
+
+
 written = 0
 for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.hlsl"), recursive=True)):
     source = open(path, "rb").read()
     for target in TARGETS:
-        code, errors = ctypes.c_void_p(), ctypes.c_void_p()
-        # same call as ShaderCompiler.CompileBytes: entry main, optimization level 3
-        hr = compile_(source, len(source), b"MetalRim.hlsl", None, None, b"main", target, 1 << 15, 0,
-                      ctypes.byref(code), ctypes.byref(errors))
-        if errors.value:
-            method(errors, 2, release)(errors)
-        if hr < 0 or not code.value:
-            continue  # this profile can't hold the shader; the dock never asks for it there
-        with open(os.path.join(OUT, key(source, target) + ".cso"), "wb") as f:
-            f.write(blob_bytes(code))
-        method(code, 2, release)(code)
-        written += 1
-        print(f"{os.path.relpath(path, ROOT):40s} {target.decode()}")
+        written += compile_one(source, target, os.path.relpath(path, ROOT))
 
-print(f"{written} shaders")
+# The active icon's film studies are compiled from Lab.Head + Fxx + Lab.Foot (IconLab.Source); the dock only
+# runs them as ps_3_0. Built here too, or the first time a theme picks one the dock freezes for seconds.
+LAB = os.path.join(ROOT, "ActiveIcon", "Lab")
+head, foot = text(os.path.join(LAB, "Lab.Head.hlsl")), text(os.path.join(LAB, "Lab.Foot.hlsl"))
+studies = 0
+for path in sorted(glob.glob(os.path.join(LAB, "*.hlsl"))):
+    name = os.path.basename(path)[:-5]
+    if name.startswith("Lab."):
+        continue
+    if compile_one(head + NL + text(path) + NL + foot, b"ps_3_0", "study " + name):
+        written += 1
+        studies += 1
+    else:
+        print(f"study {name} does not fit ps_3_0; the dock falls back to neon for it")
+
+print(f"{written} shaders ({studies} studies)")

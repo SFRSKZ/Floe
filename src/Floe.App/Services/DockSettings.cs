@@ -14,10 +14,7 @@ public enum TaskbarLayout
 
 public static class DockSettings
 {
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Floe.Core.Services.Product.Folder,
-        "dock.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.File("dock.json");
 
     public static event Action? Changed;
 

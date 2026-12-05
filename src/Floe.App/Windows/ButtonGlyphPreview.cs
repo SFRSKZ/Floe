@@ -193,8 +193,17 @@ internal static class ButtonGlyphPreview
         foreach (var glyph in Descendants(content).OfType<HairlineGlyph>()) glyph.InvalidateVisual();
         content.UpdateLayout();
 
+        if (content.ActualWidth <= 0 || content.ActualHeight <= 0)
+        {
+            // laid out to nothing (no glyphs, or the window never measured): a 0 px bitmap throws
+            content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            content.Arrange(new Rect(content.DesiredSize));
+        }
+
         double scale = VisualTreeHelper.GetDpi(content).DpiScaleX;
-        var bitmap = new RenderTargetBitmap((int)Math.Round(content.ActualWidth * scale), (int)Math.Round(content.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        int width = Math.Max(1, (int)Math.Round(content.ActualWidth * scale));
+        int height = Math.Max(1, (int)Math.Round(content.ActualHeight * scale));
+        var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bitmap.Render(content);
         window.Close();
 

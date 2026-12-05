@@ -31,10 +31,7 @@ public enum PerformanceLevel
 /// </summary>
 public static class Performance
 {
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Product.Folder,
-        "perf.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.File("perf.json");
 
     // A frame counts as late past 1.7 frames; gaps over a quarter second are pauses, not load.
     private const double LateFactor = 1.7;

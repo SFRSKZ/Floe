@@ -65,8 +65,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     metal = lerp(metal, burn, TintColor.a);
 
     // White 90% / ~1px top inner rim, plus the thin outer bevel reflection.
-    float inner = exp2(-pow((d + thick - 0.45) / 0.65, 2)) * top * 0.9;
-    float outer = exp2(-pow((d + 0.35) / 0.5, 2)) * (0.18 + 0.48 * top);
+    // squares written out: pow() of a negative base is undefined on the GPU
+    float innerX = (d + thick - 0.45) / 0.65;
+    float inner = exp2(-innerX * innerX) * top * 0.9;
+    float outerX = (d + 0.35) / 0.5;
+    float outer = exp2(-outerX * outerX) * (0.18 + 0.48 * top);
     metal = lerp(metal, HighlightColor.rgb, saturate(inner + outer));
 
     // Slowly drifting top halo and a weaker counter-reflection underneath.
@@ -82,10 +85,13 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     if (FlashAge >= 0)
     {
         float spread = 10 + 110 * FlashAge;
-        float bloom = exp2(-pow((p.x - FlashX) / spread, 2) * 1.442695) * exp2(-FlashAge * 6.5);
+        float bloomX = (p.x - FlashX) / spread;
+        float bloom = exp2(-bloomX * bloomX * 1.442695) * exp2(-FlashAge * 6.5);
         float travel = 300 * FlashAge;
-        float fronts = exp2(-pow((p.x - FlashX - travel) / 16, 2) * 1.442695)
-            + exp2(-pow((p.x - FlashX + travel) / 16, 2) * 1.442695);
+        float frontA = (p.x - FlashX - travel) / 16;
+        float frontB = (p.x - FlashX + travel) / 16;
+        float fronts = exp2(-frontA * frontA * 1.442695)
+            + exp2(-frontB * frontB * 1.442695);
         flash = (bloom * 1.6 + fronts * 1.3 * exp2(-FlashAge * 2.6)) * (0.25 + 0.75 * top);
         metal = lerp(metal, HighlightColor.rgb, saturate(flash));
     }

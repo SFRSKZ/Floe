@@ -89,6 +89,60 @@ public static class WindowFinder
         return result;
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returned);
+
+    /// <summary>
+    /// Whether the process behind <paramref name="hWnd"/> runs elevated (as admin). A process whose token we may not
+    /// even read counts as elevated: that is what keeps a normal process from bringing its window forward.
+    /// </summary>
+    public static bool IsElevated(IntPtr hWnd)
+    {
+        GetWindowThreadProcessId(hWnd, out var pid);
+        if (pid == 0)
+        {
+            return false;
+        }
+
+        const uint QueryLimited = 0x1000, TokenQuery = 0x0008;
+        const int TokenElevation = 20;
+        var process = OpenProcess(QueryLimited, false, pid);
+        if (process == IntPtr.Zero)
+        {
+            return true;
+        }
+
+        try
+        {
+            if (!OpenProcessToken(process, TokenQuery, out var token))
+            {
+                return true;
+            }
+
+            try
+            {
+                return GetTokenInformation(token, TokenElevation, out var elevated, sizeof(int), out _) && elevated != 0;
+            }
+            finally
+            {
+                CloseHandle(token);
+            }
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
+
     private static string GetWindowClass(IntPtr hWnd)
     {
         var buffer = new StringBuilder(256);

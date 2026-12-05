@@ -5,17 +5,34 @@ namespace Floe.App.Effects.Gpu.BladeRunner;
 /// below, a partial band along the top and a thin one at the foot. Dark posts cut each band into tall bars; the light
 /// is warm tungsten — deep orange to amber to gold, the hottest rows a pale yellow-white — with now and then a thin
 /// ice-blue bar.
-/// The bars stand still: each keeps its own steady glow. What moves is inside them: every bar is a stack of thin rows,
-/// and each row breathes on its own, a quick soft rise and fall; the louder its band plays, the more rows breathe and
-/// the brighter, a few flashing white-gold. Silence stops the clock, so the rows rest where they are.
+/// The bars stand still and play like an equaliser: each is one stretch of the spectrum, bass on the left, and fills
+/// from its foot up row by row as its band rises, the top row burning white-gold, then empties slowly. A kick sends a
+/// wave of light from the middle out to both ends. In silence the rows rest as a dim, still ember.
 /// Towards the strip's two ends the picture swells as through a wide lens: the ends are pulled up and down and
 /// forward, the bars there taller and wider than in the middle.
 /// </summary>
 public sealed class BrLightBands : BrScene
 {
-    public BrLightBands() : base(Body, 0, Hex(0xFFB24A), Hex(0xFFD27A), Hex(0x2A5CE0), Hex(0xE07A20), Hex(0xFFF4DC)) { }
+    // MilkDrop mode: each band slides sideways as one piece with the mids and its band, cut where the design cuts its tiers, so its cells and posts keep their shape
+    private const string Shape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            // the same tiers the scene draws: a partial band on top, the main one, a partial one at the foot
+            float yn = p.y / Size.y;
+            float tier = yn < .25 ? 0 : (yn < .875 ? 1 : 2);
+            float lane = Noise(float2(tier * 7.3, Clock * .9)) - .5;
+            return float2(lane * 2.0 * (Mid * 40.0 + b * 24.0) * SideX(p.x), 0);
+        }
+
+        """;
+
+    public BrLightBands() : base(Body, Shape, 0, Hex(0xFFB24A), Hex(0xFFD27A), Hex(0x2A5CE0), Hex(0xE07A20), Hex(0xFFF4DC)) { }
 
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.3f, .1f, .5f, .06f);
+    // the bars fill fast and empty slowly, like an equaliser's falling peak
+    protected override (float Rise, float Fall) BandEase => (16f, 2.2f);
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .06f, .12f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (.3f, 0f, 0f, 3.0f);
 
@@ -88,22 +105,27 @@ public sealed class BrLightBands : BrScene
             // the bar itself does not blink: a steady glow of its own
             float lvl = (.55 + .45 * Hash(float2(cell, grp + 7))) * (tier == 1 ? 1.0 : .7);
 
-            // the rows inside it do: a stack of thin rows with dark seams, each breathing on its own: a quick soft
-            // rise and a fall over about half a second, then rest until its next breath. The louder its band, the more
-            // rows breathe and the brighter they get; music also runs the clock faster, so the breaths come quicker.
-            // The breaths fall at random phases, so the bar as a whole holds its light while its rows come and go.
+            // the rows inside it follow the music like an equaliser: every bar is one stretch of the spectrum, bass on the
+            // left, treble on the right, and as its band rises the bar fills from the foot up, row by row; as the band
+            // sinks it empties the same way, slowly. The row at the top of the fill burns white-gold. A kick sends a wave
+            // of light out from the middle to both ends: as it passes, the lit rows flare and the dark ones glow for a
+            // moment. In silence the rows rest as a dim, still ember.
             float rowH = (tier == 1 ? 2.8 : 2.2) * Dip;
             float ry = (p.y - edgeA) / rowH, ri = floor(ry), rf = frac(ry);
             float seam = smoothstep(0, .22, rf) * smoothstep(1, .78, rf);
             float uc = saturate(((cell + .5) * pp - tier * pp * .37) / max(WingPx(w.y), 1));
-            float bc = saturate(BandW(uc) * 1.9 * (.9 + .25 * Kick()));
-            float ph = Clock * (1.1 + .9 * Hash3(cell, ri, grp + 3)) + Hash3(cell, ri, grp + 1);
-            float cyc = floor(ph), f = frac(ph);
-            float fire = smoothstep(-.05, .05, .25 + .7 * bc - Hash3(cell + id, ri + grp, cyc));
-            float breath = smoothstep(0, .14, f) * (1 - smoothstep(.14, .62, f));
-            float rest = .2 + .14 * Hash3(cell, ri, grp + 5);
-            float rowL = rest + fire * breath * (.45 + 1.25 * bc);
-            float flash = fire * breath * step(.8, Hash3(cell, ri, cyc + 9.0)) * bc;
+            float bc = saturate(BandW(uc) * 1.15);
+            float nR = max((edgeB - edgeA) / rowH, 1.0);
+            float rb = nR - 1.0 - ri;                                   // rows counted from the foot
+            float top = bc * nR;                                        // how many rows the band fills
+            float on = saturate(top - rb);                              // full below the top, the top row part-lit
+            float head = saturate(1.0 - abs(top - rb - .5)) * step(.5, top);   // the row the fill has reached
+            float live = smoothstep(.02, .1, Level);
+            float wa = KickAge * 1.6;                                   // the kick's wave, running out from the middle
+            float wave = exp(-pow((a - wa) / .09, 2.0)) * exp(-KickAge * 2.2) * live;
+            float rest = .1 + .05 * Hash3(cell, ri, grp + 5);
+            float rowL = rest + on * (.5 + .9 * bc) + head * .6 + wave * (.35 + .9 * on);
+            float flash = saturate(head * (.4 + bc) + wave * on * .6);
             float3 rowC = lerp(Lc, float3(1.0, .8, .5) * 1.4, flash * (1 - cool));
 
             float3 c = rowC * post * rib * lvl * rowL * lerp(.35, 1.0, seam) * inTier;

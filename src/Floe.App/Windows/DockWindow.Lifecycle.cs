@@ -145,7 +145,7 @@ public partial class DockWindow
     {
         if (_trayIcon == IntPtr.Zero)
         {
-            _trayIcon = TrayNotification.LoadAppIcon(Environment.ProcessPath ?? string.Empty);
+            _trayIcon = TrayNotification.LoadAppIcon(TrayIconPath);
         }
 
         TrayNotification.Add(_hwnd, Product.Name, _trayIcon);

@@ -59,7 +59,9 @@ public static class AppLauncher
                 UseShellExecute = true,
             });
 
-            return new LaunchResult($"launched:{processName}", true);
+            // running copies with no window of their own (e.g. Chrome in background mode) say why it opened a new one
+            var running = Process.GetProcessesByName(processName).Length;
+            return new LaunchResult($"launched:{processName} (running={running}, no window found)", true);
         }
         catch (Exception ex)
         {

@@ -17,16 +17,59 @@ public partial class App : Application
     // held for the dock's whole life so a second start can tell it is running
     private System.Threading.Mutex? _singleInstance;
 
-    // Floe or FloeCP77: each product keeps its own note of what Windows had
+    // the exe name (FloeOne): the note of what Windows had is kept under it
     private static string ProductName => System.IO.Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "Floe");
     private DispatcherTimer? _taskbarTimer;
     private string[] _startupArgs = Array.Empty<string>();
 
+    /// <summary>
+    /// Saves the other profile as the next one and starts Floe One again: the glass themes and CP77 keep
+    /// separate settings, and every part of the dock reads its settings once at start.
+    /// </summary>
+    public static void SwitchProfile(bool cp77, string? glassTheme)
+    {
+        Floe.Core.Services.Profiles.Switch(cp77, glassTheme);
+        Log($"profile: switching to {(cp77 ? Floe.Core.Services.Profiles.Cyber : Floe.Core.Services.Profiles.Cam)}{(glassTheme is null ? "" : " theme=" + glassTheme)}, restarting");
+        try
+        {
+            if (Environment.ProcessPath is { } exe)
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, $"--wait-pid={Environment.ProcessId}") { UseShellExecute = false });
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"profile: restart failed: {ex.Message}");
+        }
+
+        Current.Shutdown();
+    }
+
+    // a restart for a profile switch waits for the old dock to let go of its settings and its single-instance lock
+    private static void WaitForPreviousDock(string[] args)
+    {
+        var arg = args.FirstOrDefault(a => a.StartsWith("--wait-pid=", StringComparison.OrdinalIgnoreCase));
+        if (arg is null || !int.TryParse(arg["--wait-pid=".Length..], out var pid)) return;
+        try
+        {
+            using var previous = System.Diagnostics.Process.GetProcessById(pid);
+            if (!previous.WaitForExit(10000)) Log($"profile: previous dock {pid} still running after 10 s");
+        }
+        catch
+        {
+            // already gone
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // Before anything reads settings: bring them over from the MacDock days.
+        WaitForPreviousDock(e.Args);
+        // Before anything reads settings: bring them over from the MacDock days, then from the two old docks,
+        // and pick the profile (glass or CP77) this run uses.
         Floe.Core.Services.LegacyMigration.Run(Environment.ProcessPath);
+        Floe.Core.Services.Profiles.Initialize(e.Args);
+        Log($"profile: {Floe.Core.Services.Profiles.Active} ({Floe.Core.Services.Profiles.Root})");
         Services.DockSettings.Load();
         _startupArgs = e.Args;
 
@@ -80,6 +123,7 @@ public partial class App : Application
         // the benchmarks run their own windows and quit when done
         if (Services.PerfBench.TryStart(e.Args)) return;
         if (Floe.App.Windows.ButtonGlyphPreview.TryRender(e.Args)) { Shutdown(); return; }
+        if (Floe.App.Windows.DesktopGlyphPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.ActiveIcon.ClickGlassPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Visualizer.LedScreenPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Chromatic.ChromaticPreview.TryRender(e.Args)) { Shutdown(); return; }
@@ -104,6 +148,7 @@ public partial class App : Application
         if (Effects.Derezz.DerezzPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Derezz.ParticlePreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Services.DotMatrixIconsPreview.TryRender(e.Args)) { Shutdown(); return; }
+        if (Services.ThemeGlyphsPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.GpuOffscreen.TryRenderTest(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.GpuOffscreen.TryRenderLook(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.GpuOffscreen.TryRenderMove(e.Args)) { Shutdown(); return; }
@@ -217,6 +262,8 @@ public partial class App : Application
 
         if (renderPath is null)
         {
+            // older docks turned the taskbar left; Floe One moves the Start menu instead and gives that setting back
+            if (TaskbarAlignment.RestoreOnce(Product.Legacy, Product.Exe) is { } restored) Log($"taskbar alignment: {restored}");
             ConfigureTaskbarPreference(restoreWhenVisible: true);
             Services.DockSettings.Changed += OnDockSettingsChanged;
             Exit += (_, _) =>
@@ -224,12 +271,10 @@ public partial class App : Application
                 _taskbarTimer?.Stop();
                 Services.DockSettings.Changed -= OnDockSettingsChanged;
                 TaskbarController.Show();
-                TaskbarAlignment.Apply(false, ProductName);
             };
             AppDomain.CurrentDomain.ProcessExit += (_, _) =>
             {
                 TaskbarController.Show();
-                TaskbarAlignment.Apply(false, ProductName);
             };
         }
 
@@ -310,8 +355,6 @@ public partial class App : Application
     {
         _hideTaskbar = Floe.Core.Services.TaskbarPreference.HidesTaskbar(Services.DockSettings.HidesWindowsTaskbar, _startupArgs);
         HidesTaskbar = _hideTaskbar;
-        // the taskbar's start button sits at the left: the Start menu opens over it
-        TaskbarAlignment.Apply(Services.DockSettings.TaskbarOn, ProductName);
 
         if (_hideTaskbar)
         {

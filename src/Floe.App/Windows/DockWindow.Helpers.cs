@@ -81,6 +81,16 @@ public partial class DockWindow
         window.Top = Math.Clamp(top, work.Top + 8, Math.Max(work.Top + 8, work.Bottom - window.ActualHeight - 8));
     }
 
+    // the tray icon follows the profile: CP77 wears its own, the glass dock the exe's
+    private static string TrayIconPath
+    {
+        get
+        {
+            var cp77 = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "cp77.ico");
+            return Floe.Core.Services.Product.Cp77 && System.IO.File.Exists(cp77) ? cp77 : Environment.ProcessPath ?? string.Empty;
+        }
+    }
+
     private static void Log(string message)
     {
         try

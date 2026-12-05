@@ -16,7 +16,19 @@ public sealed class BrWarmColumns : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .05f, .1f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (0f, 0f, 0f, 3.5f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.4f, .05f, .3f, .06f);
-    public BrWarmColumns() : base(Body, 0, Hex(0xFFD23C), Hex(0xFF5A18), Hex(0x6BFF3A), Hex(0x3C8BFF), Hex(0xFFFAE8)) { }
+    // MilkDrop mode: the masses melt down the wet glass with their band and the columns lean
+    private const string Shape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            float drip = Noise(float2(p.x * .025, Clock * 1.7));
+            return float2(sin(Clock * 3.0 + p.x * .009) * (p.y / Size.y) * b * 32.0, -drip * b * Size.y * .6);
+        }
+
+        """;
+
+    public BrWarmColumns() : base(Body, Shape, 0, Hex(0xFFD23C), Hex(0xFF5A18), Hex(0x6BFF3A), Hex(0x3C8BFF), Hex(0xFFFAE8)) { }
 
     private const string Body = """
         // one mass: q in px, cell-local x and y; returns its light

@@ -160,7 +160,8 @@ public partial class DockWindow
                 Floe.Core.Models.DockEdge.Right => new Rect((area.Right / scale) - height, top, height, length),
                 _ => new Rect(left, (area.Bottom / scale) - height, width, height),
             };
-            _visualizerWindow.Place(strip, scale, _hwnd, dockRect);
+            _fullGap = dockRect;
+            _visualizerWindow.Place(strip, scale, _hwnd, NarrowGap(dockRect));
         }
 
         // the decal beside a horizontal cyber dock: the Kiroshi HUD's right wing starts after it
@@ -195,6 +196,7 @@ public partial class DockWindow
             Q((bounds.Top / scale) - pay),
             Q(((bounds.Right - bounds.Left) / scale) + (2 * pay)),
             Q(((bounds.Bottom - bounds.Top) / scale) + (2 * pay)));
+        dock = NarrowGap(dock);
         if (dock == _placedGpuDock) return;
         _placedGpuDock = dock;
         _visualizerWindow.SetGpuDock(dock);

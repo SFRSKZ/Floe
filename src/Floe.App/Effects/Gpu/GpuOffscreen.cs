@@ -320,6 +320,8 @@ public static partial class GpuOffscreen
         const string option = "--render-gpu-look=";
         var argument = args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase));
         if (argument is null) return false;
+        // --milk: the BR looks render in MilkDrop mode (the settings are not loaded on this path)
+        BladeRunner.BrScene.MilkMode = args.Contains("--milk", StringComparer.OrdinalIgnoreCase);
 
         var parts = argument[option.Length..].Split(';');
         string lookName = parts[0].Trim();
@@ -408,6 +410,8 @@ public static partial class GpuOffscreen
         frame.Time = tRaw;
         frame.Dt = 1f / 30f;
         frame.Fade = 1f - SmoothStep(15.25f, 15.95f, t);
+        // a new song at 10.5 s of every loop, so a look that answers a track change can be seen doing it
+        frame.CoverVersion = ((int)MathF.Floor(tRaw / 16f) * 2) + (t >= 10.5f ? 1 : 0);
 
         bool intro = t < 4f, build = t >= 4f && t < 8f, drop = t >= 8f && t < 12f;
         float inBeat = (t % beat) / beat;

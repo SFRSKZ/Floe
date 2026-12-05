@@ -41,9 +41,17 @@ internal static class IconLab
         new("F08", "Karayip Korsanları", "Lanetli Altın", "Eğik yörüngede takla atan kabartmalı altın sikkeler, arkaya geçince ay ışığında lanetli gümüşe dönüyor"),
         new("F09", "Malefiz", "Diken ve Yeşil Ateş", "Alttan iki yöne büyüyen örgülü dikenli sarmaşıklar, üzerlerinde keskin yeşil alev ve kıvılcım"),
         new("F10", "Peter Pan", "Peri Tozu", "3B yörüngede dolanan altın kuyruklu yıldız, yerçekimiyle dökülen pırıltılar, kenarda yanıp sönen toz"),
+        new("F12", "Yüzüklerin Efendisi", "Ak Ağaç", "Gondor'un Ak Ağacı'nın gümüş yaprakları ve beyaz çiçekleri ikonun içinde dönerek süzülüyor"),
+        new("F13", "Yüzüklerin Efendisi", "Rohan Şafağı", "Köşeden doğan güneşin keskin ışık hüzmeleri ikonu tarıyor, güneşe bakan kenarlar altın, hüzmelerde toz zerreleri"),
+        new("F14", "Cyberpunk 2077", "Blackwall Izgarası", "İkonun içinde kırmızı dikey ızgara; alttan yükselen akış çubukları kıl inceliğinden iğ şekline kalınlaştırır, 1 px kırmızı kenar"),
+        new("F15", "Cyberpunk 2077", "Barkod", "İkonun içinde kayan sarı barkod çubukları, yanıp sönen gruplar, kırmızı okuyucu çizgisi, 1 px sarı kenar"),
+        new("F11", "Yüzüklerin Efendisi", "Gölge Dünya", "İkonun ortası net kalırken kenarlarından fırtınalı kül-yeşili hayalet sis ve ışık kuyrukları yayılır"),
     };
 
     /// <summary>The study shader an aura effect runs on the active icon, or null for the older effects.</summary>
+    /// <summary>The texture a study reads through its third sampler: the White Tree's leaf atlas, else the ring's inscription.</summary>
+    internal static BitmapSource TextureFor(string? id) => id == "F12" ? LeafAtlas.Atlas : RingScript.Strip;
+
     internal static string? StudyFor(AuraEffect effect) => effect switch
     {
         AuraEffect.Rain => "S01",
@@ -52,6 +60,11 @@ internal static class IconLab
         AuraEffect.Logogram => "S07",
         AuraEffect.CodeRain => "S08",
         AuraEffect.OneRing => "F01",
+        AuraEffect.Wraith => "F11",
+        AuraEffect.WhiteTree => "F12",
+        AuraEffect.Dawn => "F13",
+        AuraEffect.CyberBlackwall => "F14",
+        AuraEffect.CyberBarcode => "F15",
         _ => null,
     };
 
@@ -189,6 +202,8 @@ internal static class IconLab
         1f, 0.2f, 0.7f, 1, 0.2f, 0.9f, 1f, 1,
         1, 0, 0, 0,
         (float)(IconSize + 2 * ActiveIconEffect.Pad), (float)IconSize, 0, 0,
+        // the preview's clock starts as the icon becomes active: the lock-in plays at t = 0
+        (float)time, 0, 0, 0,
     };
 
     private static BitmapSource RenderDesign(IconLabDesign design, ImageSource active, List<ImageSource> icons, string folder, double seconds, int fps)
@@ -197,11 +212,15 @@ internal static class IconLab
         foreach (var old in Directory.GetFiles(folder, "*.png")) File.Delete(old);
         var field = (BitmapSource)IconField.For(active, IconSize).ImageSource;
         var pixel = Compile(design.Id, "ps_4_0");
+        // the inscription strip, saved beside the frames so the lettering can be checked on its own
+        // the study's own texture (the ring's inscription, the White Tree's leaves), saved beside the frames to check alone
+        var extra = TextureFor(design.Id);
+        SaveBitmap(extra, Path.Combine(folder, design.Id == "F12" ? "atlas.png" : "script.png"));
         var left = icons[(Array.IndexOf(Designs, design) + 3) % icons.Count];
         var right = icons[(Array.IndexOf(Designs, design) + 5) % icons.Count];
         double box = IconSize + 2 * ActiveIconEffect.Pad;
         BitmapSource? first = null, last = null;
-        using (var strip = new ClickGlassRenderer(Input(active, 2), field, pixel))
+        using (var strip = new ClickGlassRenderer(Input(active, 2), field, pixel, extra))
         {
             int frames = (int)Math.Round(seconds * fps);
             for (int frame = 0; frame < frames; frame++)
@@ -225,7 +244,7 @@ internal static class IconLab
 
         // close-ups at 4x for the details: a frame run at half the strip's rate, and stills at t = 1, 2.5, 4, 5.5 s
         BitmapSource? hero = null;
-        using (var close = new ClickGlassRenderer(Input(active, 4), field, pixel))
+        using (var close = new ClickGlassRenderer(Input(active, 4), field, pixel, extra))
         {
             int frames = (int)Math.Round(seconds * fps / 2.0);
             for (int frame = 0; frame < frames; frame++)
@@ -270,6 +289,20 @@ internal static class IconLab
         a.CopyPixels(x, a.PixelWidth * 4, 0);
         b.CopyPixels(y, b.PixelWidth * 4, 0);
         return x.AsSpan().SequenceEqual(y);
+    }
+
+    // a white-on-clear picture over black, at its own pixel size
+    private static void SaveBitmap(BitmapSource bitmap, string path)
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            var rect = new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight);
+            dc.DrawRectangle(Brushes.Black, null, rect);
+            dc.DrawImage(bitmap, rect);
+        }
+
+        Save(visual, bitmap.PixelWidth, bitmap.PixelHeight, 1, path);
     }
 
     private static RenderTargetBitmap Save(Visual visual, int width, int height, int scale, string path)

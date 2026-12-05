@@ -165,6 +165,8 @@ public partial class SettingsWindow
             (CyberActiveStyle.FocusPop, "Odak parlaması"),
             (CyberActiveStyle.ChromaticEcho, "Kromatik ikiz"),
             (CyberActiveStyle.PerimeterRunner, "Kenar koşusu"),
+            (CyberActiveStyle.BlackwallLattice, "Blackwall ızgarası"),
+            (CyberActiveStyle.Barcode, "Barkod"),
         })
         {
             var option = new RadioButton

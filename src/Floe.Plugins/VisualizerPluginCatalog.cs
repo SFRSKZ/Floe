@@ -39,12 +39,12 @@ public sealed partial class VisualizerPluginCatalog
 
     public static string[] DefaultRoots()
     {
-        var user = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Floe",
-            "plugins");
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var user = Path.Combine(local, Floe.Core.Services.Product.Folder, "plugins");
+        // plugins dropped in for the old glass dock still load
+        var legacy = Path.Combine(local, "Floe", "plugins");
         var shipped = Path.Combine(AppContext.BaseDirectory, "plugins");
-        return new[] { user, shipped };
+        return new[] { user, legacy, shipped };
     }
 
     public static VisualizerPluginCatalog Discover(IEnumerable<string>? roots = null)
@@ -117,10 +117,7 @@ public sealed class VisualizerPluginSettings
 
     public Dictionary<string, Dictionary<string, JsonElement>> Options { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Floe",
-        "plugins.json");
+    public static string DefaultPath => Floe.Core.Services.Profiles.Shared("plugins.json");
 
     public bool IsEnabled(string id) => !Disabled.Any(d => string.Equals(d, id, StringComparison.OrdinalIgnoreCase));
 

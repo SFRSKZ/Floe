@@ -15,7 +15,22 @@ public sealed class BrGlitchBlocks : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .08f, .1f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (.4f, .1f, 0f, 3f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.2f, .05f, .35f, .06f);
-    public BrGlitchBlocks() : base(Body, 0, Hex(0xFF8A1E), Hex(0xDDE8FF), Hex(0xC8207A), Hex(0xFFC830), Hex(0x2A3AD0)) { }
+    // MilkDrop mode: now and then a row of lines slips sideways with its band, and a kick throws a few more, so the blocks keep their silhouette
+    private const string Shape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            float row = floor(p.y / 4.0);
+            float tick = floor(Clock * 12.0);
+            float torn = step(.72, Hash(float2(row, tick + 3.7)));
+            float reach = (Hash(float2(row * 1.7, tick)) - .5) * 2.0;
+            return float2(reach * torn * (b * 18.0 + Kick() * 45.0), 0);
+        }
+
+        """;
+
+    public BrGlitchBlocks() : base(Body, Shape, 0, Hex(0xFF8A1E), Hex(0xDDE8FF), Hex(0xC8207A), Hex(0xFFC830), Hex(0x2A3AD0)) { }
 
     private const string Body = """
         // the block kinds: line colour (dim end, hot end) and seam colour

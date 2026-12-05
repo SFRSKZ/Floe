@@ -69,6 +69,13 @@ public partial class DockWindow
     private readonly Rectangle _desktopDivider = new() { Width = 1, Height = 34 };
     private readonly Grid _showDesktop = new() { Width = DesktopWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _desktopGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
+    // the glass show-desktop button: the windows (above) slide down into the line (below) on hover; the host clips
+    // them at the line so they vanish into it
+    private readonly Image _desktopBase = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
+    private readonly Grid _desktopWindows = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
+    private readonly TranslateTransform _desktopDrop = new();
+    // the line is the glyph grid's row 21 of 24; the windows' top row is row 2
+    private const double DesktopLineRow = 21, DesktopTopRow = 2, DesktopGridRows = 24;
     private readonly DesktopSlabGlyph _desktopSlab = new(DesktopWidth, StartWidth);
     private readonly Border _desktopEdgeBar = new() { Width = 3, Height = 26, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
 
@@ -193,6 +200,8 @@ public partial class DockWindow
     private Grid BuildCover()
     {
         var cover = _cover;
+        cover.Margin = new Thickness(0, 4, 0, 4);
+        _coverClip.RadiusX = _coverClip.RadiusY = 12;
         Grid.SetColumnSpan(cover, 2);
         cover.Children.Add(_mediaArtBehind);
         cover.Children.Add(_mediaArt);
@@ -253,7 +262,7 @@ public partial class DockWindow
 
     private void BuildSettings()
     {
-        _settingsGlyph.Source = DotMatrixIcons.Render("settings", StartGlyph, GlyphColor, DpiScale);
+        _settingsGlyph.Source = ThemeGlyphs.Render("settings", StartGlyph, GlyphColor, DpiScale);
         _inkGlyphs.Add((_settingsGlyph, "settings", StartGlyph));
         _settingsGlyph.Opacity = 0.82;
         _quickSettings.ToolTip = Loc.T("Hızlı ayarlar");
@@ -282,12 +291,15 @@ public partial class DockWindow
     private void BuildShowDesktop()
     {
         _showDesktop.ToolTip = Loc.T("Masaüstünü göster");
-        _showDesktop.RenderTransformOrigin = new Point(0.5, 0.5);
-        var scale = new ScaleTransform(1, 1);
-        _showDesktop.RenderTransform = scale;
         _desktopGlyph.Opacity = 0.82;
+        _desktopBase.Opacity = 0.82;
         RenderOptions.SetBitmapScalingMode(_desktopGlyph, BitmapScalingMode.HighQuality);
-        _showDesktop.Children.Add(_desktopGlyph);
+        RenderOptions.SetBitmapScalingMode(_desktopBase, BitmapScalingMode.HighQuality);
+        _desktopGlyph.RenderTransform = _desktopDrop;
+        _desktopWindows.Clip = new RectangleGeometry(new Rect(0, 0, StartGlyph, StartGlyph * DesktopLineRow / DesktopGridRows));
+        _desktopWindows.Children.Add(_desktopGlyph);
+        _showDesktop.Children.Add(_desktopWindows);
+        _showDesktop.Children.Add(_desktopBase);
         _showDesktop.Children.Add(_desktopSlab);
         _showDesktop.Children.Add(_desktopEdgeBar);
 
@@ -295,11 +307,12 @@ public partial class DockWindow
         {
             var duration = TimeSpan.FromMilliseconds(160);
             var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            // the hairline glyph stays on the pixel grid: no grow on hover in Cyber
-            double grow = GlassSettings.Cyber ? 1 : 1.12;
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(grow, duration) { EasingFunction = ease });
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(grow, duration) { EasingFunction = ease });
-            _desktopGlyph.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
+            // the windows go down into the line and the line lights up: what a click does
+            _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(DesktopDropDistance, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+            });
+            _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
             _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
             _desktopSlab.Peek(true);
         };
@@ -307,9 +320,11 @@ public partial class DockWindow
         {
             var duration = TimeSpan.FromMilliseconds(160);
             var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            _desktopGlyph.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, duration) { EasingFunction = ease });
+            _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            });
+            _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, duration) { EasingFunction = ease });
             _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.75, duration) { EasingFunction = ease });
             _desktopSlab.Peek(false);
             _desktopSlab.Pressed(false);
@@ -324,6 +339,9 @@ public partial class DockWindow
         UpdateDesktopGlyph();
     }
 
+    // far enough that the windows' top row passes the line, so nothing of them is left above it
+    private static double DesktopDropDistance => StartGlyph * (DesktopLineRow - DesktopTopRow + 1) / DesktopGridRows;
+
     private void OnDesktopButtonSettingsChanged() => Dispatcher.BeginInvoke(UpdateDesktopGlyph);
 
     private void OnDesktopDpiChanged(object sender, DpiChangedEventArgs e) => UpdateDesktopGlyph();
@@ -333,7 +351,8 @@ public partial class DockWindow
         bool cyber = GlassSettings.Cyber;
         _desktopSlab.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
         _desktopEdgeBar.Visibility = Visibility.Collapsed; // the hairline glyph draws its own one pixel rail
-        _desktopGlyph.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
+        _desktopWindows.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
+        _desktopBase.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
         if (cyber)
         {
             var look = CyberLook.Current;
@@ -344,8 +363,10 @@ public partial class DockWindow
             return;
         }
 
-        _desktopGlyph.Source = DotMatrixIcons.Render("desktop", StartGlyph, InkGlyphColor, DpiScale);
+        _desktopGlyph.Source = ThemeGlyphs.Render("show-desktop", StartGlyph, InkGlyphColor, DpiScale);
+        _desktopBase.Source = ThemeGlyphs.Render("show-desktop-base", StartGlyph, InkGlyphColor, DpiScale);
         _desktopGlyph.Opacity = 0.82;
+        _desktopBase.Opacity = 0.82;
     }
 
     private double DpiScale => VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -355,7 +376,7 @@ public partial class DockWindow
         Width = size,
         Height = size,
         IsHitTestVisible = false,
-        Source = DotMatrixIcons.Render(key, size, GlyphColor, DpiScale),
+        Source = ThemeGlyphs.Render(key, size, GlyphColor, DpiScale),
     };
 
     private static Grid GlyphButton(Image glyph, double size, Action click)
@@ -414,7 +435,7 @@ public partial class DockWindow
         try
         {
             var media = await MediaService.GetAsync();
-            var playing = media is not null && !string.IsNullOrWhiteSpace(media.Title) && await MediaService.IsPlayingAsync();
+            var playing = media is not null && !string.IsNullOrWhiteSpace(media.Title) && media.Playing;
             if (media is not null && !string.IsNullOrWhiteSpace(media.Title))
             {
                 // the poll runs every second - only touch what actually changed
@@ -490,6 +511,17 @@ public partial class DockWindow
         try
         {
             _weatherPlace.Text = WeatherService.Place;
+            // --weather=<condition> shows that weather in a preview render without waiting on the network
+            if (Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--weather=", StringComparison.OrdinalIgnoreCase)) is { } preview)
+            {
+                _weatherTemp.Text = "23°";
+                _weatherPlace.Text = "Eskişehir";
+                _weatherCondition = preview["--weather=".Length..];
+                _weatherIcon.Source = WeatherGlyph(_weatherCondition);
+                FitWeatherPlace();
+                return;
+            }
+
             var weather = await WeatherService.GetAsync();
             if (weather is null)
             {
@@ -500,6 +532,7 @@ public partial class DockWindow
             _weatherPlace.Text = weather.Location;
             _weatherCondition = weather.Condition;
             _weatherIcon.Source = WeatherGlyph(weather.Condition);
+            FitWeatherPlace();
         }
         catch (Exception ex)
         {

@@ -308,7 +308,7 @@ public partial class DockWindow
         UpdateAura();
         _lockMark.Settle();
         UpdateLayout(); // the still render is taken before the next layout pass would place the lock
-        Log($"preview aura idx={_activeIndex} effect={AuraSettings.Effect}");
+        Log($"preview aura idx={_activeIndex} effect={AuraSettings.ActiveEffect}");
     }
 
 }

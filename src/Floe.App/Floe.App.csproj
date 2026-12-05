@@ -8,10 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>Floe</AssemblyName>
-    <AssemblyName Condition="'$(FloeProduct)' == 'CP77'">FloeCP77</AssemblyName>
-    <!-- the Cyberpunk dock wears its own icon; the plain build stays icon-less like before -->
-    <ApplicationIcon Condition="'$(FloeProduct)' == 'CP77'">Assets\cp77.ico</ApplicationIcon>
+    <!-- Floe One: the glass dock and the CP77 dock in one app; the exe keeps the plain dock's (stock) icon -->
+    <AssemblyName>FloeOne</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,6 +28,8 @@
     <!-- the pixel shaders, compiled once by tools/compile-shaders.py -->
     <EmbeddedResource Include="Effects\ShaderCache\*.cso" LogicalName="Floe.ShaderCache.%(Filename)%(Extension)" />
     <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- the CP77 profile's tray icon -->
+    <Content Include="Assets\cp77.ico" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\ContourIcons\*.png" />
     <Resource Include="Assets\ContourIcons\names.csv" />
     <Resource Include="Assets\CardIcons\*.png" />
@@ -37,6 +37,21 @@
     <Resource Include="Assets\Visualizers\*.jpg" />
     <Resource Include="Assets\Visualizers\*.png" />
     <EmbeddedResource Include="Assets\Relic\arasaka.svg" LogicalName="Floe.Relic.arasaka.svg" />
+    <EmbeddedResource Include="Assets\MiddleEarth\rohan-start.png" LogicalName="Floe.MiddleEarth.rohan-start.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\gondor-start.png" LogicalName="Floe.MiddleEarth.gondor-start.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\mordor-start.png" LogicalName="Floe.MiddleEarth.mordor-start.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-start.png" LogicalName="Floe.MiddleEarth.dwarves-start.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-start-sheet.png" LogicalName="Floe.MiddleEarth.dwarves-start-sheet.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\rohan-landscape.png" LogicalName="Floe.MiddleEarth.rohan-landscape.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\gondor-landscape.png" LogicalName="Floe.MiddleEarth.gondor-landscape.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\mordor-landscape.png" LogicalName="Floe.MiddleEarth.mordor-landscape.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-landscape.png" LogicalName="Floe.MiddleEarth.dwarves-landscape.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\rohan-frame.png" LogicalName="Floe.MiddleEarth.rohan-frame.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\gondor-frame.png" LogicalName="Floe.MiddleEarth.gondor-frame.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\mordor-frame.png" LogicalName="Floe.MiddleEarth.mordor-frame.png" />
+    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-frame.png" LogicalName="Floe.MiddleEarth.dwarves-frame.png" />
+    <EmbeddedResource Include="Assets\Tron\tron-legacy-start.png" LogicalName="Floe.Tron.tron-legacy-start.png" />
+    <EmbeddedResource Include="Assets\Tron\tron-ares-start.png" LogicalName="Floe.Tron.tron-ares-start.png" />
   </ItemGroup>
 
   <ItemGroup>

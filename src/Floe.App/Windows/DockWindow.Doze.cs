@@ -87,6 +87,7 @@ public partial class DockWindow
         {
             _dozing = true;
             _dozeTimer!.Interval = DozingPoll;
+            if (!ParticlesOn) CloseGaps();
             Derezz();
             SinkBelowVisualizer();
         }
@@ -111,6 +112,7 @@ public partial class DockWindow
         if (!_dozing) return;
         _dozing = false;
         _dozeTimer!.Interval = AwakePoll;
+        OpenGaps();
         Rezz();
         if (TaskbarOn) PutDockUnderVisualizer();
         else _visualizerWindow?.PlaceBelowDock(_hwnd);

@@ -16,7 +16,18 @@ public sealed class BrLedColumns : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .06f, .12f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (.25f, 0f, 0f, 3.5f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.3f, .06f, .3f, .06f);
-    public BrLedColumns() : base(Body, 0, Hex(0xFF5A14), Hex(0xFFC81E), Hex(0x5A5CFF), Hex(0x6BD23A), Hex(0xFFFFFF)) { }
+    // MilkDrop mode: the slats rise and fall from the foot as an equalizer: every column is as tall as its band
+    private const string Shape = """
+
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            return float2(0, (b - .3) * Size.y * .45);
+        }
+
+        """;
+
+    public BrLedColumns() : base(Body, Shape, 0, Hex(0xFF5A14), Hex(0xFFC81E), Hex(0x5A5CFF), Hex(0x6BD23A), Hex(0xFFFFFF)) { }
 
     private const string Body = """
         // a column's colour down its height g (0 top, 1 foot): pale cream, yellow, orange, red at the foot; some columns

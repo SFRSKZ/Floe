@@ -18,7 +18,7 @@ public enum ActiveIconMode
 public sealed class ActiveIconEffect : ShaderEffect
 {
     /// <summary>Room the effect may draw in around the icon (DIP); icons sit 8 DIP apart.</summary>
-    public const double Pad = 12;
+    public const double Pad = 22;
 
     private static readonly Lazy<PixelShader?> Shader = new(() => ShaderCompiler.LoadShader("Floe.ActiveIcon.hlsl"));
     // the film studies (IconLab), compiled on first use; a failed one is cached as null and falls back
@@ -67,6 +67,10 @@ public sealed class ActiveIconEffect : ShaderEffect
     public static readonly DependencyProperty FieldProperty = RegisterPixelShaderSamplerProperty(nameof(Field), typeof(ActiveIconEffect), 1, SamplingMode.Bilinear);
     public Brush Field { get => (Brush)GetValue(FieldProperty); set => SetValue(FieldProperty, value); }
 
+    // a picture a study reads besides the icon: the One Ring's inscription (RingScript)
+    public static readonly DependencyProperty ScriptProperty = RegisterPixelShaderSamplerProperty(nameof(Script), typeof(ActiveIconEffect), 2, SamplingMode.Bilinear);
+    public Brush Script { get => (Brush)GetValue(ScriptProperty); set => SetValue(ScriptProperty, value); }
+
     public static readonly DependencyProperty TimeProperty = Register(nameof(Time), 0.0, 0);
     public double Time { get => (double)GetValue(TimeProperty); set => SetValue(TimeProperty, value); }
 
@@ -85,8 +89,13 @@ public sealed class ActiveIconEffect : ShaderEffect
     public static readonly DependencyProperty BoxProperty = Register(nameof(Box), new Point(1, 0), 5);
     public Point Box { get => (Point)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
 
+    // seconds since the effect went onto this icon: the CP77 studies play their lock-in on it
+    public static readonly DependencyProperty AgeProperty = Register(nameof(Age), 0.0, 6);
+    public double Age { get => (double)GetValue(AgeProperty); set => SetValue(AgeProperty, value); }
+
     private readonly PacedClock _clock;
     private double _lastTime = double.NegativeInfinity;
+    private double _startedAt = double.NaN;
 
     public ActiveIconEffect(double iconSize)
     {
@@ -103,6 +112,9 @@ public sealed class ActiveIconEffect : ShaderEffect
             }
 
             _lastTime = now;
+            if (double.IsNaN(_startedAt)) _startedAt = now;
+            // capped: only the first second matters, and a small number keeps its precision
+            Age = Math.Min(now - _startedAt, 60.0);
             // wrapped: the shaders' noise and sines lose precision on a clock that has run for days
             Time = now % 3600.0;
         }, 2, everyFrameWhileDockAnimates: true);
@@ -111,7 +123,8 @@ public sealed class ActiveIconEffect : ShaderEffect
         Box = new Point(iconSize + (2 * Pad), iconSize);
         UpdateShaderValue(InputProperty);
         UpdateShaderValue(FieldProperty);
-        foreach (var property in new[] { TimeProperty, ModeProperty, ColorAProperty, ColorBProperty, StrengthProperty, BoxProperty })
+        UpdateShaderValue(ScriptProperty);
+        foreach (var property in new[] { TimeProperty, ModeProperty, ColorAProperty, ColorBProperty, StrengthProperty, BoxProperty, AgeProperty })
         {
             UpdateShaderValue(property);
         }
@@ -122,6 +135,8 @@ public sealed class ActiveIconEffect : ShaderEffect
     /// <summary>Starts the clock and fades in; call when the effect goes onto an icon.</summary>
     public void Start()
     {
+        _startedAt = double.NaN;
+        Age = 0;
         _clock.Start();
         BeginAnimation(StrengthProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new QuadraticEase() });
     }

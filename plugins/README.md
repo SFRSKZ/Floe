@@ -17,7 +17,7 @@ Bu depodaki referans eklentiler: [`tidepool/`](tidepool/) (sıvı cam gelgitleri
 4. Klasörü şuraya koyun:
    - kullanıcı: `%LOCALAPPDATA%\Floe\plugins\<klasör>`
    - paketlenmiş: `Floe.exe` yanındaki `plugins\<klasör>`
-5. Floe'yi açın → saatine sağ tıklayın → **Ayarlar → Cam → WebGL (eklenti)** → eklentinizi seçin.
+5. Floe'yi açın → dişli butonuna sağ tıklayın → **Ayarlar → Cam → WebGL (eklenti)** → eklentinizi seçin.
 6. Müzik çalmaya başlayın.
 
 Eklenti listesi Ayarlar açıldığında yeniden taranır; klasörü ekledikten sonra Ayarlar'ı kapatıp açmanız

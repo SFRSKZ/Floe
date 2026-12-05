@@ -28,10 +28,7 @@ public static class CardIcons
         "forged-cards",
         "v3");
 
-    private static readonly string CustomCardsDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Product.Folder,
-        "custom-cards");
+    private static string CustomCardsDir => Floe.Core.Services.Profiles.Shared("custom-cards");
 
     // the set's cards are 192 px with the logo in this square
     private const int CardPixels = 192;

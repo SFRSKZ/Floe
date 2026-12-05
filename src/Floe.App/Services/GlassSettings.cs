@@ -84,6 +84,13 @@ public enum VisualizerStyle
     GlassRain,
     Murmuration,
     StereoField,
+    // Middle-earth faction GPU looks
+    RohanDawn,
+    GondorBeacons,
+    MordorEmbers,
+    DwarvesArkenstone,
+    Mithril,
+    WraithWorld,
     // retired; the name stays so an old settings file still reads, and lands on the default look
     Swirl,
     // the cyber themes' own hard edged strips (see Effects/Visualizer/CyberVisualizer)
@@ -128,7 +135,6 @@ public enum VisualizerStyle
     // Blade Runner 2099 title-sequence looks
     CyberBrHorizon,
     CyberBrLightBands,
-    CyberBrPulseLine,
     CyberBrHangingFlames,
     CyberBrWarmColumns,
     CyberBrGlitchBlocks,
@@ -137,7 +143,12 @@ public enum VisualizerStyle
     CyberBrBarcode,
     CyberBrLances,
     CyberBrGreenOrbs,
-    CyberBrChevron,
+    CyberBrSmokeColumns,
+    CyberBrScanColumns,
+    // the Quadra Turbo-R's tail light as a brake light for the music
+    CyberQuadra,
+    // the Aldecaldos nomad clan's Badlands convoy
+    CyberAldecaldos,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
 }
@@ -156,6 +167,10 @@ public enum DockTheme
     None,
     TronLegacy,
     TronAres,
+    Rohan,
+    Gondor,
+    Mordor,
+    Dwarves,
     CyberHud,
 }
 
@@ -201,10 +216,7 @@ public enum NowPlayingIntro
 /// <summary>Dock glass look: rim style and the music visualizer glow.</summary>
 public static class GlassSettings
 {
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Product.Folder,
-        "glass.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.File("glass.json");
 
     public static event Action? Changed;
 
@@ -297,6 +309,21 @@ public static class GlassSettings
 
     /// <summary>Either Tron theme: black glass edged in neon light lines, with the OLED panel lit in the same colour.</summary>
     public static bool Tron => Theme is DockTheme.TronLegacy or DockTheme.TronAres;
+
+    /// <summary>Kingdom of Rohan: Riddermark emerald glass, Meduseld gold knotwork, White Horse crest, Pelennor dawn.</summary>
+    public static bool Rohan => Theme == DockTheme.Rohan;
+
+    /// <summary>Kingdom of Gondor: midnight marble glass, silver cornice, White Tree crest, Beacons of Gondor.</summary>
+    public static bool Gondor => Theme == DockTheme.Gondor;
+
+    /// <summary>Realm of Mordor: volcanic obsidian glass, black iron &amp; ember runes, Eye of Sauron, Mount Doom embers.</summary>
+    public static bool Mordor => Theme == DockTheme.Mordor;
+
+    /// <summary>Dwarves of Erebor / Khazad-dûm: basalt glass, geometric gold fretwork, live Arkenstone, Ithildin light.</summary>
+    public static bool Dwarves => Theme == DockTheme.Dwarves;
+
+    /// <summary>Any Middle-earth faction theme.</summary>
+    public static bool MiddleEarth => Rohan || Gondor || Mordor || Dwarves;
 
     /// <summary>The flat themes: hard-edged plates in solid colours instead of the glass capsule.</summary>
     public static bool Cyber => Theme == DockTheme.CyberHud;
@@ -402,7 +429,9 @@ public static class GlassSettings
             StrandWallpaperAngle = Math.Clamp(model.StrandWallpaperAngle, 0, 4);
             StrandWallpaperMotion = Enum.TryParse<StrandMotion>(model.StrandWallpaperMotion, true, out var strandMotion) ? strandMotion : StrandMotion.Glide;
             // looks taken off the picker (and "Lamella", the old metal wave) fall back to the stardust
-            VisualizerLook = Enum.TryParse<VisualizerStyle>(model.VisualizerLook, true, out var look) && !IsRetired(look)
+            // the BR2 looks were taken out: a saved BR2 look lands on its BR twin ("CyberBr2Lances" -> "CyberBrLances")
+            var savedLook = model.VisualizerLook is { } sl && sl.StartsWith("CyberBr2", StringComparison.OrdinalIgnoreCase) ? "CyberBr" + sl[8..] : model.VisualizerLook;
+            VisualizerLook = Enum.TryParse<VisualizerStyle>(savedLook, true, out var look) && !IsRetired(look)
                 ? look
                 : VisualizerStyle.Stardust;
             HologramTint = Enum.TryParse<HologramColor>(model.HologramTint, true, out var tint) ? tint : HologramColor.Blue;
@@ -463,14 +492,50 @@ public static class GlassSettings
     // The Cyber code stays compiled in both builds; this keeps each product on its own half of it.
     private static void NormalizeTheme()
     {
-#if CP77
-        Theme = DockTheme.CyberHud; // the only theme it has; a removed one lands here too
-        if (!IsCyberLook(VisualizerLook) || IsDroppedCyberLook(VisualizerLook)) VisualizerLook = VisualizerStyle.CyberBlackwall; // a retired look lands here too
-        GpuVisualizer = true; // its looks only exist on the GPU
-#else
-        if (Theme == DockTheme.CyberHud) Theme = DockTheme.None;
-        if (IsCyberLook(VisualizerLook) || IsRetiredLook(VisualizerLook)) VisualizerLook = VisualizerStyle.Stardust;
-#endif
+        if (Floe.Core.Services.Product.Cp77)
+        {
+            Theme = DockTheme.CyberHud; // the only theme of its profile; a removed one lands here too
+            if (!IsCyberLook(VisualizerLook) || IsDroppedCyberLook(VisualizerLook)) VisualizerLook = VisualizerStyle.CyberBlackwall; // a retired look lands here too
+            GpuVisualizer = true; // its looks only exist on the GPU
+        }
+        else
+        {
+            // a glass theme picked from the CP77 settings comes in with the restart
+            if (Floe.Core.Services.Profiles.TakePendingTheme() is { } pending && Enum.TryParse<DockTheme>(pending, out var picked) && picked != DockTheme.CyberHud)
+            {
+                Theme = picked;
+                if (Tron)
+                {
+                    Visualizer = true;
+                    VisualizerLook = VisualizerStyle.Oled;
+                }
+                else if (Rohan)
+                {
+                    Visualizer = true;
+                    VisualizerLook = VisualizerStyle.RohanDawn;
+                }
+                else if (Gondor)
+                {
+                    Visualizer = true;
+                    VisualizerLook = VisualizerStyle.GondorBeacons;
+                }
+                else if (Mordor)
+                {
+                    Visualizer = true;
+                    VisualizerLook = VisualizerStyle.MordorEmbers;
+                }
+                else if (Dwarves)
+                {
+                    Visualizer = true;
+                    VisualizerLook = VisualizerStyle.DwarvesArkenstone;
+                }
+
+                Save();
+            }
+
+            if (Theme == DockTheme.CyberHud) Theme = DockTheme.None;
+            if (IsCyberLook(VisualizerLook) || IsRetiredLook(VisualizerLook)) VisualizerLook = VisualizerStyle.Stardust;
+        }
     }
 
     /// <summary>Looks that were taken out; their names only remain so old settings files load.</summary>
@@ -495,7 +560,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrPulseLine or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrChevron;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberAldecaldos;
 
     internal static void PreviewTheme(DockTheme theme)
     {
@@ -708,6 +773,26 @@ public static class GlassSettings
         {
             Visualizer = true;
             VisualizerLook = VisualizerStyle.Oled;
+        }
+        else if (Rohan)
+        {
+            Visualizer = true;
+            VisualizerLook = VisualizerStyle.RohanDawn;
+        }
+        else if (Gondor)
+        {
+            Visualizer = true;
+            VisualizerLook = VisualizerStyle.GondorBeacons;
+        }
+        else if (Mordor)
+        {
+            Visualizer = true;
+            VisualizerLook = VisualizerStyle.MordorEmbers;
+        }
+        else if (Dwarves)
+        {
+            Visualizer = true;
+            VisualizerLook = VisualizerStyle.DwarvesArkenstone;
         }
 
         Save();

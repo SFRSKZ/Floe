@@ -13,7 +13,7 @@ namespace Floe.App.Windows;
 /// </summary>
 public partial class DockWindow
 {
-    private const double ParticleWakeRate = 3.0;
+    private const double ParticleWakeRate = 2.4;
     private const double ParticleShowRate = 4.0;
     private const double ParticleHideRate = 1.4;
 
@@ -31,13 +31,11 @@ public partial class DockWindow
     // an autohide is dissolving the dock (grabbing or playing), or has hidden it that way
     private bool _particleHiding;
     private bool _particleHidden;
+    private bool _particleWakeRipple;
+    private double _particleWakeOrigin = 0.5;
 
     // the glass dock's style only: the CP77 dock sleeps with its relic failure
-#if CP77
-    private static bool ParticlesOn => false;
-#else
-    private static bool ParticlesOn => AuraSettings.DerezzParticles && !DozeAsFade;
-#endif
+    private static bool ParticlesOn => !Floe.Core.Services.Product.Cp77 && AuraSettings.DerezzParticles && !DozeAsFade;
 
     private void InitializeParticles()
     {
@@ -78,6 +76,8 @@ public partial class DockWindow
         }
 
         _particleField = field;
+        _particleWakeRipple = false;
+        if (_dozing) CloseGaps();
         PlayParticles(field, 0, 1, AuraSettings.DerezzSpeed, () =>
         {
             HideDozedDock();
@@ -103,7 +103,9 @@ public partial class DockWindow
             return;
         }
 
-        PlayParticles(_particleField, ParticleDissolve.Duration, -1, ParticleWakeRate * AuraSettings.DerezzSpeed, EndParticleWake);
+        _particleWakeRipple = true;
+        _particleWakeOrigin = CursorOrigin();
+        PlayParticles(_particleField, ParticleDissolve.WakeStart, -1, ParticleWakeRate * AuraSettings.DerezzSpeed, EndParticleWake);
     }
 
     private void EndParticleWake()
@@ -142,6 +144,7 @@ public partial class DockWindow
         }
 
         _particleField = field;
+        _particleWakeRipple = false;
         PlayParticles(field, 0, 1, ParticleHideRate * AuraSettings.DerezzSpeed, () =>
         {
             _particleHiding = false;
@@ -174,7 +177,9 @@ public partial class DockWindow
             return true;
         }
 
-        PlayParticles(_particleField, ParticleDissolve.Duration, -1, ParticleShowRate * AuraSettings.DerezzSpeed, () => Root.OpacityMask = null);
+        _particleWakeRipple = true;
+        _particleWakeOrigin = CursorOrigin();
+        PlayParticles(_particleField, ParticleDissolve.WakeStart, -1, ParticleShowRate * AuraSettings.DerezzSpeed, () => Root.OpacityMask = null);
         return true;
     }
 
@@ -195,7 +200,7 @@ public partial class DockWindow
         _particleDirection = direction;
         _particleRate = rate;
         _particleEnd = end;
-        Root.OpacityMask = ParticleMask(field, from);
+        Root.OpacityMask = CurrentParticleMask(field, from);
         CoverParticles();
         if (_particleHooked) return;
         _particleHooked = true;
@@ -219,6 +224,7 @@ public partial class DockWindow
         _particleHooked = false;
         _particleRun = null;
         _particleEnd = null;
+        _particleWakeRipple = false;
         if (_particleOverlay is not null)
         {
             _particleOverlay.Layer.Clear();
@@ -247,7 +253,7 @@ public partial class DockWindow
             return;
         }
 
-        Root.OpacityMask = ParticleMask(field, _particleTime);
+        Root.OpacityMask = CurrentParticleMask(field, _particleTime);
         _particleOverlay?.Layer.Draw(field, _particleTime);
     }
 
@@ -265,19 +271,65 @@ public partial class DockWindow
             origin.X * Root.ActualWidth, origin.Y * Root.ActualHeight);
     }
 
-    // the live dock only to the right of the front; everything it has passed is points now
-    private Brush ParticleMask(ParticleDissolve field, double time)
+    private double CursorOrigin()
     {
-        double width = Math.Max(1, Root.ActualWidth);
-        double at = Math.Clamp(field.FrontX(time) / width, 0, 1);
+        if (Root.ActualWidth <= 0 || !Root.IsLoaded) return 0.5;
+        var (cursorX, _) = ScreenInput.GetCursorPosition();
+        double x = Root.PointFromScreen(new Point(cursorX, 0)).X;
+        return Math.Clamp(x / Math.Max(1, Root.ActualWidth), 0, 1);
+    }
+
+    private Brush CurrentParticleMask(ParticleDissolve field, double time) =>
+        _particleWakeRipple
+            ? WakeMask(_particleWakeOrigin, 1 - Math.Clamp(time / ParticleDissolve.WakeStart, 0, 1))
+            : ParticleMask(field, time);
+
+    private static Brush WakeMask(double origin, double progress)
+    {
+        if (progress <= 0) return Brushes.Transparent;
+        if (progress >= 1) return Brushes.White;
+        double eased = 1 - Math.Pow(1 - progress, 2.2);
+        const double feather = 0.16;
+        double maxDist = Math.Max(origin, 1 - origin);
+        double radius = eased * (maxDist + feather);
+        double leftOuter = Math.Clamp(origin - radius, 0, 1);
+        double leftInner = Math.Clamp(origin - Math.Max(0, radius - feather), 0, 1);
+        double rightInner = Math.Clamp(origin + Math.Max(0, radius - feather), 0, 1);
+        double rightOuter = Math.Clamp(origin + radius, 0, 1);
+        byte centerA = (byte)Math.Round(Math.Clamp(eased / 0.15, 0, 1) * 255);
+        var solid = Color.FromArgb(centerA, 255, 255, 255);
         var brush = new LinearGradientBrush
         {
             MappingMode = BrushMappingMode.RelativeToBoundingBox,
             StartPoint = new Point(0, 0),
             EndPoint = new Point(1, 0),
         };
-        brush.GradientStops.Add(new GradientStop(Colors.Transparent, at));
-        brush.GradientStops.Add(new GradientStop(Colors.White, at));
+        brush.GradientStops.Add(new GradientStop(Colors.Transparent, leftOuter));
+        brush.GradientStops.Add(new GradientStop(solid, leftInner));
+        brush.GradientStops.Add(new GradientStop(solid, rightInner));
+        brush.GradientStops.Add(new GradientStop(Colors.Transparent, rightOuter));
+        brush.Freeze();
+        return brush;
+    }
+
+    // the live dock only to the right of the feathered front; everything it has passed is points now
+    private static Brush ParticleMask(ParticleDissolve field, double time)
+    {
+        if (time <= 0) return Brushes.White;
+        if (time >= ParticleDissolve.SweepDuration) return Brushes.Transparent;
+        double p = time / ParticleDissolve.SweepDuration;
+        const double band = 0.12;
+        double edge = -band + (p * (1 + band));
+        double trail = Math.Clamp(edge, 0, 1);
+        double lead = Math.Clamp(edge + band, 0, 1);
+        var brush = new LinearGradientBrush
+        {
+            MappingMode = BrushMappingMode.RelativeToBoundingBox,
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0),
+        };
+        brush.GradientStops.Add(new GradientStop(Colors.Transparent, trail));
+        brush.GradientStops.Add(new GradientStop(Colors.White, lead));
         brush.Freeze();
         return brush;
     }

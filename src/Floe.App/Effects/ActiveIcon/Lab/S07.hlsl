@@ -18,7 +18,7 @@ float4 Shade(float2 uv, float2 p, float4 icon)
 
     // the brush: width along the ring, from noise on a circle so it closes on itself
     float2 cir = float2(cos(a), sin(a));
-    float w = 0.25 + 3.6 * pow(Fbm(cir * 2.1 + seed), 2.6);
+    float w = 0.25 + 3.6 * pow(max(Fbm(cir * 2.1 + seed), 0.0), 2.6);
     // tendrils: three reaching out, each a narrow spike in angle
     float tend = 0;
     [unroll] for (int i = 0; i < 3; i++)

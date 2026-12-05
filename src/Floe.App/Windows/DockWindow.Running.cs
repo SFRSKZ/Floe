@@ -283,9 +283,10 @@ public partial class DockWindow
         }
     }
 
-    // the other edition's dock (Floe beside FloeCP77) is no app to switch to either
+    // Floe One, and the two old docks it replaced if one still runs, are no app to switch to either
     private static bool IsOwnProduct(string name)
-        => name.Equals("Floe", StringComparison.OrdinalIgnoreCase) || name.Equals("FloeCP77", StringComparison.OrdinalIgnoreCase);
+        => name.Equals(Floe.Core.Services.Product.Exe, StringComparison.OrdinalIgnoreCase)
+           || Floe.Core.Services.Product.Legacy.Any(old => name.Equals(old, StringComparison.OrdinalIgnoreCase));
 
     private void ScheduleRunningRefresh()
     {

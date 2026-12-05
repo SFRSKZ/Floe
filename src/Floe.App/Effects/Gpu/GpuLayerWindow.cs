@@ -221,13 +221,15 @@ internal sealed class GpuLayerWindow : IDisposable
     /// </summary>
     /// <param name="top">How far down the strip (0..1) the clearing starts: the strip reaches up past the bar so the
     /// light's peaks show, and above the bar nothing needs to stay readable.</param>
-    public void SetClear(float[] spans, float top = 0)
+    public void SetClear(float[] spans, float top = 0, float strength = 1f)
     {
         Volatile.Write(ref _clearTop, Math.Clamp(top, 0, 1));
+        Volatile.Write(ref _clearStrength, Math.Clamp(strength, 0f, 1f));
         Volatile.Write(ref _clearSpans, spans);
     }
 
     private float _clearTop;
+    private float _clearStrength = 1f;
 
     /// <summary>The screen edge the strip lies on: 0 bottom, 1 top, 2 left, 3 right (Floe.Core.Models.DockEdge).</summary>
     public void SetEdge(int edge)
@@ -253,7 +255,8 @@ internal sealed class GpuLayerWindow : IDisposable
     private void ClearSpans()
     {
         var spans = Volatile.Read(ref _clearSpans);
-        if (spans.Length < 2 || _context is null || _renderTarget is null) return;
+        float strength = Volatile.Read(ref _clearStrength);
+        if (spans.Length < 2 || strength <= 0.001f || _context is null || _renderTarget is null) return;
 
         // soft ends where the pass is there; the hard clear below is the fallback
         if (!_featherUnavailable && spans.Length / 2 <= ClearFeatherPass.MaxSpans)
@@ -261,12 +264,13 @@ internal sealed class GpuLayerWindow : IDisposable
             _featherPass ??= CreateFeatherPass();
             if (_featherPass is not null)
             {
-                _featherPass.Apply(_context, _renderTarget, _width, _height, spans, (float)(ClearFeatherDip * _ppd), Volatile.Read(ref _clearTop) * _height, (float)(4 * _ppd));
+                float feather = (float)((ClearFeatherDip + ((1f - strength) * 56.0)) * _ppd);
+                _featherPass.Apply(_context, _renderTarget, _width, _height, spans, feather, Volatile.Read(ref _clearTop) * _height, (float)(4 * _ppd), strength);
                 return;
             }
         }
 
-        if (_clearUnavailable) return;
+        if (_clearUnavailable || strength < 0.5f) return;
         _context1 ??= _context.QueryInterfaceOrNull<ID3D11DeviceContext1>();
         if (_context1 is null)
         {
@@ -361,12 +365,35 @@ internal sealed class GpuLayerWindow : IDisposable
         // Take the handle before the render thread destroys it: CaptureReveal keys its registry by hwnd.
         var hwnd = Volatile.Read(ref _hwnd);
 
+        // Never wait for the render thread here: it may be compiling a look's shaders or stuck in Present for
+        // seconds, and this runs on the dock's UI thread (closing seven layers froze the dock for up to 21 s).
+        // The window goes out of sight now; the thread tears itself down and frees the rest (FinishDispose).
+        if (hwnd != IntPtr.Zero) ShowWindowAsync(hwnd, 0);
         _exit = true;
         _wake.Set();
-        if (_thread.IsAlive) _thread.Join(TimeSpan.FromSeconds(3));
-        bool stopped = !_thread.IsAlive;
+        if (!_thread.IsAlive) FinishDispose();
 
-        if (stopped)
+        if (hwnd != IntPtr.Zero)
+        {
+            if (Application.Current is { } app && !app.Dispatcher.CheckAccess())
+            {
+                try { app.Dispatcher.BeginInvoke(() => CaptureReveal.Forget(hwnd)); }
+                catch (Exception ex) { Debug.WriteLine($"[Floe.Gpu] capture cleanup: {ex.Message}"); }
+            }
+            else
+            {
+                CaptureReveal.Forget(hwnd);
+            }
+        }
+    }
+
+    private int _finished;
+
+    // what is left once the render thread has stopped: run once, by whichever side sees it stop last
+    private void FinishDispose()
+    {
+        if (Interlocked.Exchange(ref _finished, 1) != 0) return;
+        try
         {
             _scene.Dispose();
             _outgoing?.Dispose();
@@ -379,25 +406,9 @@ internal sealed class GpuLayerWindow : IDisposable
                 _pendingScene = null;
             }
         }
-
-        if (hwnd != IntPtr.Zero)
-        {
-            if (Application.Current is { } app && !app.Dispatcher.CheckAccess())
-            {
-                try { app.Dispatcher.Invoke(() => CaptureReveal.Forget(hwnd)); }
-                catch (Exception ex) { Debug.WriteLine($"[Floe.Gpu] capture cleanup: {ex.Message}"); }
-            }
-            else
-            {
-                CaptureReveal.Forget(hwnd);
-            }
-        }
-
-        if (stopped)
-        {
-            _wake.Dispose();
-            _ready.Dispose();
-        }
+        catch (Exception ex) { Log(ex); }
+        _wake.Dispose();
+        _ready.Dispose();
     }
 
     // ---- render thread ---------------------------------------------------------------------------
@@ -457,6 +468,9 @@ internal sealed class GpuLayerWindow : IDisposable
             DestroyWindow(hwnd);
             UnregisterClass(_className, GetModuleHandleW(null));
         }
+
+        // Dispose no longer waits for this thread, so the thread frees what Dispose would have
+        if (_disposed) FinishDispose();
     }
 
     private void RenderLoop()
@@ -1179,6 +1193,10 @@ internal sealed class GpuLayerWindow : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hwnd, int command);
+
+    // posts the change to the window's own thread instead of waiting on it
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);

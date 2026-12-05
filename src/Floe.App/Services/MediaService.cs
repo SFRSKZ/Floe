@@ -19,6 +19,11 @@ public sealed record MediaInfo(string Title, string Artist, double Progress, Ima
 
 public static class MediaService
 {
+    // the 1 s media poll and the 1.5 s visualizer poll share one query
+    private static readonly TimeSpan QueryLifetime = TimeSpan.FromMilliseconds(700);
+    private static Task<MediaInfo?>? _query;
+    private static DateTime _queryAt = DateTime.MinValue;
+
     private static GlobalSystemMediaTransportControlsSessionManager? _manager;
     private static DateTime _managerAt = DateTime.UtcNow;
 
@@ -26,8 +31,45 @@ public static class MediaService
     private static string? _artworkTitle;
     private static string? _artworkArtist;
     private static ImageSource? _artwork;
+    private static bool _artworkDone;
+    private static DateTime _artworkAt;
 
-    public static async Task<MediaInfo?> GetAsync()
+    public static Task<MediaInfo?> GetAsync()
+    {
+        // an in-flight query is shared, and a fresh answer is reused
+        var last = _query;
+        if (last is not null)
+        {
+            if (!last.IsCompleted)
+            {
+                return last;
+            }
+
+            if (last.IsCompletedSuccessfully && DateTime.UtcNow - _queryAt < QueryLifetime)
+            {
+                return last;
+            }
+        }
+
+        var query = QueryAsync();
+        _query = query;
+        return query;
+    }
+
+    private static async Task<MediaInfo?> QueryAsync()
+    {
+        try
+        {
+            // every SMTC call below is synchronous WinRT; a hung player must not freeze the caller's thread
+            return await Task.Run(ReadMediaAsync).ConfigureAwait(false);
+        }
+        finally
+        {
+            _queryAt = DateTime.UtcNow;
+        }
+    }
+
+    private static async Task<MediaInfo?> ReadMediaAsync()
     {
         try
         {
@@ -111,20 +153,21 @@ public static class MediaService
         string title,
         string artist)
     {
-        if (title == _artworkTitle && artist == _artworkArtist)
+        // a track without art is remembered too, so its thumbnail is not opened again every second; but players
+        // often hand the thumbnail over a moment after the title, so a missing one is asked for again every 3 s
+        if (_artworkDone && title == _artworkTitle && artist == _artworkArtist
+            && (_artwork is not null || DateTime.UtcNow - _artworkAt < TimeSpan.FromSeconds(3)))
         {
             return _artwork;
         }
 
+        // runs inside the background query, so the decode never touches the UI thread
         var artwork = await DecodeArtworkAsync(properties);
-        if (artwork is not null)
-        {
-            // no artwork is not cached: a late thumbnail for the same track must still appear
-            _artworkTitle = title;
-            _artworkArtist = artist;
-            _artwork = artwork;
-        }
-
+        _artworkTitle = title;
+        _artworkArtist = artist;
+        _artwork = artwork;
+        _artworkDone = true;
+        _artworkAt = DateTime.UtcNow;
         return artwork;
     }
 
@@ -154,29 +197,35 @@ public static class MediaService
 
     public static async Task TogglePlayPauseAsync()
     {
-        try
-        {
-            var session = await GetSessionAsync();
-            if (session is not null)
-            {
-                await session.TryTogglePlayPauseAsync();
-            }
-        }
-        catch
-        {
-            // ignore
-        }
+        await RunSessionCommandAsync(async session => await session.TryTogglePlayPauseAsync());
+        InvalidateQuery();
     }
 
     public static async Task PreviousAsync()
     {
+        await RunSessionCommandAsync(async session => await session.TrySkipPreviousAsync());
+        InvalidateQuery();
+    }
+
+    public static async Task NextAsync()
+    {
+        await RunSessionCommandAsync(async session => await session.TrySkipNextAsync());
+        InvalidateQuery();
+    }
+
+    private static async Task RunSessionCommandAsync(Func<GlobalSystemMediaTransportControlsSession, Task> command)
+    {
         try
         {
-            var session = await GetSessionAsync();
-            if (session is not null)
+            // the session lookup is synchronous WinRT; it must not run on the caller's (UI) thread
+            await Task.Run(async () =>
             {
-                await session.TrySkipPreviousAsync();
-            }
+                var session = await GetSessionAsync().ConfigureAwait(false);
+                if (session is not null)
+                {
+                    await command(session).ConfigureAwait(false);
+                }
+            }).ConfigureAwait(false);
         }
         catch
         {
@@ -184,30 +233,16 @@ public static class MediaService
         }
     }
 
-    public static async Task NextAsync()
-    {
-        try
-        {
-            var session = await GetSessionAsync();
-            if (session is not null)
-            {
-                await session.TrySkipNextAsync();
-            }
-        }
-        catch
-        {
-            // ignore
-        }
-    }
+    // the player changed state, so the next read asks again instead of reusing the old answer
+    private static void InvalidateQuery() => _queryAt = DateTime.MinValue;
 
     /// <summary>True when the current SMTC session reports Playing. Never throws.</summary>
     public static async Task<bool> IsPlayingAsync()
     {
         try
         {
-            var session = await GetSessionAsync();
-            return session?.GetPlaybackInfo()?.PlaybackStatus ==
-                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var media = await GetAsync();
+            return media?.Playing == true;
         }
         catch
         {

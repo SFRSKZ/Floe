@@ -1,34 +1,23 @@
 namespace Floe.Core.Services;
 
 /// <summary>
-/// The one place the two docks get their names. Both are built from this codebase; only the Cyber
-/// code reaches the screen in CP77, and this says which product the running build is.
+/// Floe One: the glass dock and the CP77 dock in one app. Which one is on the screen is the settings
+/// profile the process started with (<see cref="Profiles"/>); a switch between the two restarts the app.
 /// </summary>
 public static class Product
 {
-#if CP77
-    public static bool Cp77 => true;
+    public const string Name = "Floe One";
 
-    public const string Name = "Floe CP77";
+    public const string Folder = "FloeOne";
 
-    public const string Folder = "FloeCP77";
+    /// <summary>The exe and assembly name; pack URIs of the app's resources use it.</summary>
+    public const string Exe = "FloeOne";
 
-    public const string Exe = "FloeCP77";
+    /// <summary>The two docks Floe One replaces. Their settings are copied once; their login entries are dropped.</summary>
+    public static readonly string[] Legacy = { "Floe", "FloeCP77" };
 
-    public const string Sibling = "Floe";
+    /// <summary>True when this process runs the CP77 profile (the Cyber theme and its own settings).</summary>
+    public static bool Cp77 => Profiles.IsCp77;
 
-    public const string QuitLabel = "Floe CP77'yi kapat";
-#else
-    public static bool Cp77 => false;
-
-    public const string Name = "Floe";
-
-    public const string Folder = "Floe";
-
-    public const string Exe = "Floe";
-
-    public const string Sibling = "FloeCP77";
-
-    public const string QuitLabel = "Floe'yu kapat";
-#endif
+    public const string QuitLabel = "Floe One'ı kapat";
 }

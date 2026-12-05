@@ -32,7 +32,7 @@ internal sealed class ClickGlassRenderer : IDisposable
         : this(input, field, CompilePixel(resource, firstConstant, firstFunction)) { }
 
     /// <summary>Any ps_4_0 bytecode over the icon (t0) and its field (t1); the target is the input's size.</summary>
-    internal ClickGlassRenderer(BitmapSource input, BitmapSource field, byte[] pixel)
+    internal ClickGlassRenderer(BitmapSource input, BitmapSource field, byte[] pixel, BitmapSource? extra = null)
     {
         _width = input.PixelWidth;
         _height = input.PixelHeight;
@@ -57,6 +57,7 @@ internal sealed class ClickGlassRenderer : IDisposable
             Check(Call<CreateBuffer>(_device, 3)(_device, ref buffer, IntPtr.Zero, out _constants));
             Upload(input, 0);
             Upload(field, 1);
+            if (extra is not null) Upload(extra, 2);
             var sampler = new SamplerDescription { Filter = 0x15, AddressU = 3, AddressV = 3, AddressW = 3, MaxLod = float.MaxValue };
             Check(Call<CreateSampler>(_device, 23)(_device, ref sampler, out _sampler));
             Call<SetBuffers>(_context, 10)(_context, 0, 1, new[] { _sampler });

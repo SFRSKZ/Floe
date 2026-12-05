@@ -32,6 +32,7 @@ public partial class DockWindow
             || icon.Source is null) return;
 
         // a repeated click replaces the previous drop; the parent carries scale and bounce
+        EndClickHost();
         foreach (var previous in grid.Children.OfType<Image>().Where(i => i.Effect is ClickGlassEffect && !ReferenceEquals(i, _glassLoop) && !IsRestGlass(i)).ToArray())
             grid.Children.Remove(previous);
 
@@ -64,12 +65,40 @@ public partial class DockWindow
             IsHitTestVisible = false, Effect = effect,
         };
         RenderOptions.SetBitmapScalingMode(overlay, BitmapScalingMode.HighQuality);
+
+        // over an active icon's study (the One Ring and the rest) the drop plays under it: the drop and a still copy
+        // of the icon go into a host that carries the study for the while, so the ring keeps crossing in front
+        Grid? host = null;
+        if (ReferenceEquals(icon, _fxImage) && _activeFx is not null && IconLab.StudyFor(AuraSettings.ActiveEffect) is not null)
+        {
+            host = new Grid
+            {
+                Width = icon.Width, Height = icon.Height, Margin = icon.Margin,
+                HorizontalAlignment = icon.HorizontalAlignment, VerticalAlignment = icon.VerticalAlignment,
+                RenderTransform = icon.RenderTransform, RenderTransformOrigin = icon.RenderTransformOrigin,
+                IsHitTestVisible = false,
+            };
+            var still = new Image { Source = icon.Source, Stretch = icon.Stretch, IsHitTestVisible = false };
+            RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
+            overlay.Margin = new Thickness(0);
+            overlay.RenderTransform = Transform.Identity;
+            overlay.HorizontalAlignment = HorizontalAlignment.Stretch;
+            overlay.VerticalAlignment = VerticalAlignment.Stretch;
+            host.Children.Add(still);
+            host.Children.Add(overlay);
+            icon.Effect = null;
+            host.Effect = _activeFx;
+            _clickHost = host;
+            _clickHostIcon = icon;
+            Log($"click glass under study {AuraSettings.ActiveEffect}");
+        }
+
         var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(1050 / AuraSettings.ClickSpeed));
         animation.Completed += (_, _) =>
         {
             // the finished drop and the glass that stays cross-fade instead of cutting over
-            FadeOutGlass(overlay, GlassReturnMs);
-            if (!ReferenceEquals(_glassLoop?.Parent, grid)) SetRestGlassVisible(grid, true);
+            FadeOutGlass(overlay, GlassReturnMs, host is null ? null : () => { if (ReferenceEquals(_clickHost, host)) EndClickHost(); });
+            if (!KeepsRestHidden(grid)) SetRestGlassVisible(grid, true);
             if (loop is not null) loop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(GlassReturnMs)));
         };
         overlay.Unloaded += (_, _) =>
@@ -77,9 +106,28 @@ public partial class DockWindow
             effect.BeginAnimation(ClickGlassEffect.ProgressProperty, null);
             overlay.Effect = null;
         };
-        grid.Children.Add(overlay);
+        grid.Children.Add((UIElement?)host ?? overlay);
         effect.BeginAnimation(ClickGlassEffect.ProgressProperty, animation);
     }
+
+    private Grid? _clickHost;
+    private Image? _clickHostIcon;
+
+    /// <summary>Takes a click's host off its grid and hands the study back to the icon, if it is still the active one.</summary>
+    private void EndClickHost()
+    {
+        if (_clickHost is not { } host) return;
+        _clickHost = null;
+        host.Effect = null;
+        (host.Parent as Panel)?.Children.Remove(host);
+        if (_clickHostIcon is { } icon && ReferenceEquals(icon, _fxImage)) icon.Effect = _activeFx;
+        _clickHostIcon = null;
+    }
+
+    // the resting glass draws the icon over again, so it steps aside where the active icon has a loop or a study
+    // that must stay on top of the icon
+    private bool KeepsRestHidden(Grid grid) => ReferenceEquals(_glassLoop?.Parent, grid)
+        || (ReferenceEquals(_fxImage?.Parent, grid) && IconLab.StudyFor(AuraSettings.ActiveEffect) is not null);
 
     // The active icon keeps the click's glass going: a wave runs in from the edge to the middle, where the
     // drop opens again and swells out to the edge, over and over (ClickGlassEffect.LoopAt).
@@ -208,7 +256,7 @@ public partial class DockWindow
             HorizontalAlignment = icon.HorizontalAlignment, VerticalAlignment = icon.VerticalAlignment,
             RenderTransform = icon.RenderTransform, RenderTransformOrigin = icon.RenderTransformOrigin,
             IsHitTestVisible = false, Effect = effect, Tag = RestGlassTag,
-            Visibility = ReferenceEquals(_glassLoop?.Parent, grid) ? Visibility.Hidden : Visibility.Visible,
+            Visibility = KeepsRestHidden(grid) ? Visibility.Hidden : Visibility.Visible,
         };
         RenderOptions.SetBitmapScalingMode(overlay, BitmapScalingMode.HighQuality);
         grid.Children.Insert(1, overlay);
@@ -223,6 +271,7 @@ public partial class DockWindow
         {
             if (visible)
             {
+                if (rest.Visibility == Visibility.Visible && rest.Opacity >= 0.999) continue;
                 var from = rest.Visibility == Visibility.Visible ? rest.Opacity : 0;
                 rest.Visibility = Visibility.Visible;
                 rest.BeginAnimation(OpacityProperty, new DoubleAnimation(from, 1, TimeSpan.FromMilliseconds(GlassReturnMs))
@@ -232,6 +281,7 @@ public partial class DockWindow
             }
             else
             {
+                if (rest.Visibility != Visibility.Visible) continue;
                 var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(GlassHandOverMs));
                 fade.Completed += (_, _) =>
                 {

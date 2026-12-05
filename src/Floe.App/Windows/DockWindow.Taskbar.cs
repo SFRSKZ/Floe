@@ -127,6 +127,9 @@ public partial class DockWindow
             _placedGpuDock = Rect.Empty;
             _visualizerWindow?.SetGpuDock(null, null);
             _visualizerWindow?.SetClear(Array.Empty<float>());
+            // the strip was cleared by hand: the next taskbar pass must hand the spans over again
+            _placedVisualizerSpans = Array.Empty<float>();
+            _placedVisualizerStrength = -1f;
         }
 
         ApplyVisualizerState();
@@ -157,10 +160,9 @@ public partial class DockWindow
         double gapRight = Crown ? (song ? _taskbarMediaLeft + MediaWidth : _taskbarRightStart) + 6 : _taskbarIconsRight + 8;
         double screenGapLeft = ToScreenX(gapLeft), screenGapRight = ToScreenX(gapRight);
         var gap = new Rect(screenGapLeft, bounds.Top, Math.Max(1, screenGapRight - screenGapLeft), bounds.Height);
-        // Crown: the GPU looks draw the whole strip: an inverted span (1 → 0) leaves them nothing to skip, so the
-        // light runs on under the icons and the spans below (SetClear) clear it off them. Any other bar hands no
-        // span over and the looks follow the gap Place is given.
-        _visualizerWindow.SetGpuDock(Crown ? 1f : null, Crown ? 0f : null);
+        // The GPU looks draw the whole strip (inverted span 1 -> 0) and ClearFeatherPass softly clears and blooms
+        // the icon/group spans via SetClear strength.
+        _visualizerWindow.SetGpuDock(1f, 0f);
         // no dock to stand under: the strip stays over the bar, and the bar goes under it below
         _visualizerWindow.Place(bounds, scale, IntPtr.Zero, gap);
 
@@ -177,7 +179,27 @@ public partial class DockWindow
         }
 
         spans.AddRange(new[] { At(_taskbarRightStart - 8), 1f });
-        _visualizerWindow.SetClear(spans.ToArray());
+        SetTaskbarClear(spans, (float)GapOpen);
+    }
+
+    // the spans and strength last handed to the strip: the layout follows hover every frame, an equal call is skipped
+    private float[] _placedVisualizerSpans = Array.Empty<float>();
+    private float _placedVisualizerStrength = -1f;
+
+    private void SetTaskbarClear(List<float> spans, float strength)
+    {
+        if (strength == _placedVisualizerStrength && SameSpans(_placedVisualizerSpans, spans)) return;
+        _placedVisualizerSpans = spans.ToArray();
+        _placedVisualizerStrength = strength;
+        _visualizerWindow?.SetClear(_placedVisualizerSpans, strength: strength);
+    }
+
+    private static bool SameSpans(float[] cached, List<float> spans)
+    {
+        if (cached.Length != spans.Count) return false;
+        for (int i = 0; i < cached.Length; i++)
+            if (cached[i] != spans[i]) return false;
+        return true;
     }
 
     private (double, double, double, double, bool) _placedTaskbarLayout;

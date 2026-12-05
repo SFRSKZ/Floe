@@ -28,6 +28,7 @@ public partial class DockWindow
 {
     private ActiveIconEffect? _activeFx;
     private Image? _fxImage;
+    private AuraEffect _fxKind;
     private AuroraWindow? _aurora;
     private bool _auraPaused;
     private bool _visualizerStoppedByHide;
@@ -41,7 +42,7 @@ public partial class DockWindow
         var visible = IsVisible && _shown && !_fullscreenHidden;
         _activeFx?.SetVisible(visible && _fxImage is not null);
         SetGlassLoopVisible(visible);
-        if (visible && AuraSettings.Effect == AuraEffect.Aurora && _activeIndex >= 0) _aurora?.Begin();
+        if (visible && AuraSettings.ActiveEffect == AuraEffect.Aurora && _activeIndex >= 0) _aurora?.Begin();
         else _aurora?.End();
 
         // the visualizer goes with the dock at once instead of playing alone until the next poll; it comes back
@@ -113,7 +114,7 @@ public partial class DockWindow
     private (Point Center, double Scale)? AuroraAnchor()
     {
         if (!IsVisible || !_shown || _fullscreenHidden || _activeIndex < 0 || _activeIndex >= _slots.Count
-            || AuraSettings.Effect != AuraEffect.Aurora
+            || AuraSettings.ActiveEffect != AuraEffect.Aurora
             || ((Grid)_slots[_activeIndex].Button.Content).Children[0] is not FrameworkElement icon
             || PresentationSource.FromVisual(icon) is null)
         {
@@ -130,11 +131,20 @@ public partial class DockWindow
     /// <summary>Puts the neon / liquid glass effect on one icon image, or takes it off (null).</summary>
     private void SetIconEffect(Image? image, DockItemViewModel? item)
     {
+        // a new effect on the same icon (a theme change into or out of Gondor, a pick in the settings) starts afresh,
+        // so the glass loop or the study's texture of the last one does not linger
+        var kind = AuraSettings.ActiveEffect;
+        if (_fxImage is not null && image is not null && kind != _fxKind) SetIconEffect(null, null);
+        _fxKind = kind;
         if (!ReferenceEquals(image, _fxImage) && _fxImage is not null)
         {
+            EndClickHost();
             _fxImage.Effect = null;
             _activeFx?.Stop();
             StopGlassLoop();
+            var left = _fxImage.Parent as Grid;
+            _fxImage = null;
+            if (left is not null) SetRestGlassVisible(left, true);
         }
 
         if (image is null || item?.Icon is not { } icon)
@@ -145,23 +155,27 @@ public partial class DockWindow
         }
 
         _activeFx ??= new ActiveIconEffect(IconBox);
-        _activeFx.Study = IconLab.StudyFor(AuraSettings.Effect);
+        _activeFx.Study = IconLab.StudyFor(AuraSettings.ActiveEffect);
         var colors = AuraSettings.GetColors(item);
-        _activeFx.Mode = AuraSettings.Effect == AuraEffect.Glass ? (double)ActiveIconMode.Glass : (double)ActiveIconMode.Neon;
+        _activeFx.Mode = AuraSettings.ActiveEffect == AuraEffect.Glass ? (double)ActiveIconMode.Glass : (double)ActiveIconMode.Neon;
         if (colors.Length > 0)
         {
             _activeFx.ColorA = colors[0];
             _activeFx.ColorB = colors[1 % colors.Length];
         }
         _activeFx.Field = IconField.For(icon, IconBox);
+        if (IconLab.StudyFor(kind) is { } study) _activeFx.Script = study == "F12" ? LeafAtlas.Brush : RingScript.Brush;
         if (!ReferenceEquals(image, _fxImage))
         {
             image.Effect = _activeFx;
             _fxImage = image;
             _activeFx.Start();
-            if (AuraSettings.Effect == AuraEffect.Glass) StartGlassLoop(image, item);
+            if (AuraSettings.ActiveEffect == AuraEffect.Glass) StartGlassLoop(image, item);
             UpdateEffectVisibility();
         }
+
+        // a study draws over the icon, so the resting glass's copy of the icon must not cover it
+        if (image.Parent is Grid grid && !ReferenceEquals(_glassLoop?.Parent, grid)) SetRestGlassVisible(grid, !KeepsRestHidden(grid));
     }
 
     private readonly CyberLockMark _lockMark = new();
@@ -246,7 +260,9 @@ public partial class DockWindow
 
         // the cyber themes lock on to the active icon instead: none of the glass edition's glows around it
         SetCyberLock(GlassSettings.Cyber && _activeIndex >= 0 && _activeIndex < _slots.Count ? _slots[_activeIndex] : null);
-        if (GlassSettings.Cyber || _activeIndex < 0 || _slots[_activeIndex].Item.Icon is not { } icon)
+        // except the CP77 light studies (Blackwall lattice, barcode): those go onto the icon like the glass edition's
+        bool cyberStudy = GlassSettings.Cyber && IconLab.StudyFor(AuraSettings.ActiveEffect) is { } cyber && ActiveIconEffect.IsStudyAvailable(cyber);
+        if ((GlassSettings.Cyber && !cyberStudy) || _activeIndex < 0 || _slots[_activeIndex].Item.Icon is not { } icon)
         {
             SetIconEffect(null, null);
             SetAurora(false);
@@ -262,7 +278,7 @@ public partial class DockWindow
 
         var item = _slots[_activeIndex].Item;
 
-        if (AuraSettings.Effect == AuraEffect.Aurora)
+        if (AuraSettings.ActiveEffect == AuraEffect.Aurora)
         {
             _auraGrid.Visibility = Visibility.Collapsed;
             SetSpectralVisible(false);
@@ -278,8 +294,8 @@ public partial class DockWindow
 
         SetAurora(false);
 
-        if ((AuraSettings.Effect is AuraEffect.Neon or AuraEffect.Glass && ActiveIconEffect.IsAvailable)
-            || (IconLab.StudyFor(AuraSettings.Effect) is { } study && ActiveIconEffect.IsStudyAvailable(study)))
+        if ((AuraSettings.ActiveEffect is AuraEffect.Neon or AuraEffect.Glass && ActiveIconEffect.IsAvailable)
+            || (IconLab.StudyFor(AuraSettings.ActiveEffect) is { } study && ActiveIconEffect.IsStudyAvailable(study)))
         {
             _auraGrid.Visibility = Visibility.Collapsed;
             SetSpectralVisible(false);
@@ -294,7 +310,7 @@ public partial class DockWindow
 
         SetIconEffect(null, null);
 
-        if (AuraSettings.Effect == AuraEffect.Burst)
+        if (AuraSettings.ActiveEffect == AuraEffect.Burst)
         {
             _auraGrid.Visibility = Visibility.Collapsed;
             for (var k = 0; k < _auraEffects.Length; k++)

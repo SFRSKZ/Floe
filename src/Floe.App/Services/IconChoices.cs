@@ -13,10 +13,7 @@ public static class IconChoices
     private const string CardPrefix = "card:";
     private const string FilePrefix = "file:";
 
-    private static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Floe.Core.Services.Product.Folder,
-        "icons.json");
+    private static string ConfigPath => Floe.Core.Services.Profiles.Shared("icons.json");
 
     private static readonly Lazy<Dictionary<string, string>> Choices = new(Read);
 

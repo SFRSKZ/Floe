@@ -105,6 +105,10 @@ public sealed class CyberLockMark : FrameworkElement
             case CyberActiveStyle.PerimeterRunner:
                 InvalidateVisual();
                 return;
+            case CyberActiveStyle.BlackwallLattice or CyberActiveStyle.Barcode:
+                // the light study on the icon is the whole effect: the mark draws nothing
+                if (changed) InvalidateVisual();
+                return;
         }
 
         if (_step >= _holdUntil)
@@ -133,6 +137,7 @@ public sealed class CyberLockMark : FrameworkElement
 
         var look = CyberLook.Current;
         var style = AuraSettings.CyberActive;
+        if (style is CyberActiveStyle.BlackwallLattice or CyberActiveStyle.Barcode) return;
         if (style != CyberActiveStyle.GlitchLines)
         {
             DrawActiveStyle(dc, look, style);

@@ -13,8 +13,19 @@ public sealed class BrGreenOrbs : BrScene
     protected override (float Erode, float Grille, float Mottle, float Dust) Material => (0f, .05f, .1f, .04f);
     protected override (float Slip, float Mesh, float Burn, float Pitch) Material2 => (0f, 0f, 0f, 3.5f);
     protected override (float Bloom, float Streak, float Chroma, float Grain) Film => (.35f, .05f, .3f, .07f);
+    // MilkDrop mode: the blobs coil sideways with their band, keeping their round form
+    private const string Shape = """
 
-    public BrGreenOrbs() : base(Body, 0, Hex(0x2CE04A), Hex(0xC8E030), Hex(0xD8FFE8), Hex(0x0E4A18)) { }
+        float2 Shape(float2 p)
+        {
+            float b = BandX(p.x);
+            return float2(sin(p.y * .12 + Clock * 5.0) * b * 14.0, sin(p.x * .05 + Clock * 3.0) * b * 5.0);
+        }
+
+        """;
+
+
+    public BrGreenOrbs() : base(Body, Shape, 0, Hex(0x2CE04A), Hex(0xC8E030), Hex(0xD8FFE8), Hex(0x0E4A18)) { }
 
     private const string Body = """
         // one blob: centre c, radius r, mint 0..1, band b, id; returns its light at q (pixels)

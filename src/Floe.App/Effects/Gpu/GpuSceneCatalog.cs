@@ -7,7 +7,7 @@ namespace Floe.App.Effects.Gpu;
 /// <summary>The particle looks that live only on the GPU: the dust engine drawing other shapes.</summary>
 public static class GpuSceneCatalog
 {
-    public static bool Has(VisualizerStyle look) => look is VisualizerStyle.Chladni or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberCircuit or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
+    public static bool Has(VisualizerStyle look) => look is VisualizerStyle.Chladni or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberCircuit or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach or VisualizerStyle.CyberCollar
         or VisualizerStyle.CyberPulse or VisualizerStyle.CyberRift
         or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
@@ -17,7 +17,7 @@ public static class GpuSceneCatalog
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrPulseLine or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrChevron;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberAldecaldos;
 
     /// <summary>The looks the automatic round moves through: this theme's GPU looks that the settings offer.</summary>
     public static VisualizerStyle[] Round(bool cyber, Func<VisualizerStyle, bool> fits) =>
@@ -30,6 +30,12 @@ public static class GpuSceneCatalog
         VisualizerStyle.Chladni => new StardustGpuScene { Shape = DustShape.Chladni },
         VisualizerStyle.Fireflies => new StardustGpuScene { Shape = DustShape.Fireflies },
         VisualizerStyle.Ferrofluid => new StardustGpuScene { Shape = DustShape.Ferro },
+        VisualizerStyle.RohanDawn => MiddleEarthLandscapeGpuScene.Rohan(),
+        VisualizerStyle.GondorBeacons => MiddleEarthLandscapeGpuScene.Gondor(),
+        VisualizerStyle.MordorEmbers => MiddleEarthLandscapeGpuScene.Mordor(),
+        VisualizerStyle.DwarvesArkenstone => MiddleEarthLandscapeGpuScene.Dwarves(),
+        VisualizerStyle.Mithril => new MithrilGpuScene(),
+        VisualizerStyle.WraithWorld => MiddleEarthLandscapeGpuScene.WraithForActiveTheme(),
         VisualizerStyle.CyberSignal => new SignalGpuScene(),
         VisualizerStyle.CyberBlackwall => new BlackwallGpuScene(),
         VisualizerStyle.CyberCircuit => new CircuitGpuScene(),
@@ -56,9 +62,10 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberDogtownFlir => new DogtownThermalGpuScene(),
         VisualizerStyle.CyberMonowire => new MonowireArcGpuScene(),
         VisualizerStyle.CyberStrands => new StrandCurtainGpuScene(),
+        VisualizerStyle.CyberQuadra => new Cp77.QuadraTaillightGpuScene(),
+        VisualizerStyle.CyberAldecaldos => new Cp77.AldecaldosGpuScene(),
         VisualizerStyle.CyberBrHorizon => new BrHorizon(),
         VisualizerStyle.CyberBrLightBands => new BrLightBands(),
-        VisualizerStyle.CyberBrPulseLine => new BrPulseLine(),
         VisualizerStyle.CyberBrHangingFlames => new BrHangingFlames(),
         VisualizerStyle.CyberBrWarmColumns => new BrWarmColumns(),
         VisualizerStyle.CyberBrGlitchBlocks => new BrGlitchBlocks(),
@@ -67,7 +74,8 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberBrBarcode => new BrBarcode(),
         VisualizerStyle.CyberBrLances => new BrLances(),
         VisualizerStyle.CyberBrGreenOrbs => new BrGreenOrbs(),
-        VisualizerStyle.CyberBrChevron => new BrChevron(),
+        VisualizerStyle.CyberBrSmokeColumns => new BrSmokeColumns(),
+        VisualizerStyle.CyberBrScanColumns => new BrScanColumns(),
         _ => throw new ArgumentOutOfRangeException(nameof(look)),
     };
 }

@@ -56,6 +56,62 @@ public partial class DockWindow
         ApplyShadowLevel();
     }
 
+    private double[]? _restScales;
+    private System.Windows.Threading.DispatcherTimer? _metalIdle;
+    private long _metalIdleAt;
+
+    // the springs have arrived while the pointer still magnifies the dock, and the icons' scales stood still a frame
+    private bool HoverAtRest(double[] scales)
+    {
+        bool rest = _targetBulge != 0
+            && Math.Abs(_currentBulge - _targetBulge) < 0.05
+            && Math.Abs(_currentHoverX - _targetHoverX) < 0.05
+            && Math.Abs(_hoverVel) < 0.5
+            && Math.Abs(_bulgeVel) < 0.5
+            && Math.Abs(_dockScale - _targetDockScale) < 0.002
+            && Math.Abs(_dockScaleVel) < 0.02
+            && SectionsSettled
+            && !_isDragging
+            && Math.Abs(_currentGlowColor.R - _targetGlowColor.R) <= 2
+            && Math.Abs(_currentGlowColor.G - _targetGlowColor.G) <= 2
+            && Math.Abs(_currentGlowColor.B - _targetGlowColor.B) <= 2
+            && _restScales is { } last && last.Length == scales.Length;
+        for (var i = 0; rest && i < scales.Length; i++)
+        {
+            rest = Math.Abs(scales[i] - _restScales![i]) < 0.0005 && Math.Abs(_slots[i].Shift) < 0.3;
+        }
+        if (_restScales is null || _restScales.Length != scales.Length) _restScales = new double[scales.Length];
+        Array.Copy(scales, _restScales, scales.Length);
+        return rest;
+    }
+
+    // Stops the per-frame loop. The metal rim's reflection still drifts while the pointer is over the dock, but at
+    // time * 0.025 it needs 10 updates a second, not every monitor frame: a slow timer keeps it going.
+    private void RestAnimation()
+    {
+        StopAnimation();
+        if (_metalEffect is null || _glassPreview || !IsMouseOver || !Performance.AmbientMotion) return;
+        if (_metalIdle is null)
+        {
+            _metalIdle = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            _metalIdle.Tick += (_, _) =>
+            {
+                if (_renderingHooked || _metalEffect is null || !IsMouseOver || !Performance.AmbientMotion)
+                {
+                    _metalIdle!.Stop();
+                    return;
+                }
+                var now = System.Diagnostics.Stopwatch.GetTimestamp();
+                _metalTime += Math.Min(0.25, (now - _metalIdleAt) / (double)System.Diagnostics.Stopwatch.Frequency);
+                _metalIdleAt = now;
+                _metalTimeApplied = _metalTime;
+                _metalEffect.Time = _metalTime;
+            };
+        }
+        _metalIdleAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        _metalIdle.Start();
+    }
+
     private void StopAnimation()
     {
         if (_renderingHooked)
@@ -238,8 +294,14 @@ public partial class DockWindow
             UpdateShape();
             // UpdateShape may skip its rebuild here, but the warp has to go once the bulge is gone
             UpdateRimWarp();
-            // a held-still rim must not keep the loop alive by itself; a loose cube still in the air must
-            if ((_metalEffect is null || !IsMouseOver || !Performance.AmbientMotion) && !_tronCubes.Busy) StopAnimation();
+            // a held-still rim must not keep the loop alive by itself (RestAnimation drives it); a loose cube must
+            if (!_tronCubes.Busy) RestAnimation();
+        }
+        else if (HoverAtRest(scales))
+        {
+            // the pointer rests on a magnified icon: everything has reached it, so stop drawing every monitor frame
+            // (180 a second on a 180 Hz screen) until it moves again; MouseMoveCore restarts the loop
+            if (!_tronCubes.Busy) RestAnimation();
         }
 
         return true;

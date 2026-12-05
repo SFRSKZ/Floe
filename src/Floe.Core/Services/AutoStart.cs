@@ -70,8 +70,8 @@ public static class AutoStart
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey, true);
             key?.SetValue(ValueName, $"\"{exePath}\"");
-            // both docks want the same screen edge: only the last one run starts at login
-            key?.DeleteValue(Product.Sibling, false);
+            // Floe One replaces the two old docks: they must not start next to it at login
+            foreach (var old in Product.Legacy) key?.DeleteValue(old, false);
         }
         catch
         {

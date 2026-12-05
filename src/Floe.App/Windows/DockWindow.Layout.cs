@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -363,18 +364,15 @@ public partial class DockWindow
         if (item.Windows.Count > 0)
         {
             var hwnd = item.NextWindow();
-            var activated = WindowActivator.Activate(hwnd);
-
-            // elevated windows (e.g. Task Manager) can't be restored by a non-elevated process;
-            // relaunching a single-instance app brings its existing window back
-            if (!activated || ScreenInput.IsWindowMinimized(hwnd))
+            if (WindowActivator.Activate(hwnd))
             {
-                var relaunch = AppLauncher.LaunchFresh(item.App);
-                Log($"click {item.Name} -> activate failed (elevated?), relaunch: {relaunch.Message}");
+                Log($"click {item.Name} -> cycle window {hwnd} ok=True count={item.Windows.Count}");
                 return;
             }
 
-            Log($"click {item.Name} -> cycle window {hwnd} ok={activated} count={item.Windows.Count}");
+            // a window coming back from the taskbar can still be restoring, or Windows held the foreground back for a
+            // moment: try again shortly before anything else. Only a truly elevated window gets the relaunch trick.
+            _ = RetryActivate(item, hwnd);
             return;
         }
 
@@ -385,6 +383,31 @@ public partial class DockWindow
         {
             Bounce(slot);
         }
+    }
+
+    private async Task RetryActivate(DockItemViewModel item, IntPtr hwnd)
+    {
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            await Task.Delay(90 * attempt);
+            if (WindowActivator.Activate(hwnd))
+            {
+                Log($"click {item.Name} -> cycle window {hwnd} ok=True after retry {attempt}");
+                return;
+            }
+        }
+
+        // elevated windows (e.g. Task Manager) can't be raised by a non-elevated process; relaunching a
+        // single-instance app brings its existing window back. A normal window is never relaunched: that would open a
+        // second copy (a new Chrome window).
+        if (WindowFinder.IsElevated(hwnd))
+        {
+            var relaunch = AppLauncher.LaunchFresh(item.App);
+            Log($"click {item.Name} -> elevated window {hwnd}, relaunch: {relaunch.Message}");
+            return;
+        }
+
+        Log($"click {item.Name} -> activate failed for window {hwnd} (minimized={ScreenInput.IsWindowMinimized(hwnd)}), not relaunching");
     }
 
     private void Bounce(IconSlot slot)
