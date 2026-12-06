@@ -121,7 +121,8 @@ public partial class DockWindow
     private void SinkBelowVisualizer()
     {
         // the cyber sleep plays on the dock itself, so the dock stays on top until it is over
-        if (_dozing && _sleepRun is null && _particleRun is null && _visualizerWindow is { Showing: true } visualizer)
+        if (_dozing && _sleepRun is null && _particleRun is null && _visualizerWindow is { Showing: true } visualizer
+            && WindowStyling.IsTopmost(visualizer.TopHandle))
             WindowStyling.PlaceBelow(_hwnd, visualizer.TopHandle);
     }
 

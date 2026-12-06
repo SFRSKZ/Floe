@@ -494,10 +494,12 @@ public partial class DockWindow
             return;
         }
 
+        KeepTopmost();
+
         // ABN_FULLSCREENAPP is desktop-wide, so only honour it when the foreground app is on our monitor
         var fullscreen = DockSettings.HideOnFullscreen
             && (ScreenInput.IsForegroundFullscreen(_monitor)
-                || (_appbarFullscreen && ScreenInput.GetForegroundMonitor() == _monitor));
+                || (_appbarFullscreen && ScreenInput.GetForegroundMonitor() == _monitor && !ScreenInput.IsShellOverlayForeground()));
         if (!ScreenInput.IsForegroundFullscreen())
         {
             _appbarFullscreen = false;
@@ -525,4 +527,27 @@ public partial class DockWindow
         }
     }
 
+
+    /// <summary>
+    /// Puts the dock back in the topmost band if it fell out. Placing a window under one that is not topmost takes it
+    /// out of the band too, so a single misplaced z-order call left the dock behind every window until a restart.
+    /// Checked on the fullscreen poll (once a second and on every foreground change); it costs one GetWindowLong.
+    /// </summary>
+    private void KeepTopmost()
+    {
+        if (_hwnd == IntPtr.Zero || !IsVisible || _fullscreenHidden || WindowStyling.IsTopmost(_hwnd)) return;
+
+        var foreground = ScreenInput.GetForegroundInfo();
+        var top = _visualizerWindow is { Showing: true } visualizer ? visualizer.TopHandle : IntPtr.Zero;
+        Log($"topmost lost, restoring fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
+        WindowStyling.BringToTop(_hwnd);
+        _visualizerWindow?.PlaceBelowDock(_hwnd);
+        _tronLayer?.PlaceBelowDock(_hwnd);
+        if (TaskbarOn && top != IntPtr.Zero)
+        {
+            // on the taskbar the visualizer's top window lies over the dock
+            WindowStyling.BringToTop(top);
+            PutDockUnderVisualizer();
+        }
+    }
 }

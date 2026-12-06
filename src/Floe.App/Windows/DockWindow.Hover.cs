@@ -26,6 +26,7 @@ public partial class DockWindow
 {
 
     private readonly DispatcherTimer _previewHideTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private bool _previewHideHooked;
 
     private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
     {
@@ -204,15 +205,27 @@ public partial class DockWindow
     {
         if (_preview is null)
         {
-            _preview = new PreviewWindow();
+            var preview = new PreviewWindow();
+            _preview = preview;
+            // something closed it (Alt+F4 on it, the shell closing windows): the next hover makes a new one instead of
+            // calling Show on a closed window, which threw on the timer
+            preview.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_preview, preview)) _preview = null;
+            };
             _preview.MouseLeave += (_, _) => StartPreviewHideTimer();
             _preview.WindowActivated += HidePreview;
             _preview.SourcesGone += HidePreview;
             _preview.SourcesChanged += () =>
             {
-                if (_previewSlot is { } shown) PlacePopover(_preview, DockAnchor(shown.Center), SettingsWindow.GetWorkArea(this), PreviewGap);
+                if (_previewSlot is { } shown) PlacePopover(preview, DockAnchor(shown.Center), SettingsWindow.GetWorkArea(this), PreviewGap);
             };
-            _previewHideTimer.Tick += (_, _) => FinishPreviewHide();
+            // the timer outlives a closed preview: hooked once, or a remade preview would count away twice as fast
+            if (!_previewHideHooked)
+            {
+                _previewHideHooked = true;
+                _previewHideTimer.Tick += (_, _) => FinishPreviewHide();
+            }
         }
 
         _previewSlot = slot;

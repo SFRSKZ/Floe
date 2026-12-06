@@ -221,7 +221,8 @@ public partial class DockWindow
     /// <summary>On the taskbar the light lies over the bar: the dock goes just under the visualizer's top window.</summary>
     private void PutDockUnderVisualizer()
     {
-        if (_visualizerWindow is { Showing: true } visualizer && visualizer.TopHandle != IntPtr.Zero)
+        // only under a topmost window: under any other the dock would drop out of the topmost band with it
+        if (_visualizerWindow is { Showing: true } visualizer && WindowStyling.IsTopmost(visualizer.TopHandle))
             WindowStyling.PlaceBelow(_hwnd, visualizer.TopHandle);
     }
 }

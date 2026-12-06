@@ -247,7 +247,37 @@ public static class ScreenInput
         return rect.Left <= area.Left + tolerance
             && rect.Top <= area.Top + tolerance
             && rect.Right >= area.Right - tolerance
-            && rect.Bottom >= area.Bottom - tolerance;
+            && rect.Bottom >= area.Bottom - tolerance
+            && !IsShellOverlay(foreground);
+    }
+
+    // Windows' own see-through overlays span the whole monitor while a flyout or the snipping frame is up; they are
+    // not a full-screen app, and hiding the dock for them only made it blink
+    private static readonly HashSet<string> ShellOverlays = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ShellHost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp", "SnippingTool", "ScreenClippingHost",
+    };
+
+    /// <summary>True when the foreground window is one of the shell's overlays (Quick Settings, notifications, Start, Search, snipping).</summary>
+    public static bool IsShellOverlayForeground() => IsShellOverlay(GetForegroundWindow());
+
+    private static bool IsShellOverlay(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(hwnd, out var processId);
+        try
+        {
+            using var process = Process.GetProcessById((int)processId);
+            return ShellOverlays.Contains(process.ProcessName);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private static string GetWindowClassName(IntPtr hwnd)

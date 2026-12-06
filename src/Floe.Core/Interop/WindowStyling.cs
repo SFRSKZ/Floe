@@ -58,6 +58,10 @@ public static class WindowStyling
         }
     }
 
+    /// <summary>True when the window is in the topmost band (WS_EX_TOPMOST).</summary>
+    public static bool IsTopmost(IntPtr hwnd)
+        => hwnd != IntPtr.Zero && (NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GwlExStyle).ToInt64() & 0x8) != 0;
+
     public static void SetNoActivate(IntPtr hwnd, bool enabled)
     {
         if (hwnd == IntPtr.Zero)

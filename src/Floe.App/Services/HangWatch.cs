@@ -46,11 +46,17 @@ public static class HangWatch
     private static void Watch()
     {
         bool stuck = false;
+        long lastLoop = Stopwatch.GetTimestamp();
         while (true)
         {
             Thread.Sleep(500);
             var ui = _ui!;
             if (ui.HasShutdownStarted) return;
+
+            // this thread slept far past its half second: the whole machine was asleep (or in modern standby with the
+            // screen off), and the clock kept counting. That is not the UI being stuck; start counting again.
+            if (Seconds(lastLoop) > 2.0) Interlocked.Exchange(ref _lastPong, Stopwatch.GetTimestamp());
+            lastLoop = Stopwatch.GetTimestamp();
             ui.BeginInvoke(DispatcherPriority.Send, new Action(() => Interlocked.Exchange(ref _lastPong, Stopwatch.GetTimestamp())));
 
             double quiet = Seconds(Interlocked.Read(ref _lastPong));
