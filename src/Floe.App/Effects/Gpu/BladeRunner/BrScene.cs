@@ -56,6 +56,13 @@ public abstract class BrScene : FeedbackGpuScene
     /// </summary>
     protected virtual (float Width, float Strength) Lens => (0f, 0f);
 
+    /// <summary>
+    /// How much of the end lens bends the picture (stretch and smear, the cbuffer's <c>Drift.y</c>), 0..1; the colour
+    /// split stays either way. A look whose forms must keep their width (the light bands' bars) sets 0 and pulls its
+    /// ends itself.
+    /// </summary>
+    protected virtual float LensWarp => 1f;
+
     /// <summary>Per-look numbers, the cbuffer's <c>P</c>.</summary>
     protected virtual (float, float, float, float) Params => (0, 0, 0, 0);
 
@@ -156,7 +163,7 @@ public abstract class BrScene : FeedbackGpuScene
         var m2 = Material2;
         d[72] = m2.Slip; d[73] = m2.Mesh; d[74] = m2.Burn; d[75] = m2.Pitch;
         d[76] = MilkMode ? 1 : 0;   // the shader's MilkDrop switch
-        d[77] = 0;
+        d[77] = LensWarp;
         d[78] = 0;
         d[79] = _step;
         var (viewLeft, viewRight) = View(frame.Clear);
@@ -333,14 +340,17 @@ public abstract class BrScene : FeedbackGpuScene
             float edgeK = abs(uv.x - .5) * 2.0;
             float2 ca = float2(Film.z * edgeK, 0) * inv;
             // the end lens: near either end the picture is pulled outward and its colours part
-            float smear = 0, toC = uv.x < .5 ? 1.0 : -1.0;
+            // framed on the seen stretch (View.xy): on the taskbar the icons and the tray are wiped, so the ends are
+            // where the picture stops, not the screen's edges
+            float vmid = .5 * (View.x + View.y);
+            float smear = 0, toC = uv.x < vmid ? 1.0 : -1.0;
             [branch] if (View.z > 0)
             {
-                float ed = min(uv.x, 1.0 - uv.x);
+                float ed = max(min(uv.x - View.x, View.y - uv.x), 0.0);
                 float lt = saturate(1.0 - ed / View.z);
-                uv.x += toC * lt * lt * View.z * .35 * View.w;
+                uv.x += toC * lt * lt * View.z * .35 * View.w * Drift.y;
                 ca.x += lt * lt * 5.0 * View.w * inv.x;
-                smear = lt * lt * 16.0 * View.w;          // and smeared outward, like a streak at the glass's edge
+                smear = lt * lt * 16.0 * View.w * Drift.y;          // and smeared outward, like a streak at the glass's edge
             }
             float3 h;
             h.r = Last.SampleLevel(Linear, uv + ca, 0).r;

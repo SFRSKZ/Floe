@@ -17,7 +17,7 @@ public static class GpuSceneCatalog
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberAldecaldos;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra;
 
     /// <summary>The looks the automatic round moves through: this theme's GPU looks that the settings offer.</summary>
     public static VisualizerStyle[] Round(bool cyber, Func<VisualizerStyle, bool> fits) =>
@@ -63,7 +63,6 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberMonowire => new MonowireArcGpuScene(),
         VisualizerStyle.CyberStrands => new StrandCurtainGpuScene(),
         VisualizerStyle.CyberQuadra => new Cp77.QuadraTaillightGpuScene(),
-        VisualizerStyle.CyberAldecaldos => new Cp77.AldecaldosGpuScene(),
         VisualizerStyle.CyberBrHorizon => new BrHorizon(),
         VisualizerStyle.CyberBrLightBands => new BrLightBands(),
         VisualizerStyle.CyberBrHangingFlames => new BrHangingFlames(),

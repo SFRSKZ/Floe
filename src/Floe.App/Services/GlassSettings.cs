@@ -147,7 +147,7 @@ public enum VisualizerStyle
     CyberBrScanColumns,
     // the Quadra Turbo-R's tail light as a brake light for the music
     CyberQuadra,
-    // the Aldecaldos nomad clan's Badlands convoy
+    // retired (5.12.2026); the name stays so an old settings file still reads
     CyberAldecaldos,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
@@ -544,7 +544,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberJaws or VisualizerStyle.CyberNightCity or VisualizerStyle.CyberApogee
         or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberTraumaTeam
         or VisualizerStyle.CyberBreach or VisualizerStyle.CyberNetdive or VisualizerStyle.CyberArasakaOs
-        or VisualizerStyle.CyberDogtownFlir or VisualizerStyle.CyberMonowire;
+        or VisualizerStyle.CyberDogtownFlir or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberAldecaldos;
 
     public static bool IsRetiredLook(VisualizerStyle look) =>
         look is VisualizerStyle.Swirl or VisualizerStyle.CyberBraindance or VisualizerStyle.CyberBiometric
@@ -560,7 +560,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberAldecaldos;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra;
 
     internal static void PreviewTheme(DockTheme theme)
     {

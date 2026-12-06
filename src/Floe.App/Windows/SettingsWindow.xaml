@@ -567,9 +567,7 @@
                     <RadioButton x:Name="VisualizerLookCyberStrands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Tel Perde"
                                  ToolTip="Noktalı tellerden kızıl perde: müzikle dalgalanan, vuruşta saçılan hatlar ve mavi gölge" />
                     <RadioButton x:Name="VisualizerLookCyberQuadra" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Quadra"
-                                 ToolTip="Quadra Turbo-R arka lambası: beş ince kırmızı hat sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
-                    <RadioButton x:Name="VisualizerLookCyberAldecaldos" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Aldecaldos"
-                                 ToolTip="Aldecaldos klanının Badlands konvoyu: kum ortasında kor turuncusu ufuk, üst ve alt kenarda dikişli deri kuşak; her konvoy lambası bir banda bağlı, kick dalga yollar, snare parlatır" />
+                                 ToolTip="Quadra Turbo-R arka lambası: piyano siyahı çıtalar arasında beş kalın kırmızı lamba sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
                                  ToolTip="Bladerunner: noktalardan oluşan yeşil-turkuaz cam şişeler, sesle dolup boşalır, şekilleri sürekli akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrLightBands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Işık bantları"
