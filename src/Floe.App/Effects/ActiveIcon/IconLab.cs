@@ -44,6 +44,7 @@ internal static class IconLab
         new("F12", "Yüzüklerin Efendisi", "Ak Ağaç", "Gondor'un Ak Ağacı'nın gümüş yaprakları ve beyaz çiçekleri ikonun içinde dönerek süzülüyor"),
         new("F13", "Yüzüklerin Efendisi", "Rohan Şafağı", "Köşeden doğan güneşin keskin ışık hüzmeleri ikonu tarıyor, güneşe bakan kenarlar altın, hüzmelerde toz zerreleri"),
         new("F14", "Cyberpunk 2077", "Blackwall Izgarası", "İkonun içinde kırmızı dikey ızgara; alttan yükselen akış çubukları kıl inceliğinden iğ şekline kalınlaştırır, 1 px kırmızı kenar"),
+        new("F16", "Cyberpunk 2077", "Blackwall Tıklaması", "Tek atış 0.8 sn: vuruşta satırlar kayar, kırmızı-mavi ayrılır; ızgara içeriden veri ateşiyle yanar, kıvılcım ve kırmızı izler fırlar, ikon kömürleşip geri gelir"),
         new("F15", "Cyberpunk 2077", "Barkod", "İkonun içinde kayan sarı barkod çubukları, yanıp sönen gruplar, kırmızı okuyucu çizgisi, 1 px sarı kenar"),
         new("F11", "Yüzüklerin Efendisi", "Gölge Dünya", "İkonun ortası net kalırken kenarlarından fırtınalı kül-yeşili hayalet sis ve ışık kuyrukları yayılır"),
     };

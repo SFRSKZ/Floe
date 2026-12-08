@@ -27,6 +27,8 @@ public enum CyberClickStyle
     Hex,
     Datamosh,
     BitCrush,
+    // the Blackwall Gateway kill from Phantom Liberty, burnt into the icon by a shader (IconLab F16)
+    Blackwall,
 }
 
 public enum CyberActiveStyle

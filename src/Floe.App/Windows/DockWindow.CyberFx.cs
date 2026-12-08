@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Floe.App.Effects.ActiveIcon;
 using Floe.App.Effects.Cyber;
 using Floe.App.Services;
 using Floe.App.ViewModels;
@@ -94,7 +95,12 @@ public partial class DockWindow
     {
         if (_slots.FirstOrDefault(s => ReferenceEquals(s.Item, item)) is not { } slot) return;
         PressDetent(slot);
-        if (AuraSettings.CyberClick == CyberClickStyle.Hex)
+        if (AuraSettings.CyberClick == CyberClickStyle.Blackwall)
+        {
+            // a card, or a GPU that cannot run the shader, gets the relic glitch instead
+            if (!PlayBlackwallClick(slot)) PlayGlitchClick(slot, CyberClickStyle.Glitch);
+        }
+        else if (AuraSettings.CyberClick == CyberClickStyle.Hex)
         {
             PlayHexDump(slot);
             PlayCyberClickRing(slot);
@@ -1100,6 +1106,16 @@ public partial class DockWindow
         {
             case "hex": PlayHexDump(slot); break;
             case "glitch": PlayGlitchClick(slot, CyberClickStyle.Glitch); break;
+            case "blackwall":
+                // the shader's own clock: held at the asked moment instead of played
+                PlayBlackwallClick(slot);
+                if (_blackwallOverlay?.Effect is ActiveIconEffect still)
+                {
+                    still.BeginAnimation(ActiveIconEffect.AgeProperty, null);
+                    still.Mode = 7;
+                    still.Age = progress * BlackwallSeconds;
+                }
+                return;
             case "datamosh": PlayGlitchClick(slot, CyberClickStyle.Datamosh); break;
             case "bitcrush": PlayGlitchClick(slot, CyberClickStyle.BitCrush); break;
             case "warp": PlayWindowWarp(slot, forward: true, windowIndex: 1, windowCount: 3); break;

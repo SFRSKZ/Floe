@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
                     (CyberClickStyle.Datamosh, "Sütun akması"),
                     (CyberClickStyle.BitCrush, "Bit crush"),
                     (CyberClickStyle.Hex, "Hex dökümü"),
+                    (CyberClickStyle.Blackwall, "Blackwall"),
                 };
                 foreach (var (clickStyle, label) in clickStyles)
                 {
