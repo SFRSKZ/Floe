@@ -5,8 +5,8 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>FloeSetup</AssemblyName>
-    <AssemblyName Condition="'$(FloeProduct)' == 'CP77'">FloeCP77Setup</AssemblyName>
+    <AssemblyName>FloeOneSetup</AssemblyName>
+    <Version>2.0.0</Version>
     <RootNamespace>FloeSetup</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- one file that runs on any 64-bit Windows: it carries its own trimmed runtime, and the payload carries

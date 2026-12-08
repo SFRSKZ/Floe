@@ -8,21 +8,22 @@ using Microsoft.Win32;
 namespace FloeSetup;
 
 /// <summary>
-/// Installs Floe for the current user into %LOCALAPPDATA%\Floe\app. Run from Explorer, this lands in the real
+/// Installs Floe One for the current user into %LOCALAPPDATA%\FloeOne\app. Run from Explorer, this lands in the real
 /// AppData, not in the private copy an MSIX-packaged app (such as the Claude desktop app) sees, so the dock no
 /// longer closes when that app updates. Settings that were written inside such a package come along.
+/// Floe One replaces the two docks Floe and Floe CP77: the app copies their settings into its profiles on its first
+/// run and drops their login entries; the setup stops them and takes their Start menu entries away, and leaves their
+/// files to their own uninstallers.
 /// </summary>
 internal static class Program
 {
-#if CP77
-    private const string ProductName = "Floe CP77";
-    private const string FolderName = "FloeCP77";
-    private const string ExeName = "FloeCP77.exe";
-#else
-    private const string ProductName = "Floe";
-    private const string FolderName = "Floe";
-    private const string ExeName = "Floe.exe";
-#endif
+    private const string ProductName = "Floe One";
+    private const string FolderName = "FloeOne";
+    private const string ExeName = "FloeOne.exe";
+    private const string UninstallerName = "FloeOneUninstall.exe";
+    // the docks Floe One replaces, and the name the plain dock ran under before the Floe rename
+    private static readonly string[] Legacy = { "Floe", "FloeCP77", "MacDock" };
+    private static readonly string[] LegacyShortcuts = { "Floe.lnk", "Floe CP77.lnk", "MacDock.lnk" };
     private static string Title => Text($"{ProductName} kurulumu", $"{ProductName} Setup");
 
     private static string Text(string tr, string en) =>
@@ -80,13 +81,8 @@ internal static class Program
 
             // a file still held keeps the old folder until the next update clears it
             if (previous is not null) InstallFiles.RemoveTree(previous, attempts: 3);
-#if CP77
-            // a fresh CP77 dock starts with the plain dock's settings, unless it already has pins of its own
-            int moved = CopyFloeSettings(roaming, settings);
-#else
-            int moved = 0;
-#endif
-            moved += BringSettings(local, settings);
+            int moved = BringSettings(local, settings);
+            RemoveLegacyShortcuts();
             Shortcut(install);
             InstallUninstaller(productRoot, install);
             Process.Start(new ProcessStartInfo(Path.Combine(install, ExeName)) { UseShellExecute = true, WorkingDirectory = install });
@@ -120,13 +116,9 @@ internal static class Program
                 throw new InvalidOperationException(Text("Kurulum klasörü güvenli değil; hiçbir dosya silinmedi.", "The install folder is not safe; no files were removed."));
             }
 
-            // only this dock goes: the other product, if it runs, is left running, and so is its hold on the taskbar
-            var otherRuns = StopFloe(onlyThisProduct: true);
-            if (!otherRuns)
-            {
-                ShowTaskbar();
-                RestoreTaskbarAlignment();
-            }
+            StopFloe();
+            ShowTaskbar();
+            RestoreTaskbarAlignment();
 
             RemoveAutostart();
 
@@ -174,18 +166,6 @@ internal static class Program
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
     }
 
-    private static string UninstallerName
-    {
-        get
-        {
-#if CP77
-            return "FloeCP77Uninstall.exe";
-#else
-            return "FloeUninstall.exe";
-#endif
-        }
-    }
-
     private static void UninstallShortcut(string productRoot, string uninstaller)
     {
         var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ProductName + " kaldır.lnk");
@@ -207,8 +187,8 @@ internal static class Program
         {
             using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
             key?.DeleteValue(FolderName, false);
-            // Older builds used this entry before the Floe rename.
-            key?.DeleteValue("MacDock", false);
+            // the docks Floe One replaced, if one of them was never started again to drop its own
+            foreach (var old in Legacy) key?.DeleteValue(old, false);
         }
         catch
         {
@@ -238,15 +218,10 @@ internal static class Program
         }
     }
 
-    // the two docks share these temp files: they go only when the other product is not installed
+    // the logs and temp files the dock writes; an old Floe or Floe CP77 still installed shares them
     private static void RemoveTemporaryLogs(string local)
     {
-#if CP77
-        const string other = "Floe";
-#else
-        const string other = "FloeCP77";
-#endif
-        if (Directory.Exists(Path.Combine(local, other, "app"))) return;
+        if (Legacy.Any(old => Directory.Exists(Path.Combine(local, old, "app")))) return;
         foreach (var name in new[] { "floe.log", "floe-match.log", "floe-colors.log", "floe-click.wav", "floe-bench.txt" })
         {
             try { File.Delete(Path.Combine(Path.GetTempPath(), name)); }
@@ -269,15 +244,11 @@ internal static class Program
         cleanup.Dispose();
     }
 
-    // An install stops both docks: they want the same screen edge, and the one installed is started again. An
-    // uninstall stops only its own (MacDock is the name the plain dock's builds ran under before the rename) and
-    // says whether the other product is still running.
-    private static bool StopFloe(bool onlyThisProduct = false)
+    // Every dock goes, Floe One and the ones it replaced: they all want the same screen edge, and an install
+    // starts Floe One again.
+    private static void StopFloe()
     {
-        var own = Path.GetFileNameWithoutExtension(ExeName);
-        var names = onlyThisProduct
-            ? (own == "Floe" ? new[] { "Floe", "MacDock" } : new[] { own })
-            : new[] { "Floe", "FloeCP77", "MacDock" };
+        var names = Legacy.Prepend(Path.GetFileNameWithoutExtension(ExeName));
         foreach (var process in names.SelectMany(Process.GetProcessesByName))
         {
             try
@@ -291,12 +262,6 @@ internal static class Program
                 // already gone, or not ours to stop; the copy below will say if a file is still held
             }
         }
-
-        if (!onlyThisProduct) return false;
-        var other = own == "Floe" ? "FloeCP77" : "Floe";
-        var running = Process.GetProcessesByName(other);
-        foreach (var process in running) process.Dispose();
-        return running.Length > 0;
     }
 
     private const int SwShow = 5;
@@ -323,20 +288,22 @@ internal static class Program
     }
 
     // The dock turns the taskbar's alignment left while it is a taskbar and keeps the value Windows had under its
-    // own key (Floe.Core TaskbarAlignment); a dock that was killed never put it back, so the uninstall does.
+    // own key (Floe.Core TaskbarAlignment); a dock that was killed never put it back, so the uninstall does. Floe One
+    // keeps it under its own name, an older dock under its own.
     private static void RestoreTaskbarAlignment()
     {
         try
         {
-            var savedName = FolderName + ".TaskbarAlBefore";
             using var floe = Registry.CurrentUser.OpenSubKey(@"Software\Floe", writable: true);
-            if (floe?.GetValue(savedName) is not int saved) return;
+            if (floe is null) return;
+            var savedName = Legacy.Prepend(FolderName).Select(n => n + ".TaskbarAlBefore").FirstOrDefault(n => floe.GetValue(n) is int);
+            if (savedName is null || floe.GetValue(savedName) is not int saved) return;
             using (var explorer = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", writable: true))
             {
                 explorer.SetValue("TaskbarAl", saved, RegistryValueKind.DWord);
             }
 
-            floe.DeleteValue(savedName, false);
+            foreach (var name in Legacy.Prepend(FolderName)) floe.DeleteValue(name + ".TaskbarAlBefore", false);
             SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, "TraySettings", 0x0002, 500, out _);
         }
         catch
@@ -373,25 +340,17 @@ internal static class Program
         return moved;
     }
 
-#if CP77
-    // The plain dock's settings carried over once; after CP77 has pins of its own it is a separate product.
-    private static int CopyFloeSettings(string roaming, string target)
+
+    // the old docks' Start menu entries would start a dock Floe One replaced; their uninstall entries stay
+    private static void RemoveLegacyShortcuts()
     {
-        var source = Path.Combine(roaming, "Floe");
-        if (File.Exists(Path.Combine(target, "pinned.json")) || !Directory.Exists(source)) return 0;
-
-        int copied = 0;
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        foreach (var name in LegacyShortcuts)
         {
-            var destination = Path.Combine(target, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            File.Copy(file, destination, overwrite: true);
-            copied++;
+            try { File.Delete(Path.Combine(programs, name)); }
+            catch { /* best effort */ }
         }
-
-        return copied;
     }
-#endif
 
     // a Start menu entry; Floe adds itself to autostart when it runs. COM through dynamic does not survive
     // trimming, so Windows PowerShell writes the shortcut.

@@ -10,6 +10,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Floe One: the glass dock and the CP77 dock in one app; the exe keeps the plain dock's (stock) icon -->
     <AssemblyName>FloeOne</AssemblyName>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
