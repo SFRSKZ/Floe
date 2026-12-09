@@ -73,6 +73,8 @@ public enum AuraEffect
     // CP77's light studies: never picked here, the cyber active style puts them on (see AuraSettings.ActiveEffect)
     CyberBlackwall,
     CyberBarcode,
+    // the Dwarves' own, as Gondor's and Rohan's (last, so the saved numbers of the others stay)
+    Erebor,
 }
 
 public sealed class AuraPalette
@@ -138,11 +140,12 @@ public static class AuraSettings
 
     public static ClickTone ClickTone { get; private set; } = ClickTone.Dark;
 
-    /// <summary>The effect the dock draws: Gondor always has its White Tree, Rohan its dawn, other themes the one picked.</summary>
+    /// <summary>The effect the dock draws: Gondor always has its White Tree, Rohan its dawn, the Dwarves Erebor's gold, other themes the one picked.</summary>
     public static AuraEffect ActiveEffect => GlassSettings.Theme switch
     {
         DockTheme.Gondor => AuraEffect.WhiteTree,
         DockTheme.Rohan => AuraEffect.Dawn,
+        DockTheme.Dwarves => AuraEffect.Erebor,
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.BlackwallLattice => AuraEffect.CyberBlackwall,
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.Barcode => AuraEffect.CyberBarcode,
         _ => Effect,
