@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Floe.App.Effects.Chromatic;
@@ -265,6 +266,7 @@ public partial class SettingsWindow : Window
         BuildPerformanceControls();
         BuildDockControls();
         BuildTabs();
+        PageScroller.ScrollChanged += OnPageScrolled;
         RefreshRows();
         AttachChromatic();
         _chromaticCyber = GlassSettings.Cyber; // the faces above are built for the theme this window opens in
@@ -276,6 +278,7 @@ public partial class SettingsWindow : Window
         {
             var work = GetWorkArea(this);
             PageScroller.MaxHeight = Math.Max(200, work.Height - 24 - (ActualHeight - PageScroller.ActualHeight));
+            PlayOpen();
         };
 
         // the window sits above the dock: keep its bottom edge put when a page changes its height
@@ -289,9 +292,32 @@ public partial class SettingsWindow : Window
                 Left = Math.Clamp(Left, work.Left, Math.Max(work.Left, work.Right - ActualWidth));
             }
         };
+
+        // Esc closes the panel, like any popover
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
     }
 
     private static int _lastTab;
+
+    // the panel settles in instead of snapping onto the screen
+    private void PlayOpen()
+    {
+        if (!SystemParameters.ClientAreaAnimation || Content is not FrameworkElement root) return;
+        var lift = new TranslateTransform(0, 7);
+        root.RenderTransform = lift;
+        root.Opacity = 0;
+        root.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        lift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(190)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+    }
 
     private ChromaticAnimator? _chromatic;
     private readonly List<(Border Rim, Func<bool> Strong)> _metalRims = new();
@@ -315,6 +341,7 @@ public partial class SettingsWindow : Window
         Resources["FloeAccentDim"] = new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
         Resources["FloeAccentEdge"] = new SolidColorBrush(Color.FromArgb(0x8A, accent.R, accent.G, accent.B));
         Resources["FloeCorner"] = new CornerRadius(cyber ? 0 : 9);
+        Resources["FloeFocusCorner"] = new CornerRadius(cyber ? 3 : 12);
         var onAccent = cyber
             ? CyberLook.InkOn(accent)
             : (accent.R * 0.299 + accent.G * 0.587 + accent.B * 0.114) > 175
@@ -519,20 +546,80 @@ public partial class SettingsWindow : Window
     {
         var tabs = new[] { TabLook, TabIcons, TabVisualizer, TabDesktop, TabDock, TabGeneral };
         var pages = new FrameworkElement[] { LookPage, IconsPage, VisualizerPage, DesktopPage, DockPage, GeneralPage };
+        foreach (var page in pages)
+        {
+            page.RenderTransform = new TranslateTransform();
+            page.Opacity = 0;
+        }
+
         for (var i = 0; i < tabs.Length; i++)
         {
             var index = i;
             tabs[i].Checked += (_, _) =>
             {
+                var previous = _lastTab;
                 _lastTab = index;
-                for (var k = 0; k < pages.Length; k++)
-                {
-                    pages[k].Visibility = k == index ? Visibility.Visible : Visibility.Collapsed;
-                }
+                ShowPage(pages, previous, index);
             };
         }
 
         tabs[Math.Clamp(_lastTab, 0, tabs.Length - 1)].IsChecked = true;
+    }
+
+    private bool _firstPage = true;
+
+    // the hairline on the right shows how much of the page is in view and where
+    private bool _scrollHintShown;
+
+    private void OnPageScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        var scrollable = PageScroller.ScrollableHeight;
+        var show = scrollable > 0.5;
+        if (show != _scrollHintShown)
+        {
+            _scrollHintShown = show;
+            ScrollHint.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 0.35 : 0, TimeSpan.FromMilliseconds(show ? 180 : 260)));
+        }
+
+        if (!show) return;
+        var track = PageScroller.ViewportHeight;
+        var thumb = Math.Max(26, track * Math.Clamp(PageScroller.ViewportHeight / Math.Max(1, PageScroller.ExtentHeight), 0, 1));
+        ScrollHint.Height = thumb;
+        ScrollHintShift.Y = (PageScroller.VerticalOffset / scrollable) * Math.Max(0, track - thumb);
+    }
+
+    /// <summary>Swaps the page and plays a short fade with a slide from the direction the tabs moved.</summary>
+    private void ShowPage(FrameworkElement[] pages, int previous, int index)
+    {
+        for (var k = 0; k < pages.Length; k++)
+        {
+            if (k != index) pages[k].Visibility = Visibility.Collapsed;
+        }
+
+        var page = pages[index];
+        page.Visibility = Visibility.Visible;
+        PageScroller.ScrollToTop();
+
+        var slide = (TranslateTransform)page.RenderTransform;
+        slide.BeginAnimation(TranslateTransform.XProperty, null);
+        page.BeginAnimation(OpacityProperty, null);
+
+        // the page the window opened on is simply there; only a change plays
+        if (_firstPage)
+        {
+            _firstPage = false;
+            slide.X = 0;
+            page.Opacity = 1;
+            return;
+        }
+
+        var direction = index == previous ? 0 : index > previous ? 1 : -1;
+        slide.X = 9 * direction;
+        page.Opacity = 0;
+        page.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        slide.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(9 * direction, 0, TimeSpan.FromMilliseconds(230)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
     private readonly List<(System.Windows.Controls.Primitives.ToggleButton Toggle, VisualizerStyle Look)> _lookToggles = new();

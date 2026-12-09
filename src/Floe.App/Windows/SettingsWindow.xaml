@@ -20,6 +20,7 @@
         <SolidColorBrush x:Key="FloeAccentEdge" Color="#8A5BC8FF" />
         <SolidColorBrush x:Key="FloeOnAccent" Color="#F2FFFFFF" />
         <CornerRadius x:Key="FloeCorner">9</CornerRadius>
+        <CornerRadius x:Key="FloeFocusCorner">12</CornerRadius>
         <Style x:Key="ModeToggle" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#F2FFFFFF" />
             <Setter Property="FontSize" Value="13" />
@@ -27,15 +28,18 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Grid x:Name="Shell" Margin="0,0,8,8">
+                        <Grid x:Name="Shell" Margin="0,0,8,8" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
-                                <TranslateTransform x:Name="Lift" />
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Press" />
+                                    <TranslateTransform x:Name="Lift" />
+                                </TransformGroup>
                             </Grid.RenderTransform>
                             <!-- face for the chromatic material; the code-behind gives it the shader -->
                             <Border x:Name="Chroma"
                                     Background="{DynamicResource FloeAccent}"
                                     CornerRadius="{DynamicResource FloeCorner}"
-                                    Visibility="Collapsed" />
+                                    Opacity="0" />
                             <Border x:Name="Bd"
                                     Background="#14FFFFFF"
                                     BorderBrush="#24FFFFFF"
@@ -48,7 +52,7 @@
                                     CornerRadius="{DynamicResource FloeCorner}"
                                     BorderThickness="1"
                                     IsHitTestVisible="False"
-                                    Visibility="Collapsed">
+                                    Opacity="0">
                                 <Border.BorderBrush>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                         <GradientStop Color="#66FFFFFF" Offset="0" />
@@ -57,6 +61,14 @@
                                     </LinearGradientBrush>
                                 </Border.BorderBrush>
                             </Border>
+                            <!-- keyboard focus, kept outside the chip's own edge -->
+                            <Border x:Name="Focus"
+                                    Margin="-3"
+                                    CornerRadius="{DynamicResource FloeFocusCorner}"
+                                    BorderBrush="{DynamicResource FloeAccentEdge}"
+                                    BorderThickness="1.5"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
                             <!-- transparent metal-ring overlay; the code-behind gives it the shader -->
                             <Border x:Name="Rim"
                                     Background="Transparent"
@@ -67,10 +79,26 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource FloeOnAccent}" />
-                                <Setter TargetName="Chroma" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="Bd" Property="Background" Value="Transparent" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent" />
                                 <!-- white on the bright face keeps a hairline shadow -->
@@ -80,6 +108,42 @@
                                                           Opacity="0.4" Color="#FF0C2430" />
                                     </Setter.Value>
                                 </Setter>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Chroma" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Chroma" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <!-- the reference's brighten also lifts the button 2 DIP -->
                             <MultiTrigger>
@@ -126,13 +190,61 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid VerticalAlignment="Center">
-                            <Border Height="4" CornerRadius="2" Background="#24FFFFFF" />
                             <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2,0,0,2" VerticalAlignment="Center"
+                                                        Background="{DynamicResource FloeAccent}" Opacity="0.9" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Background="#24FFFFFF" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb Width="14" Height="14">
+                                    <Thumb Width="14" Height="14" VerticalAlignment="Center">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Fill="#F2FFFFFF" Stroke="{DynamicResource FloeAccent}" StrokeThickness="2" />
+                                                <Grid RenderTransformOrigin="0.5,0.5">
+                                                    <Grid.RenderTransform>
+                                                        <ScaleTransform x:Name="Grow" />
+                                                    </Grid.RenderTransform>
+                                                    <Ellipse x:Name="Glow" Fill="{DynamicResource FloeAccent}" Opacity="0" />
+                                                    <Ellipse Fill="#F2FFFFFF" Stroke="{DynamicResource FloeAccent}" StrokeThickness="2" />
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Glow" Property="Opacity" Value="0.35" />
+                                                        <Trigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleX" To="1.25" Duration="0:0:0.12" />
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleY" To="1.25" Duration="0:0:0.12" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.EnterActions>
+                                                        <Trigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.ExitActions>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="Glow" Property="Opacity" Value="0.55" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -177,30 +289,100 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Border x:Name="Bd"
-                                Background="#14FFFFFF"
-                                BorderBrush="#24FFFFFF"
-                                BorderThickness="1"
-                                CornerRadius="{DynamicResource FloeCorner}"
-                                Padding="14,7">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse x:Name="Dot"
-                                         Width="8"
-                                         Height="8"
-                                         Margin="0,0,8,0"
-                                         VerticalAlignment="Center"
-                                         Fill="#4DFFFFFF" />
-                                <ContentPresenter VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
+                        <Grid RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="Press" />
+                            </Grid.RenderTransform>
+                            <Border x:Name="Bd"
+                                    Background="#14FFFFFF"
+                                    BorderBrush="#24FFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource FloeCorner}"
+                                    Padding="14,7">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="Dot"
+                                             Width="8"
+                                             Height="8"
+                                             Margin="0,0,8,0"
+                                             VerticalAlignment="Center"
+                                             RenderTransformOrigin="0.5,0.5"
+                                             Fill="#4DFFFFFF">
+                                        <Ellipse.RenderTransform>
+                                            <ScaleTransform x:Name="DotScale" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="Focus"
+                                    Margin="-3"
+                                    CornerRadius="{DynamicResource FloeFocusCorner}"
+                                    BorderBrush="{DynamicResource FloeAccentEdge}"
+                                    BorderThickness="1.5"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.985" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.985" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FloeAccentDim}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccentEdge}" />
                                 <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource FloeAccent}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DotScale" Storyboard.TargetProperty="ScaleX">
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="0.4" />
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0.16" Value="1.5">
+                                                    <EasingDoubleKeyFrame.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut" />
+                                                    </EasingDoubleKeyFrame.EasingFunction>
+                                                </EasingDoubleKeyFrame>
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0.28" Value="1.25" />
+                                            </DoubleAnimationUsingKeyFrames>
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DotScale" Storyboard.TargetProperty="ScaleY">
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="0.4" />
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0.16" Value="1.5">
+                                                    <EasingDoubleKeyFrame.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut" />
+                                                    </EasingDoubleKeyFrame.EasingFunction>
+                                                </EasingDoubleKeyFrame>
+                                                <EasingDoubleKeyFrame KeyTime="0:0:0.28" Value="1.25" />
+                                            </DoubleAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="DotScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="DotScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Focus" Property="Opacity" Value="1" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -216,9 +398,12 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <!-- primary control: always chromatic -->
-                        <Grid x:Name="Shell">
+                        <Grid x:Name="Shell" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
-                                <TranslateTransform x:Name="Lift" />
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Press" />
+                                    <TranslateTransform x:Name="Lift" />
+                                </TransformGroup>
                             </Grid.RenderTransform>
                             <Border x:Name="Chroma"
                                     Background="{DynamicResource FloeAccent}"
@@ -246,8 +431,36 @@
                                                       Opacity="0.4" Color="#FF0C2430" />
                                 </ContentPresenter.Effect>
                             </ContentPresenter>
+                            <Border x:Name="Focus"
+                                    Margin="-3"
+                                    CornerRadius="{DynamicResource FloeFocusCorner}"
+                                    BorderBrush="{DynamicResource FloeOnAccent}"
+                                    BorderThickness="1.5"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Focus" Property="Opacity" Value="1" />
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
@@ -306,6 +519,7 @@
             <Rectangle Height="1" Fill="#1EFFFFFF" Margin="0,0,0,12" />
 
             <!-- capped to the screen in code; a taller page scrolls with the wheel instead of reaching the top -->
+            <Grid>
             <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel>
             <StackPanel x:Name="LookPage">
@@ -860,6 +1074,21 @@
             </StackPanel>
             </StackPanel>
             </ScrollViewer>
+            <!-- how much of the page is in view: a hairline whose length and place follow the scroll -->
+            <Border x:Name="ScrollHint"
+                    Width="3"
+                    Margin="0,0,-7,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    CornerRadius="1.5"
+                    Background="#59FFFFFF"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="ScrollHintShift" />
+                </Border.RenderTransform>
+            </Border>
+            </Grid>
         </StackPanel>
     </local:GlassPanel>
 </Window>
