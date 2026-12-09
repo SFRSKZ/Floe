@@ -7,8 +7,9 @@ using Floe.App.Effects.MetalRim;
 namespace Floe.App.Effects.Glass;
 
 /// <summary>
-/// The vibrancy pass plus a refracting bevel: the capsule's rim bends in the scene from just outside it, splits it into
-/// a spectrum, mirrors a window in its curl and wears a thin oil-film rainbow.
+/// The vibrancy pass plus Liquid Glass UI's clear glass (github.com/bilalgursen/liquid-glass, MIT): a bevel that bends
+/// the scene inwards at the rim with a slight colour split, inner shading, a thin rim light, a top reflection, the
+/// surroundings mirrored on the rim and a warm caustic along the bottom edge.
 /// </summary>
 internal sealed class LiquidGlassEffect : ShaderEffect
 {
@@ -31,22 +32,24 @@ internal sealed class LiquidGlassEffect : ShaderEffect
     public double Plateau { get => (double)GetValue(PlateauProperty); set => SetValue(PlateauProperty, value); }
     public static readonly DependencyProperty SigmaProperty = Register(nameof(Sigma), 60.0, 6);
     public double Sigma { get => (double)GetValue(SigmaProperty); set => SetValue(SigmaProperty, value); }
-    public static readonly DependencyProperty RefractionProperty = Register(nameof(Refraction), 16.0, 7);
+    public static readonly DependencyProperty RefractionProperty = Register(nameof(Refraction), 1.0, 7);
     public double Refraction { get => (double)GetValue(RefractionProperty); set => SetValue(RefractionProperty, value); }
-    public static readonly DependencyProperty DispersionProperty = Register(nameof(Dispersion), 0.35, 8);
+    public static readonly DependencyProperty DispersionProperty = Register(nameof(Dispersion), 0.12, 8);
     public double Dispersion { get => (double)GetValue(DispersionProperty); set => SetValue(DispersionProperty, value); }
-    public static readonly DependencyProperty BevelProperty = Register(nameof(Bevel), 18.0, 9);
+    public static readonly DependencyProperty BevelProperty = Register(nameof(Bevel), 1.0, 9);
     public double Bevel { get => (double)GetValue(BevelProperty); set => SetValue(BevelProperty, value); }
-    public static readonly DependencyProperty IridescenceProperty = Register(nameof(Iridescence), 1.0, 10);
-    public double Iridescence { get => (double)GetValue(IridescenceProperty); set => SetValue(IridescenceProperty, value); }
-    public static readonly DependencyProperty SpecularProperty = Register(nameof(Specular), 1.0, 11);
-    public double Specular { get => (double)GetValue(SpecularProperty); set => SetValue(SpecularProperty, value); }
+    /// <summary>How much the rim mirrors what lies around the dock.</summary>
+    public static readonly DependencyProperty MirrorProperty = Register(nameof(Mirror), 1.0, 10);
+    public double Mirror { get => (double)GetValue(MirrorProperty); set => SetValue(MirrorProperty, value); }
+    /// <summary>The light's strength: rim light, inner shading, top reflection and caustic.</summary>
+    public static readonly DependencyProperty LightProperty = Register(nameof(Light), 1.0, 11);
+    public double Light { get => (double)GetValue(LightProperty); set => SetValue(LightProperty, value); }
 
     internal LiquidGlassEffect()
     {
         PixelShader = Shader.Value;
         foreach (var property in new[] { InputProperty, SizeProperty, CapsuleProperty, RadiusProperty, HoverProperty, BulgeProperty,
-                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, IridescenceProperty, SpecularProperty })
+                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, MirrorProperty, LightProperty })
             UpdateShaderValue(property);
     }
 

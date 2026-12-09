@@ -9,7 +9,7 @@ namespace Floe.App.Effects.Glass;
 
 /// <summary>
 /// Hidden diagnostic: runs the dock's liquid glass HLSL through D3D11 WARP over a backdrop picture and saves the
-/// raw pass. --renderliquid=out.png;backdrop.png;hover;bulge;iridescence;specular[;capsuleLeft;capsuleWidth]
+/// raw pass. --renderliquid=out.png;backdrop.png;hover;bulge;mirror;light[;capsuleLeft;capsuleWidth;dispersion;refraction;bevel]
 /// The backdrop is the window's picture at any pixel size; the shader works in the window's 1280x144 DIPs.
 /// </summary>
 internal static class LiquidGlassPreview
@@ -27,7 +27,7 @@ internal static class LiquidGlassPreview
                 throw new InvalidOperationException("LiquidGlass ps_3_0 compilation failed.");
             var backdrop = new FormatConvertedBitmap(new BitmapImage(new Uri(Path.GetFullPath(parts[1]))), PixelFormats.Pbgra32, null, 0);
             float Arg(int index, float fallback) => parts.Length > index && float.TryParse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
-            float hover = Arg(2, 640), bulge = Arg(3, 0), iridescence = Arg(4, 1), specular = Arg(5, 1);
+            float hover = Arg(2, 640), bulge = Arg(3, 0), mirror = Arg(4, 1), light = Arg(5, 1);
             float left = Arg(6, 190), width = Arg(7, 900);
             using var renderer = ClickGlassRenderer.Liquid(backdrop);
             var frame = renderer.Render(new float[]
@@ -39,11 +39,11 @@ internal static class LiquidGlassPreview
                 bulge, 0, 0, 0,
                 0, 0, 0, 0,
                 52, 0, 0, 0,
-                16, 0, 0, 0,
-                Arg(8, .35f), 0, 0, 0,
-                18, 0, 0, 0,
-                iridescence, 0, 0, 0,
-                specular, 0, 0, 0,
+                Arg(9, 1), 0, 0, 0,
+                Arg(8, .12f), 0, 0, 0,
+                Arg(10, 1), 0, 0, 0,
+                mirror, 0, 0, 0,
+                light, 0, 0, 0,
             });
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             using var stream = File.Create(output);
