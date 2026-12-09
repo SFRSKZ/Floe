@@ -87,12 +87,7 @@ public partial class DockWindow
     }
 
     /// <summary>The time's size: smaller down a side, where it stands across the bar.</summary>
-    private static double ClockTimeSize(bool cyber)
-    {
-        double size = DockSettings.Vertical ? (cyber ? 19 : 17) : cyber ? 31 : 26;
-        // Orbitron runs wide and Cormorant small on the line: each takes the clock's room at its own size
-        return cyber ? size : size * ThemeGlyphs.Current switch { GlyphFamily.Tron => 0.8, GlyphFamily.Earth => 1.06, _ => 1.0 };
-    }
+    private static double ClockTimeSize(bool cyber) => DockSettings.Vertical ? (cyber ? 19 : 17) : cyber ? 31 : 26;
 
     /// <summary>
     /// Opens <paramref name="popup"/> beside <paramref name="anchor"/> (screen DIP, on the dock's inner side), away

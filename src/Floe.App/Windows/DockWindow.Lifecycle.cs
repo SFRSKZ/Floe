@@ -214,9 +214,8 @@ public partial class DockWindow
         CaptureReveal.Shutdown();
         _activeFx?.Stop();
         StopAnimation();
-        _tronLayer?.Dispose();
-        _tronLayer = null;
         AuraSettings.Changed -= OnAuraSettingsChanged;
+        Effects.ActiveIcon.ActiveIconEffect.StudyCompiled -= OnStudyCompiled;
         _settings?.Close();
         for (var k = 0; k < _auraEffects.Length; k++)
         {

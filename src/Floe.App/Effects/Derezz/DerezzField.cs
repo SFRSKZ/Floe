@@ -6,7 +6,7 @@ using System.Windows.Media.Media3D;
 namespace Floe.App.Effects.Derezz;
 
 /// <summary>
-/// Tron Legacy derezz of a snapshot. Ahead of the front the picture turns into a lattice: each cell
+/// The derezz of a snapshot. Ahead of the front the picture turns into a lattice: each cell
 /// dims and its edges light up, with holes opening where cells let go early. At the front the cubes
 /// break loose and fall, tumbling a little, each one carrying the colour of the picture it came from,
 /// until they drop out of the window. Played as a rezz the same simulation runs backwards: cubes rise

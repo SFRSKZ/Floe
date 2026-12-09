@@ -6,8 +6,6 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Floe.App.Effects.Cyber;
-using Floe.App.Effects.Glass;
-using Floe.App.Effects.MiddleEarth;
 using Floe.App.Services;
 using Floe.Core.Interop;
 
@@ -37,8 +35,6 @@ public partial class DockWindow
     private readonly Grid _start = new() { Width = StartWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _startGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
     private readonly CyberStartGlyph _cyberStart = new(StartGlyph);
-    private readonly RohanStartGlyph _rohanStart = new(StartGlyph);
-    private readonly TronStartGlyph _tronStart = new(StartGlyph);
     private readonly Rectangle _startDivider = new() { Width = 1, Height = 34, RadiusX = 0.5, RadiusY = 0.5, IsHitTestVisible = false };
     private readonly ScaleTransform _startScale = new(1, 1);
 
@@ -49,45 +45,25 @@ public partial class DockWindow
         _start.RenderTransform = _startScale;
         _start.Children.Add(_startGlyph);
         _start.Children.Add(_cyberStart);
-        _rohanStart.HorizontalAlignment = HorizontalAlignment.Center;
-        _rohanStart.VerticalAlignment = VerticalAlignment.Center;
-        _rohanStart.Margin = new Thickness(-10);
-        _tronStart.HorizontalAlignment = HorizontalAlignment.Center;
-        _tronStart.VerticalAlignment = VerticalAlignment.Center;
-        _tronStart.Margin = new Thickness(-10);
-        _rohanStart.SetSize(MedallionGlyph);
-        _tronStart.SetSize(MedallionGlyph);
-        _start.Children.Add(_rohanStart);
-        _start.Children.Add(_tronStart);
         _start.MouseLeftButtonUp += (_, _) =>
         {
             _cyberStart.Pressed(false);
-            _rohanStart.Pressed(false);
-            _tronStart.Pressed(false);
             DesktopController.OpenStartMenu();
         };
         _start.MouseEnter += (_, _) =>
         {
             AnimateStart(GlassSettings.Cyber ? 1 : 1.12, 1);
             if (GlassSettings.Cyber) _cyberStart.Engage(true);
-            if (GlassSettings.MiddleEarth) _rohanStart.Engage(true);
-            if (GlassSettings.Tron) _tronStart.Engage(true);
         };
         _start.MouseLeave += (_, _) =>
         {
-            AnimateStart(1, GlassSettings.Cyber || GlassSettings.MiddleEarth || GlassSettings.Tron ? 1 : 0.82);
+            AnimateStart(1, GlassSettings.Cyber ? 1 : 0.82);
             _cyberStart.Engage(false);
             _cyberStart.Pressed(false);
-            _rohanStart.Engage(false);
-            _rohanStart.Pressed(false);
-            _tronStart.Engage(false);
-            _tronStart.Pressed(false);
         };
         _start.MouseLeftButtonDown += (_, _) =>
         {
             if (GlassSettings.Cyber) _cyberStart.Pressed(true);
-            if (GlassSettings.MiddleEarth) _rohanStart.Pressed(true);
-            if (GlassSettings.Tron) _tronStart.Pressed(true);
         };
         _startGlyph.Opacity = 0.82;
         RenderOptions.SetBitmapScalingMode(_startGlyph, BitmapScalingMode.HighQuality);
@@ -111,8 +87,6 @@ public partial class DockWindow
         if (size == _appliedButtonGlyph) return;
         _appliedButtonGlyph = size;
         _cyberStart.SetSize(size);
-        _rohanStart.SetSize(MedallionGlyph);
-        _tronStart.SetSize(MedallionGlyph);
         _startGlyph.Width = _startGlyph.Height = size;
         _cyberSettings.SetSize(size);
         _settingsGlyph.Width = _settingsGlyph.Height = size;
@@ -124,26 +98,12 @@ public partial class DockWindow
     {
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         bool cyber = GlassSettings.Cyber;
-        bool middleEarth = GlassSettings.MiddleEarth;
-        bool tron = GlassSettings.Tron;
         _cyberStart.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
-        _rohanStart.Visibility = middleEarth ? Visibility.Visible : Visibility.Collapsed;
-        _tronStart.Visibility = tron ? Visibility.Visible : Visibility.Collapsed;
-        _startGlyph.Visibility = cyber || middleEarth || tron ? Visibility.Collapsed : Visibility.Visible;
+        _startGlyph.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
         if (cyber)
         {
             var look = CyberLook.Current;
             _cyberStart.Paint(StartGlyphColor, CyberLook.Readable(look.Accent, look.Body));
-            return;
-        }
-        if (middleEarth)
-        {
-            _rohanStart.SetTheme(GlassSettings.Theme);
-            return;
-        }
-        if (tron)
-        {
-            _tronStart.SetAres(GlassSettings.Theme == DockTheme.TronAres);
             return;
         }
 

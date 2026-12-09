@@ -21,31 +21,60 @@ public sealed class ActiveIconEffect : ShaderEffect
     public const double Pad = 22;
 
     private static readonly Lazy<PixelShader?> Shader = new(() => ShaderCompiler.LoadShader("Floe.ActiveIcon.hlsl"));
-    // the film studies (IconLab), compiled on first use; a failed one is cached as null and falls back
+    // the film studies (IconLab): read from the prebuilt cache only on the UI thread; a missing one is
+    // compiled once on a worker thread and cached after (a failed one is cached as null and falls back)
+    private static readonly object StudyGate = new();
     private static readonly Dictionary<string, PixelShader?> Studies = new();
+    private static readonly HashSet<string> PendingStudies = new();
+
+    /// <summary>Raised on a worker thread when a study finishes compiling; UI listeners must dispatch.</summary>
+    public static event Action<string, PixelShader?>? StudyCompiled;
 
     private static PixelShader? StudyShader(string id)
     {
-        if (Studies.TryGetValue(id, out var cached)) return cached;
-        PixelShader? shader = null;
-        try
-        {
-            shader = new PixelShader();
-            using var stream = new System.IO.MemoryStream(IconLab.Compile(id, "ps_3_0"), writable: false);
-            shader.SetStreamSource(stream);
-            shader.Freeze();
-        }
-        catch (Exception ex)
-        {
-            ShaderCompiler.Log($"Icon study {id} disabled: {ex.Message}");
-            shader = null;
-        }
-        Studies[id] = shader;
-        return shader;
+        lock (StudyGate) return Studies.TryGetValue(id, out var cached) ? cached : null;
     }
 
-    /// <summary>Whether this film study compiles here (ps_3_0).</summary>
-    public static bool IsStudyAvailable(string id) => StudyShader(id) is not null;
+    // Never blocks: the HLSL compiler takes seconds and IsStudyAvailable runs on the dock's UI thread.
+    private static void RequestStudy(string id)
+    {
+        lock (StudyGate)
+        {
+            if (Studies.ContainsKey(id) || !PendingStudies.Add(id)) return;
+        }
+
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            PixelShader? shader = null;
+            try
+            {
+                shader = new PixelShader();
+                using var stream = new System.IO.MemoryStream(IconLab.Compile(id, "ps_3_0"), writable: false);
+                shader.SetStreamSource(stream);
+                shader.Freeze();
+            }
+            catch (Exception ex)
+            {
+                ShaderCompiler.Log($"Icon study {id} disabled: {ex.Message}");
+            }
+
+            lock (StudyGate)
+            {
+                Studies[id] = shader;
+                PendingStudies.Remove(id);
+            }
+
+            StudyCompiled?.Invoke(id, shader);
+        });
+    }
+
+    /// <summary>Whether this film study is ready (ps_3_0); a missing one starts compiling in the background.</summary>
+    public static bool IsStudyAvailable(string id)
+    {
+        if (StudyShader(id) is not null) return true;
+        RequestStudy(id);
+        return false;
+    }
 
     private string? _study;
 
@@ -55,9 +84,11 @@ public sealed class ActiveIconEffect : ShaderEffect
         get => _study;
         set
         {
-            if (_study == value) return;
+            // re-evaluated even for the same id: a study that was still compiling falls back to neon
+            // until it is ready, and the next aura pass must pick the finished shader up
             _study = value;
             PixelShader = value is null ? Shader.Value : StudyShader(value) ?? Shader.Value;
+            if (value is not null) RequestStudy(value);
         }
     }
 

@@ -312,18 +312,6 @@
                 <TextBlock x:Name="ThemeTitle" Text="Tema" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
                 <WrapPanel x:Name="ThemeRow">
                     <RadioButton x:Name="ThemeNone" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Yok" />
-                    <RadioButton x:Name="ThemeTronLegacy" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Tron: Legacy"
-                                 ToolTip="Siyah cam, buz mavisi ışık çizgileri, mavi OLED" />
-                    <RadioButton x:Name="ThemeTronAres" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Tron: Ares"
-                                 ToolTip="Siyah cam, kırmızı ışık çizgileri, kırmızı OLED" />
-                    <RadioButton x:Name="ThemeRohan" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Rohan"
-                                 ToolTip="Riddermark zümrüt cam, Meduseld altın örgü işleme, Ak At sancağı ve Pelennor şafağı" />
-                    <RadioButton x:Name="ThemeGondor" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Gondor"
-                                 ToolTip="Gece mermeri cam, gümüş korniş işleme, Ak Ağaç arması ve İşaret Ateşleri" />
-                    <RadioButton x:Name="ThemeMordor" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Mordor"
-                                 ToolTip="Volkanik obsidyen cam, kara demir &amp; kor rün işleme, Sauron'un Gözü ve Hüküm Dağı közleri" />
-                    <RadioButton x:Name="ThemeDwarves" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Cüceler"
-                                 ToolTip="Khazad-dûm bazalt cam, Erebor geometrik rün işleme, canlı Arkentaşı ve İthildin ışığı" />
                     <RadioButton x:Name="ThemeCp77" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="CP77"
                                  ToolTip="Cyberpunk dock, kendi ayarlarıyla; geçişte Floe One yeniden başlar" />
                 </WrapPanel>
@@ -332,7 +320,7 @@
                 <CheckBox x:Name="DockColorToggle"
                           Style="{StaticResource GlassToggle}"
                           Content="Dock rengini kendim seçeyim"
-                          ToolTip="Tema ve yüzeyin rengi yerine bu renk; Tron temaları kendi rengini korur" />
+                          ToolTip="Tema ve yüzeyin rengi yerine bu renk" />
                 <Grid x:Name="DockColorPicker" Margin="0,6,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="70" />
@@ -630,7 +618,7 @@
                         <RadioButton x:Name="OledEffectWhirl" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Girdap" />
                         <RadioButton x:Name="OledEffectSmoke" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Duman" />
                         <RadioButton x:Name="OledEffectEcho" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Yankı" />
-                        <RadioButton x:Name="OledEffectGrid" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Izgara" ToolTip="Tron ızgara zemini" />
+                        <RadioButton x:Name="OledEffectGrid" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Izgara" ToolTip="Izgara zemini" />
                     </WrapPanel>
                 </StackPanel>
 

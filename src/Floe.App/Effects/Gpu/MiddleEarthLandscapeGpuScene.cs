@@ -59,17 +59,8 @@ public sealed class MiddleEarthLandscapeGpuScene : FeedbackGpuScene
         Color.FromRgb(0x2A, 0x6E, 0x94),
         Color.FromRgb(0x9E, 0xEB, 0xFF));
 
-    public static MiddleEarthLandscapeGpuScene WraithForActiveTheme()
-    {
-        string res = GlassSettings.Theme switch
-        {
-            DockTheme.Rohan => "Floe.MiddleEarth.rohan-landscape.png",
-            DockTheme.Gondor => "Floe.MiddleEarth.gondor-landscape.png",
-            DockTheme.Dwarves => "Floe.MiddleEarth.dwarves-landscape.png",
-            _ => "Floe.MiddleEarth.mordor-landscape.png",
-        };
-        return new(res, Color.FromRgb(0x5B, 0x70, 0x6B), Color.FromRgb(0xDC, 0xE8, 0xDF));
-    }
+    public static MiddleEarthLandscapeGpuScene WraithForActiveTheme() =>
+        new("Floe.MiddleEarth.mordor-landscape.png", Color.FromRgb(0x5B, 0x70, 0x6B), Color.FromRgb(0xDC, 0xE8, 0xDF));
 
     public override void Initialize(ID3D11Device device)
     {

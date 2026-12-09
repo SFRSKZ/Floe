@@ -131,7 +131,7 @@ public partial class DockWindow
     /// <summary>Puts the neon / liquid glass effect on one icon image, or takes it off (null).</summary>
     private void SetIconEffect(Image? image, DockItemViewModel? item)
     {
-        // a new effect on the same icon (a theme change into or out of Gondor, a pick in the settings) starts afresh,
+        // a new effect on the same icon (a pick in the settings) starts afresh,
         // so the glass loop or the study's texture of the last one does not linger
         var kind = AuraSettings.ActiveEffect;
         if (_fxImage is not null && image is not null && kind != _fxKind) SetIconEffect(null, null);
@@ -463,6 +463,17 @@ public partial class DockWindow
             Canvas.SetLeft(wisp, centerX - (wisp.Width / 2));
             Canvas.SetTop(wisp, centerY - orbit - (wisp.Height / 2));
         }
+    }
+
+    // a study finished compiling on a worker thread: re-run the aura if it is the one the theme asks for
+    private void OnStudyCompiled(string id, PixelShader? shader)
+    {
+        if (shader is null || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // the dock may have closed while the worker was compiling
+            if (IsLoaded && IconLab.StudyFor(AuraSettings.ActiveEffect) == id) UpdateAura();
+        }));
     }
 
     private void OnAuraSettingsChanged()

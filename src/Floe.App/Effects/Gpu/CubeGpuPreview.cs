@@ -20,7 +20,7 @@ namespace Floe.App.Effects.Gpu;
 /// <summary>
 /// --render-gpu-cubes=&lt;dir&gt; writes 90 frames (30 fps) of <see cref="CubeGpuScene"/> and of the WPF
 /// <see cref="CubeVisualizer"/> on the same 900x82 DIP strip at 2x, fed the same made-up level, into gpu\, wpf\ and
-/// compare\ (WPF on top, GPU below). --bench-cubes=&lt;file&gt; times both looks and Tron's loose cubes offscreen
+/// compare\ (WPF on top, GPU below). --bench-cubes=&lt;file&gt; times both looks offscreen
 /// and writes the numbers there. --hologram-tint=&lt;name&gt; and --cube-size=&lt;8..24&gt; preview without saving.
 /// </summary>
 public static class CubeGpuPreview
@@ -31,7 +31,6 @@ public static class CubeGpuPreview
     public static bool TryRender(string[] args)
     {
         if (TryBench(args)) return true;
-        if (TryRenderTron(args)) return true;
         const string option = "--render-gpu-cubes=";
         var argument = args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase));
         if (argument is null) return false;
@@ -211,8 +210,6 @@ public static class CubeGpuPreview
             {
                 device.Dispose();
             }
-
-            BenchTron(report, frames);
         }
         catch (Exception ex)
         {
@@ -223,117 +220,6 @@ public static class CubeGpuPreview
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, report.ToString());
         return true;
-    }
-
-    // --render-gpu-tron=<dir>: the same mound fed to two TronCubes (they share a seed), one drawn by WPF, one through
-    // TronGpuScene, at 0.5, 1, 1.5 and 2 s; wpf-N.png, gpu-N.png and compare-N.png (WPF on top).
-    private static bool TryRenderTron(string[] args)
-    {
-        const string option = "--render-gpu-tron=";
-        var argument = args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase));
-        if (argument is null) return false;
-        string folder = Path.GetFullPath(argument[option.Length..]);
-        try
-        {
-            Directory.CreateDirectory(folder);
-            GlassSettings.PreviewTheme(DockTheme.TronAres);
-            const int width = 700, height = 160;
-            var stage = new Canvas { Width = width, Height = height, Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x0E, 0x14)) };
-            var wpf = new TronCubes { Width = width, Height = height, Visibility = Visibility.Visible };
-            var gpu = new TronCubes { Width = width, Height = height, Visibility = Visibility.Visible, Mesh = new TronMesh() };
-            stage.Children.Add(wpf);
-            stage.Measure(new Size(width, height));
-            stage.Arrange(new Rect(0, 0, width, height));
-            var columns = new List<TronCubes.Column>();
-            for (int f = 1; f <= 120; f++)
-            {
-                double hover = 350 + (60 * Math.Sin(f / 40.0));
-                Mound(columns, width, 112, hover);
-                wpf.Frame(columns, hover, 1 / 60.0);
-                gpu.Frame(columns, hover, 1 / 60.0);
-                if (f % 30 != 0) continue;
-                stage.UpdateLayout();
-                var shot = new RenderTargetBitmap((int)(width * Dip), (int)(height * Dip), 96 * Dip, 96 * Dip, PixelFormats.Pbgra32);
-                shot.Render(stage);
-                shot.Freeze();
-                Save(shot, Path.Combine(folder, $"wpf-{f}.png"));
-                using (var scene = new TronGpuScene())
-                {
-                    scene.Submit(gpu.Mesh!, System.Numerics.Matrix3x2.Identity);
-                    string temp = Path.Combine(folder, "gpu-tmp");
-                    GpuOffscreen.RenderFrames(scene, (int)(width * Dip), (int)(height * Dip), (float)Dip, 1, null, temp);
-                    File.Copy(Path.Combine(temp, "f000.png"), Path.Combine(folder, $"gpu-{f}.png"), true);
-                }
-
-                var gpuFrame = new BitmapImage(new Uri(Path.Combine(folder, $"gpu-{f}.png")));
-                Save(Stack(shot, gpuFrame), Path.Combine(folder, $"compare-{f}.png"));
-            }
-        }
-        catch (Exception ex)
-        {
-            try { Directory.CreateDirectory(folder); File.WriteAllText(Path.Combine(folder, "render-error.txt"), ex.ToString()); } catch { }
-            Environment.ExitCode = 1;
-        }
-
-        return true;
-    }
-
-    // DockWindow.BuildCubeColumns at the full bulge, without the side stretch
-    private static void Mound(List<TronCubes.Column> columns, double width, double top, double hover)
-    {
-        columns.Clear();
-        for (double right = width - 20; right > 20; right -= TronCubes.Cube)
-        {
-            double left = right - TronCubes.Cube;
-            double d = ((right + left) / 2) - hover;
-            double cubes = 32 * .72 * 1.5 * Math.Exp(-(d * 1.8 * d * 1.8) / (2 * 52 * 52)) / TronCubes.Cube;
-            double whole = Math.Floor(cubes);
-            columns.Add(new TronCubes.Column(left, top, TronCubes.Cube, whole * TronCubes.Cube, cubes - whole));
-        }
-    }
-
-    // Tron's loose cubes: a full mound under a hovered icon, flowing and scattering, the way the dock feeds it
-    private static void BenchTron(StringBuilder report, int frames)
-    {
-        GlassSettings.PreviewTheme(DockTheme.TronAres);
-        const double width = 1100, height = 160, top = 112;
-        var stage = new Canvas { Width = width, Height = height, Background = Brushes.Black };
-        var tron = new TronCubes { Width = width, Height = height, Visibility = Visibility.Visible };
-        stage.Children.Add(tron);
-        stage.Measure(new Size(width, height));
-        stage.Arrange(new Rect(0, 0, width, height));
-        var columns = new List<TronCubes.Column>();
-        double ui = 0, uiMax = 0, raster = 0;
-        int particles = 0;
-        var target = new RenderTargetBitmap((int)(width * Dip), (int)(height * Dip), 96 * Dip, 96 * Dip, PixelFormats.Pbgra32);
-        for (int f = 0; f < frames + 60; f++)
-        {
-            // the hover sweeps slowly across the middle, the bulge at its full 32 DIP
-            double hover = 550 + (200 * Math.Sin(f / 60.0));
-            columns.Clear();
-            for (double right = width - 20; right > 20; right -= TronCubes.Cube)
-            {
-                double left = right - TronCubes.Cube;
-                double d = ((right + left) / 2) - hover;
-                double cubes = 32 * .72 * 1.5 * Math.Exp(-(d * 1.8 * d * 1.8) / (2 * 52 * 52)) / TronCubes.Cube;
-                double whole = Math.Floor(cubes);
-                columns.Add(new TronCubes.Column(left, top, TronCubes.Cube, whole * TronCubes.Cube, cubes - whole));
-            }
-
-            long start = Stopwatch.GetTimestamp();
-            tron.Frame(columns, hover, 1 / 60.0);
-            double ms = Ms(start);
-            if (f < 60) continue; // let the scatter fill up
-            ui += ms;
-            uiMax = Math.Max(uiMax, ms);
-            particles = tron.ParticleCount;
-            start = Stopwatch.GetTimestamp();
-            target.Clear();
-            target.Render(stage);
-            raster += Ms(start);
-        }
-
-        report.AppendLine($"tron cubes  ui {ui / frames:F3} ms/frame (max {uiMax:F2}), {particles} pieces in the air   software raster incl. blur {raster / frames:F2} ms/frame");
     }
 
     private static double Ms(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;

@@ -55,57 +55,6 @@ public partial class DockWindow
             StartPoint = new Point(0, 0),
             EndPoint = new Point(0, 1),
         };
-        if (GlassSettings.Tron)
-        {
-            // glossy black glass, with the grid's dim light just showing at the bottom
-            var dim = ThemePalette.DimColor;
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD8, 0x03, 0x05, 0x07), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xDA, 0x04, 0x06, 0x09), 0.55));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xDC, dim.R, dim.G, dim.B), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Rohan)
-        {
-            // deep Riddermark emerald-obsidian glass
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD2, 0x0B, 0x18, 0x10), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD8, 0x10, 0x23, 0x17), 0.55));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE0, 0x17, 0x30, 0x20), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Gondor)
-        {
-            // deep Minas Tirith midnight marble-slate glass
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD4, 0x0C, 0x11, 0x1C), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xDA, 0x12, 0x1A, 0x2A), 0.55));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE2, 0x18, 0x22, 0x36), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Mordor)
-        {
-            // volcanic Barad-dûr obsidian-iron glass
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xDC, 0x0C, 0x08, 0x07), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE2, 0x14, 0x0B, 0x09), 0.55));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE8, 0x1F, 0x0E, 0x0A), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Dwarves)
-        {
-            // Khazad-dûm basalt-indigo glass
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD8, 0x09, 0x0F, 0x1A), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xDF, 0x0D, 0x16, 0x26), 0.55));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE6, 0x12, 0x1E, 0x32), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
         if (GlassSettings.Cyber)
         {
             var body = new SolidColorBrush(CyberLook.Current.Body);
@@ -171,57 +120,6 @@ public partial class DockWindow
             StartPoint = new Point(0, 0),
             EndPoint = new Point(0, 1),
         };
-        if (GlassSettings.Tron)
-        {
-            // one neon hairline: at its brightest along the top edge, still lit at the bottom
-            var line = ThemePalette.LineColor;
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE6, line.R, line.G, line.B), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x8C, line.R, line.G, line.B), 0.45));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xB4, line.R, line.G, line.B), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Rohan)
-        {
-            // forged Meduseld gold rim
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0xF4, 0xCE, 0x6A), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x9C, 0xD4, 0x9E, 0x38), 0.45));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xC0, 0x8E, 0x60, 0x18), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Gondor)
-        {
-            // polished Gondor silver-armor rim
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF2, 0xEB, 0xF2, 0xFC), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xA0, 0xA8, 0xB8, 0xD0), 0.45));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xC0, 0x6C, 0x7E, 0x9C), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Mordor)
-        {
-            // forged black steel & smoldering ember rim
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0xFF, 0x7A, 0x24), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x9C, 0xB8, 0x28, 0x12), 0.45));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xB8, 0x5A, 0x14, 0x0A), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
-        if (GlassSettings.Dwarves)
-        {
-            // Ithildin ice-blue to Erebor gold rim
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0x8E, 0xEB, 0xFF), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xA0, 0x5A, 0x98, 0xC4), 0.45));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xC0, 0xC8, 0x96, 0x38), 1.0));
-            brush.Freeze();
-            return brush;
-        }
-
         if (GlassSettings.Cyber) return Brushes.Transparent;
 
         // the calmer surfaces keep only a faint inner line; their edge is the metal outline
@@ -241,16 +139,6 @@ public partial class DockWindow
     }
 
     private readonly Path _outerRim = new() { IsHitTestVisible = false };
-    private readonly Canvas _rohanHost = new() { IsHitTestVisible = false, Background = Brushes.Transparent, Visibility = Visibility.Collapsed };
-    private readonly Floe.App.Effects.MiddleEarth.RohanOrnamentLayer _rohanOrnament = new();
-    private RimWarpEffect? _rohanWarp;
-    private bool _rohanWarping;
-    private Point _rohanRimSize;
-    private double _rohanRimHover = double.NaN;
-    private double _rohanRimBulge = double.NaN;
-    private double _rohanRimPlateau = double.NaN;
-    private double _rohanRimSigma = double.NaN;
-    private Point _rohanRimStretch;
     private readonly Canvas _shadowHost = new() { IsHitTestVisible = false };
     private readonly Path _shadow = new() { IsHitTestVisible = false };
     private readonly Image _smallBackdrop = new() { Stretch = Stretch.Fill };
@@ -323,8 +211,6 @@ public partial class DockWindow
         }
         _metalHost.Children.Add(_metalSurface);
         _metalHost.Children.Add(_metalPreview);
-        _rohanOrnament.Visibility = Visibility.Visible;
-        _rohanHost.Children.Add(_rohanOrnament);
         Canvas.SetLeft(_metalSurface, 24);
         Canvas.SetTop(_metalSurface, MaxBulge + 24);
         _dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -387,15 +273,7 @@ public partial class DockWindow
             ApplyCyberInk();
             _glass.Fill = BuildGlassBrush();
             _rim.Stroke = BuildRimBrush();
-            // in Tron or Middle-earth the sheen catches the theme's line/metal instead of white
-            var sheen = GlassSettings.Tron || GlassSettings.MiddleEarth ? ThemePalette.LineColor : Colors.White;
-            foreach (var stop in _sheenBrush.GradientStops) stop.Color = Color.FromArgb(stop.Color.A, sheen.R, sheen.G, sheen.B);
-            _rohanHost.Visibility = GlassSettings.MiddleEarth ? Visibility.Visible : Visibility.Collapsed;
-            if (!GlassSettings.MiddleEarth && _rohanWarping)
-            {
-                _rohanWarping = false;
-                _rohanHost.Effect = null;
-            }
+            foreach (var stop in _sheenBrush.GradientStops) stop.Color = Color.FromArgb(stop.Color.A, 0xFF, 0xFF, 0xFF);
             UpdateStartGlyph();
             _spectralItem = null;
             UpdateAura();
@@ -408,14 +286,11 @@ public partial class DockWindow
             var argument = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--renderrim=", StringComparison.OrdinalIgnoreCase));
             if (argument is not null && Enum.TryParse<RimStyle>(argument[12..], true, out var previewStyle)) style = previewStyle;
         }
-        // the loose cubes only exist in Tron, and follow the shape every frame
-        _tronCubes.Visibility = GlassSettings.Tron ? Visibility.Visible : Visibility.Collapsed;
         if (_appliedRim == style) return;
         _appliedRim = style;
         _metalEffect = _appliedRim switch
         {
-            // the metal shader cannot follow cube steps: Tron keeps the plain neon hairline
-            _ when GlassSettings.Tron || GlassSettings.Cyber || GlassSettings.MiddleEarth => null,
+            _ when GlassSettings.Cyber => null,
             RimStyle.MetalSilver => MetalRimEffect.ApplyPreset("silver", true),
             RimStyle.MetalGold => MetalRimEffect.ApplyPreset("gold", true),
             RimStyle.MetalChromatic => MetalRimEffect.ApplyPreset("chromatic", true),
@@ -425,10 +300,7 @@ public partial class DockWindow
             _ => null,
         };
         if (NoFx.Contains("metal") || _metalEffect is { IsAvailable: false } || (!_glassPreview && !RenderCapability.IsPixelShaderVersionSupported(3, 0))) _metalEffect = null;
-        // the stepped neon hairline gets a soft bloom of its own colour
-        _rim.Effect = GlassSettings.Tron && !NoFx.Contains("glow")
-            ? new DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ThemePalette.LineColor, Opacity = .8, RenderingBias = RenderingBias.Performance }
-            : null;
+        _rim.Effect = null;
         _metalHost.Visibility = _metalEffect is null ? Visibility.Collapsed : Visibility.Visible;
         _rim.Visibility = _outerRim.Visibility = _metalEffect is null ? Visibility.Visible : Visibility.Collapsed;
         _metalSurface.Effect = _metalEffect;
@@ -438,7 +310,7 @@ public partial class DockWindow
         {
             _metalEffect.Thickness = 1.8;
             _metalEffect.GlowGain = 0.45;
-            if (!GlassSettings.Tron && GlassSettings.Surface != DockSurface.Classic)
+            if (GlassSettings.Surface != DockSurface.Classic)
             {
                 // the metal fades to suit the surface: brightest on light frost, faintest with no plate behind it
                 var (fade, glow, thickness) = GlassSettings.Surface switch
@@ -522,49 +394,6 @@ public partial class DockWindow
         _rim.StrokeThickness = 2 * pixel; // clipping discards the outer half: a 1px inner hairline
         _outerRim.StrokeThickness = 2 * pixel; // exterior clip discards the inner half
         _shadowClip.Rect = ShadowClipRect();
-        // the loose cubes draw over the whole canvas, in window coordinates
-        _tronCubes.Width = _windowWidth;
-        _tronCubes.Height = WindowHeight;
-        if (GlassSettings.MiddleEarth)
-        {
-            var rWidth = Math.Max(1, _capsuleWidth);
-            var rHover = _currentHoverX - _capsuleLeft;
-            var rStrength = Math.Clamp(EffectiveBulge / MaxBulge, 0, 1);
-            _rohanHost.Width = rWidth + 48;
-            _rohanHost.Height = RestBarHeight + MaxBulge + 48;
-            Canvas.SetLeft(_rohanHost, _capsuleLeft - 24);
-            Canvas.SetTop(_rohanHost, RestTop - MaxBulge - 24);
-            _rohanOrnament.Width = _rohanHost.Width;
-            _rohanOrnament.Height = _rohanHost.Height;
-            double padX = TaskbarOn ? 0 : 4.0;
-            double padY = TaskbarOn ? 0 : 3.5;
-            _rohanOrnament.Update(
-                new Rect(24 - padX, MaxBulge + 24 - padY, rWidth + (padX * 2), RestBarHeight + (padY * 2)),
-                TaskbarOn ? 0 : CornerRadius + padY,
-                rHover + 24,
-                IsMouseOver,
-                TaskbarOn,
-                GlassSettings.Theme);
-
-            bool wantWarp = !TaskbarOn && !_glassPreview && EffectiveBulge >= 0.05 && RenderCapability.IsPixelShaderVersionSupported(3, 0);
-            if (wantWarp)
-            {
-                _rohanWarp ??= new RimWarpEffect();
-                var rSize = new Point(rWidth, RestBarHeight);
-                var rStretch = new Point(MaxSideStretch * Gaussian(0, rHover) * rStrength, MaxSideStretch * Gaussian(rWidth, rHover) * rStrength);
-                if (_rohanRimSize != rSize) { _rohanRimSize = rSize; _rohanWarp.Size = rSize; }
-                if (Changed(ref _rohanRimHover, rHover)) _rohanWarp.Hover = rHover;
-                if (Changed(ref _rohanRimBulge, EffectiveBulge)) _rohanWarp.Bulge = EffectiveBulge;
-                if (Changed(ref _rohanRimPlateau, BulgeShape.Plateau)) _rohanWarp.Plateau = BulgeShape.Plateau;
-                if (Changed(ref _rohanRimSigma, BulgeShape.Sigma)) _rohanWarp.Sigma = BulgeShape.Sigma;
-                if (_rohanRimStretch != rStretch) { _rohanRimStretch = rStretch; _rohanWarp.Stretch = rStretch; }
-            }
-            if (wantWarp != _rohanWarping)
-            {
-                _rohanWarping = wantWarp;
-                _rohanHost.Effect = wantWarp ? _rohanWarp : null;
-            }
-        }
         UpdateLiquidGlass();
         if (_metalEffect is null) return;
         var width = Math.Max(1, _capsuleWidth);
@@ -616,11 +445,6 @@ public partial class DockWindow
     // full-surface re-render; detach it while the dock rests and put it back on the first bulge.
     private void UpdateRimWarp()
     {
-        if (_rohanWarping && (EffectiveBulge < 0.05 || TaskbarOn || !GlassSettings.MiddleEarth))
-        {
-            _rohanWarping = false;
-            _rohanHost.Effect = null;
-        }
         var warped = _rimWarp is not null && !_glassPreview && EffectiveBulge >= 0.05;
         if (warped == _metalWarping) return;
         _metalWarping = warped;
@@ -707,7 +531,7 @@ public partial class DockWindow
     private void ApplySurface()
     {
         // a cyber plate is opaque: graphite's settings leave the desktop out from under it
-        var surface = GlassSettings.Cyber ? DockSurface.Graphite : GlassSettings.Tron ? DockSurface.Classic : GlassSettings.Surface;
+        var surface = GlassSettings.Cyber ? DockSurface.Graphite : GlassSettings.Surface;
         // the vibrancy pass saturates the desktop; the calm surfaces let less of it through
         _backdrop.Opacity = surface switch
         {

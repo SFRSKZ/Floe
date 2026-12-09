@@ -166,7 +166,6 @@ public partial class DockWindow : Window
     private readonly Path _specular = new() { IsHitTestVisible = false };
     private readonly Rectangle _grain = new() { IsHitTestVisible = false };
     private readonly Path _rim = new() { IsHitTestVisible = false };
-    private readonly TronCubes _tronCubes = new();
     private readonly Ellipse _glow = new() { IsHitTestVisible = false, Width = 220, Height = 86 };
 
     private readonly Ellipse _dropRing = new()
@@ -423,8 +422,6 @@ public partial class DockWindow : Window
         ShapeLayer.Children.Add(_grain);
         InitializeCyber();
         ShapeLayer.Children.Add(_metalHost);
-        ShapeLayer.Children.Add(_rohanHost);
-        ShapeLayer.Children.Add(_tronCubes);
 
         _glowLayer.Children.Add(_glow);
         _glowLayer.Children.Add(_dropRing);
@@ -550,6 +547,7 @@ public partial class DockWindow : Window
         Closed += (_, _) => DisposeGlass();
         Closed += (_, _) => StrandWallpaperHost.Stop();
         AuraSettings.Changed += OnAuraSettingsChanged;
+        Effects.ActiveIcon.ActiveIconEffect.StudyCompiled += OnStudyCompiled;
         DesktopButtonSettings.Load();
 
         _hideTimer.Tick += HideTimer_Tick;

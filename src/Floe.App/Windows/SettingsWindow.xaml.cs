@@ -310,9 +310,7 @@ public partial class SettingsWindow : Window
         bool cyber = GlassSettings.Cyber;
         var accent = cyber
             ? CyberLook.Current.Strip
-            : (GlassSettings.MiddleEarth || GlassSettings.Tron)
-                ? ThemePalette.LineColor
-                : Color.FromRgb(0x5B, 0xC8, 0xFF);
+            : Color.FromRgb(0x5B, 0xC8, 0xFF);
         Resources["FloeAccent"] = new SolidColorBrush(accent);
         Resources["FloeAccentDim"] = new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
         Resources["FloeAccentEdge"] = new SolidColorBrush(Color.FromArgb(0x8A, accent.R, accent.G, accent.B));
@@ -713,13 +711,8 @@ public partial class SettingsWindow : Window
             VisualizerBody.Visibility = Visibility.Collapsed;
         };
 
-        // a theme turns its visualizer on with it: Tron the OLED panel. Between the glass themes and CP77 the
-        // whole settings profile changes, so that switch restarts Floe One.
-        foreach (var (button, theme) in new[]
-        {
-            (ThemeNone, DockTheme.None), (ThemeTronLegacy, DockTheme.TronLegacy), (ThemeTronAres, DockTheme.TronAres),
-            (ThemeRohan, DockTheme.Rohan), (ThemeGondor, DockTheme.Gondor), (ThemeMordor, DockTheme.Mordor), (ThemeDwarves, DockTheme.Dwarves),
-        })
+        // Between the glass theme and CP77 the whole settings profile changes, so that switch restarts Floe One.
+        foreach (var (button, theme) in new[] { (ThemeNone, DockTheme.None) })
         {
             button.IsChecked = !Product.Cp77 && GlassSettings.Theme == theme;
             button.Checked += (_, _) =>
@@ -731,15 +724,6 @@ public partial class SettingsWindow : Window
                 }
 
                 GlassSettings.SetTheme(theme);
-                if (GlassSettings.Tron)
-                {
-                    VisualizerToggle.IsChecked = true;
-                    VisualizerLookOled.IsChecked = true;
-                }
-                else if (GlassSettings.MiddleEarth)
-                {
-                    VisualizerToggle.IsChecked = true;
-                }
             };
         }
 

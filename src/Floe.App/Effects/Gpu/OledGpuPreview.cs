@@ -7,8 +7,7 @@ namespace Floe.App.Effects.Gpu;
 /// <summary>
 /// --render-gpu-oled=&lt;dir&gt; writes 180 PNG frames (30 fps) of <see cref="OledGpuScene"/> on the real dock strip,
 /// 3840x152 (1920x76 DIP), fed the same made-up beat as the other previews, plus a made-up scope trace. --oled-effect=&lt;0..10&gt; holds
-/// one preset; without it the presets take turns every two seconds so one run shows several. --oled-theme=legacy|ares
-/// dresses the panel in that Tron theme, its colours and its grid floor. --oled-colour gives the dots the user's
+/// one preset; without it the presets take turns every two seconds so one run shows several. --oled-colour gives the dots the user's
 /// colours, --oled-subpixels splits each cell into an RGB triad and --oled-lens drops glass lenses on every kick.
 /// A made-up song sits in the left wing; --oled-idle plays nothing instead, so the robot comes out.
 /// </summary>
@@ -25,8 +24,6 @@ public static class OledGpuPreview
         string folder = Path.GetFullPath(argument[option.Length..]);
         const string effectOption = "--oled-effect=";
         string? effect = args.FirstOrDefault(a => a.StartsWith(effectOption, StringComparison.OrdinalIgnoreCase))?[effectOption.Length..];
-        const string themeOption = "--oled-theme=";
-        string? theme = args.FirstOrDefault(a => a.StartsWith(themeOption, StringComparison.OrdinalIgnoreCase))?[themeOption.Length..];
 
         try
         {
@@ -40,8 +37,6 @@ public static class OledGpuPreview
                 Lens = args.Contains("--oled-lens", StringComparer.OrdinalIgnoreCase),
             };
             if (int.TryParse(effect, out var forced)) scene.ForcedEffect = forced;
-            if (string.Equals(theme, "legacy", StringComparison.OrdinalIgnoreCase)) scene.Theme = DockTheme.TronLegacy;
-            else if (string.Equals(theme, "ares", StringComparison.OrdinalIgnoreCase)) scene.Theme = DockTheme.TronAres;
             scene.SetDock(.265f, .735f);
             scene.SetMedia("Zülüf Dökülmüş Yüze (Live at Harbiye Açıkhava)", "Minor Empire", 83, 245, !idle, Cover());
             GpuOffscreen.RenderFrames(scene, 3840, 152, 2, Frames, (frame, index) =>

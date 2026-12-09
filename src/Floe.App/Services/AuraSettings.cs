@@ -66,14 +66,13 @@ public enum AuraEffect
     CodeRain,
     OneRing,
     Wraith,
-    // Gondor's own: never picked in the settings, the theme puts it on (see AuraSettings.ActiveEffect)
+    // kept from the removed Middle-earth themes so an old settings file still reads its number
     WhiteTree,
-    // Rohan's own, the same way
     Dawn,
     // CP77's light studies: never picked here, the cyber active style puts them on (see AuraSettings.ActiveEffect)
     CyberBlackwall,
     CyberBarcode,
-    // the Dwarves' own, as Gondor's and Rohan's (last, so the saved numbers of the others stay)
+    // kept from the removed Middle-earth themes, as WhiteTree and Dawn
     Erebor,
 }
 
@@ -140,12 +139,9 @@ public static class AuraSettings
 
     public static ClickTone ClickTone { get; private set; } = ClickTone.Dark;
 
-    /// <summary>The effect the dock draws: Gondor always has its White Tree, Rohan its dawn, the Dwarves Erebor's gold, other themes the one picked.</summary>
+    /// <summary>The effect the dock draws: the Cyber theme's own when it has one, else the one picked.</summary>
     public static AuraEffect ActiveEffect => GlassSettings.Theme switch
     {
-        DockTheme.Gondor => AuraEffect.WhiteTree,
-        DockTheme.Rohan => AuraEffect.Dawn,
-        DockTheme.Dwarves => AuraEffect.Erebor,
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.BlackwallLattice => AuraEffect.CyberBlackwall,
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.Barcode => AuraEffect.CyberBarcode,
         _ => Effect,
@@ -392,7 +388,6 @@ public static class AuraSettings
 
     public static Color[] GetColors(DockItemViewModel item)
     {
-        if (GlassSettings.Tron) return ThemePalette.Glows;
         if (GlassSettings.Cyber) return new[] { CyberLook.Current.Accent, CyberLook.Current.Strip, CyberLook.Current.Accent };
 
         if (Mode == AuraColorMode.Icon && item.Icon is not null)

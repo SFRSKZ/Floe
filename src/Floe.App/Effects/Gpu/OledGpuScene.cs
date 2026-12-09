@@ -18,8 +18,7 @@ namespace Floe.App.Effects.Gpu;
 /// a second pass averages each panel pixel's samples into a few grey levels, and the last one draws the cells
 /// as rounded dots with a faint glow. The presets take turns every <see cref="CycleSeconds"/>, changing on a
 /// kick: five bend the waveform into shapes (0..4), five draw something else (6..10: spectrum bars, sonar rings,
-/// a starfield, rain and plasma blobs). A Tron theme lights the dots in its colours and adds the grid floor (5),
-/// which plays alone when the theme comes on. Three switches dress the panel up further: the user's own colours
+/// a starfield, rain and plasma blobs), and the grid floor (5) takes its turn with them. Three switches dress the panel up further: the user's own colours
 /// across the strip, an RGB triad in every cell like a video wall, and glass drops that swell in on every kick.
 /// </para>
 /// </summary>
@@ -28,9 +27,8 @@ public sealed class OledGpuScene : IGpuScene
     private const int Bands = 24;
     private const int Presets = 11;
 
-    // the grid floor, which only joins the cycle while a Tron theme runs
+    // the grid floor preset
     private const int GridPreset = 5;
-    private const float GridSeconds = 20;
 
     // one panel pixel every 2 DIP, as chunky as the little screens; the feedback runs at 3x3 samples per pixel
     private const float PitchDip = 2;
@@ -100,8 +98,6 @@ public sealed class OledGpuScene : IGpuScene
 
     private int _preset, _previous;
     private float _presetTime, _blend = 1;
-    private DockTheme _theme;
-    private float _tronTime;
 
     // where the drops sit and how old they are, in cells; an age past their life means they are gone
     private readonly float[] _lensX = new float[MaxLenses], _lensY = new float[MaxLenses];
@@ -233,14 +229,10 @@ public sealed class OledGpuScene : IGpuScene
         if (_feedback0 is null || _feedback1 is null || _cells is null) return;
 
         float dt = Math.Clamp(frame.Dt, 0, .05f);
-        var theme = Theme;
-        bool tron = theme is DockTheme.TronLegacy or DockTheme.TronAres;
-        TrackTheme(theme, dt);
         bool kick = UpdateAudio(dt, frame.Audio);
-        Advance(dt, kick, tron);
+        Advance(dt, kick);
         _activity += ((MusicPlaying ? 1 : 0) - _activity) * (1 - MathF.Exp(-dt * 2));
-        // a Tron theme keeps its own light, whatever the user asked for
-        bool colour = Colour && !tron;
+        bool colour = Colour;
         UpdateLenses(dt, kick);
 
         _overlay.Draw(_overlayValue, _overlayMask, _cols, _rows, dt, _time);
@@ -306,7 +298,7 @@ public sealed class OledGpuScene : IGpuScene
         _panelCb[9] = CornerDip * _pixelsPerDip;
         _panelCb[10] = _pixelsPerDip;
         _panelCb[11] = (colour ? 1 : 0) | (Subpixels ? 2 : 0) | (Lens ? 4 : 0);
-        SetDotColors(theme, tron);
+        SetDotColors();
         SetPalette(frame);
         SetLenses();
         Pass(context, _panelPs!, target, _viewport, _panelConstants!, _panelCb, _cells.Srv, null);
@@ -330,55 +322,20 @@ public sealed class OledGpuScene : IGpuScene
         context.Draw(3, 0);
     }
 
-    // A Tron theme brings the grid floor in at once, lights the dots in its colours and keeps the grid alone for
-    // its first moments; other themes keep the monochrome show and the five presets.
-    private void TrackTheme(DockTheme theme, float dt)
-    {
-        bool tron = theme is DockTheme.TronLegacy or DockTheme.TronAres;
-        if (tron != (_theme is DockTheme.TronLegacy or DockTheme.TronAres))
-        {
-            _tronTime = 0;
-            if (tron)
-            {
-                _previous = _blend < 1 ? _previous : _preset;
-                _preset = GridPreset;
-                _presetTime = 0;
-                _blend = 0;
-            }
-        }
-
-        _theme = theme;
-        if (tron) _tronTime += dt;
-    }
-
     // Takes turns between the presets: when one has played its time, the next kick brings in the next one.
-    private void Advance(float dt, bool kick, bool tron)
+    private void Advance(float dt, bool kick)
     {
         _blend = MathF.Min(1, _blend + (dt / BlendSeconds));
         _presetTime += dt;
-        if (!tron && _preset == GridPreset && ForcedEffect != GridPreset)
-        {
-            // the grid leaves with its theme; the blend still draws it on its way out
-            _previous = _blend < 1 ? _previous : _preset;
-            _preset = 0;
-            _presetTime = 0;
-            _blend = 0;
-        }
-
         int wanted = _preset;
         if (ForcedEffect is int forced)
         {
             wanted = Math.Clamp(forced, 0, Presets - 1);
         }
-        else if (tron && _tronTime < GridSeconds)
-        {
-            wanted = GridPreset;
-        }
         else if (_presetTime >= CycleSeconds && (kick || _presetTime >= CycleSeconds + 4))
         {
-            // any other preset; the grid floor only with its theme
             do wanted = _random.Next(Presets);
-            while (wanted == _preset || (!tron && wanted == GridPreset));
+            while (wanted == _preset);
         }
 
         if (wanted == _preset) return;
@@ -388,27 +345,9 @@ public sealed class OledGpuScene : IGpuScene
         _blend = 0;
     }
 
-    // The panel's three dot colours: the monochrome look as it always was, or the theme's dim glass, lines and heat.
-    private void SetDotColors(DockTheme theme, bool tron)
+    // The panel's three dot colours: dark glass, lines and heat.
+    private void SetDotColors()
     {
-        if (tron)
-        {
-            var palette = ThemePalette.For(theme);
-            _panelCb[12] = (palette.Dim.R / 255f * .25f) + .02f;
-            _panelCb[13] = (palette.Dim.G / 255f * .25f) + .02f;
-            _panelCb[14] = (palette.Dim.B / 255f * .25f) + .02f;
-            _panelCb[15] = 1;
-            _panelCb[16] = palette.Line.R / 255f;
-            _panelCb[17] = palette.Line.G / 255f;
-            _panelCb[18] = palette.Line.B / 255f;
-            _panelCb[19] = 1;
-            _panelCb[20] = palette.Hot.R / 255f;
-            _panelCb[21] = palette.Hot.G / 255f;
-            _panelCb[22] = palette.Hot.B / 255f;
-            _panelCb[23] = 1;
-            return;
-        }
-
         _panelCb[12] = .063f; _panelCb[13] = .067f; _panelCb[14] = .078f; _panelCb[15] = 1;
         _panelCb[16] = .90f; _panelCb[17] = .95f; _panelCb[18] = 1; _panelCb[19] = 1;
         _panelCb[20] = .90f; _panelCb[21] = .95f; _panelCb[22] = 1; _panelCb[23] = 1;
@@ -810,7 +749,7 @@ public sealed class OledGpuScene : IGpuScene
 
             if (preset == 5)
             {
-                // The Tron floor in perspective: the horizon just above the middle, rows rushing at the viewer with
+                // The grid floor in perspective: the horizon just above the middle, rows rushing at the viewer with
                 // the music, columns running to the vanishing point, and two light cycles racing along the lines.
                 // Lines keep a few samples' width wherever they are (fwidth), and fade where they would crowd.
                 const float horizon = .1;

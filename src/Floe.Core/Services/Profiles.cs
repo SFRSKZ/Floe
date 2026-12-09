@@ -4,7 +4,7 @@ namespace Floe.Core.Services;
 
 /// <summary>
 /// Floe One keeps two settings profiles under <c>%APPDATA%\FloeOne\profiles</c>: <c>cam</c> for the glass
-/// themes (None, Tron) and <c>cp77</c> for the Cyber theme. The look, effect, dock and performance settings
+/// themes (None) and <c>cp77</c> for the Cyber theme. The look, effect, dock and performance settings
 /// live in the profile; the pinned apps and icon choices are shared at the root. The active profile is read
 /// once at start, so a switch between the two is saved here and takes effect when the app restarts.
 /// </summary>

@@ -149,8 +149,8 @@ public sealed class OneMigrationTests : IDisposable
             Assert.Equal(Path.Combine(root, "profiles", "cp77", "glass.json"), Profiles.File("glass.json"));
             Assert.Equal(Path.Combine(root, "pinned.json"), Profiles.Shared("pinned.json"));
 
-            Profiles.Switch(cp77: false, "TronAres");
-            Assert.Equal("TronAres", Profiles.TakePendingTheme());
+            Profiles.Switch(cp77: false, "CyberHud");
+            Assert.Equal("CyberHud", Profiles.TakePendingTheme());
             Assert.Null(Profiles.TakePendingTheme());
         }
         finally

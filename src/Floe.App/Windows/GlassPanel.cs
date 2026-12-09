@@ -153,7 +153,6 @@ public sealed class GlassPanel : Grid
     {
         _metal = GlassSettings.Rim switch
         {
-            _ when GlassSettings.Tron => MetalRimEffect.ApplyPreset("tron", true),
             _ when GlassSettings.Cyber => null,
             RimStyle.MetalSilver => MetalRimEffect.ApplyPreset("silver", true),
             RimStyle.MetalGold => MetalRimEffect.ApplyPreset("gold", true),

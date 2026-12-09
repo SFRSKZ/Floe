@@ -165,12 +165,6 @@ public enum DockIconSet
 public enum DockTheme
 {
     None,
-    TronLegacy,
-    TronAres,
-    Rohan,
-    Gondor,
-    Mordor,
-    Dwarves,
     CyberHud,
 }
 
@@ -307,28 +301,10 @@ public static class GlassSettings
 
     public static DockTheme Theme { get; private set; }
 
-    /// <summary>Either Tron theme: black glass edged in neon light lines, with the OLED panel lit in the same colour.</summary>
-    public static bool Tron => Theme is DockTheme.TronLegacy or DockTheme.TronAres;
-
-    /// <summary>Kingdom of Rohan: Riddermark emerald glass, Meduseld gold knotwork, White Horse crest, Pelennor dawn.</summary>
-    public static bool Rohan => Theme == DockTheme.Rohan;
-
-    /// <summary>Kingdom of Gondor: midnight marble glass, silver cornice, White Tree crest, Beacons of Gondor.</summary>
-    public static bool Gondor => Theme == DockTheme.Gondor;
-
-    /// <summary>Realm of Mordor: volcanic obsidian glass, black iron &amp; ember runes, Eye of Sauron, Mount Doom embers.</summary>
-    public static bool Mordor => Theme == DockTheme.Mordor;
-
-    /// <summary>Dwarves of Erebor / Khazad-dûm: basalt glass, geometric gold fretwork, live Arkenstone, Ithildin light.</summary>
-    public static bool Dwarves => Theme == DockTheme.Dwarves;
-
-    /// <summary>Any Middle-earth faction theme.</summary>
-    public static bool MiddleEarth => Rohan || Gondor || Mordor || Dwarves;
-
-    /// <summary>The flat themes: hard-edged plates in solid colours instead of the glass capsule.</summary>
+    /// <summary>The flat theme: hard-edged plates in solid colours instead of the glass capsule.</summary>
     public static bool Cyber => Theme == DockTheme.CyberHud;
 
-    /// <summary>The dock's own colour, or null for what the surface and theme give it. Tron keeps its black glass.</summary>
+    /// <summary>The dock's own colour, or null for what the surface gives it.</summary>
     public static Color? DockColor { get; private set; }
 
     /// <summary>The studio's colours beside <see cref="DockColor"/>; null keeps Yellow HUD's own.</summary>
@@ -411,7 +387,7 @@ public static class GlassSettings
             AutoCycle = model.AutoCycle;
             AutoCycleSeconds = Math.Clamp(model.AutoCycleSeconds, 10, 3600);
             LedOverlay = model.LedOverlay;
-            // a theme that is gone (Mordor) falls back to none, as does its visualizer (the eye flame)
+            // a theme that is no longer offered falls back to none
             Theme = Enum.TryParse<DockTheme>(model.Theme, true, out var theme) ? theme : DockTheme.None;
             Bulge = Enum.TryParse<BulgeStyle>(model.Bulge, true, out var bulge) ? bulge : BulgeStyle.Soft;
             Surface = Enum.TryParse<DockSurface>(model.Surface, true, out var surface) ? surface : DockSurface.Classic;
@@ -504,32 +480,6 @@ public static class GlassSettings
             if (Floe.Core.Services.Profiles.TakePendingTheme() is { } pending && Enum.TryParse<DockTheme>(pending, out var picked) && picked != DockTheme.CyberHud)
             {
                 Theme = picked;
-                if (Tron)
-                {
-                    Visualizer = true;
-                    VisualizerLook = VisualizerStyle.Oled;
-                }
-                else if (Rohan)
-                {
-                    Visualizer = true;
-                    VisualizerLook = VisualizerStyle.RohanDawn;
-                }
-                else if (Gondor)
-                {
-                    Visualizer = true;
-                    VisualizerLook = VisualizerStyle.GondorBeacons;
-                }
-                else if (Mordor)
-                {
-                    Visualizer = true;
-                    VisualizerLook = VisualizerStyle.MordorEmbers;
-                }
-                else if (Dwarves)
-                {
-                    Visualizer = true;
-                    VisualizerLook = VisualizerStyle.DwarvesArkenstone;
-                }
-
                 Save();
             }
 
@@ -757,10 +707,6 @@ public static class GlassSettings
         RaiseChanged();
     }
 
-    /// <summary>
-    /// Turning a theme on also turns on its visualizer (Tron lights the OLED panel); turning it off
-    /// leaves the visualizer as it is.
-    /// </summary>
     public static void SetTheme(DockTheme theme)
     {
         if (Theme == theme)
@@ -769,32 +715,6 @@ public static class GlassSettings
         }
 
         Theme = theme;
-        if (Tron)
-        {
-            Visualizer = true;
-            VisualizerLook = VisualizerStyle.Oled;
-        }
-        else if (Rohan)
-        {
-            Visualizer = true;
-            VisualizerLook = VisualizerStyle.RohanDawn;
-        }
-        else if (Gondor)
-        {
-            Visualizer = true;
-            VisualizerLook = VisualizerStyle.GondorBeacons;
-        }
-        else if (Mordor)
-        {
-            Visualizer = true;
-            VisualizerLook = VisualizerStyle.MordorEmbers;
-        }
-        else if (Dwarves)
-        {
-            Visualizer = true;
-            VisualizerLook = VisualizerStyle.DwarvesArkenstone;
-        }
-
         Save();
         RaiseChanged();
     }

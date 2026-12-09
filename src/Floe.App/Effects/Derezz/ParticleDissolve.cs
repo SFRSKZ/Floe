@@ -57,14 +57,6 @@ internal sealed class ParticleDissolve
 
         if (an <= 0) { ar = 0x02; ag = 0xD7; ab = 0xF2; an = 1; }
         ar /= an; ag /= an; ab /= an;
-        bool rohan = Floe.App.Services.GlassSettings.Rohan;
-        bool gondor = Floe.App.Services.GlassSettings.Gondor;
-        bool mordor = Floe.App.Services.GlassSettings.Mordor;
-        bool dwarves = Floe.App.Services.GlassSettings.Dwarves;
-        if (rohan) { ar = 232; ag = 184; ab = 75; }
-        else if (gondor) { ar = 220; ag = 230; ab = 245; }
-        else if (mordor) { ar = 255; ag = 96; ab = 28; }
-        else if (dwarves) { ar = 135; ag = 228; ab = 255; }
 
         var list = new List<int>();
         for (int y = 0; y < sh; y += _step)
@@ -117,10 +109,6 @@ internal sealed class ParticleDissolve
 
             double hr, hg, hb;
             if (dark) { hr = ar * .45; hg = ag * .45; hb = ab * .45; }
-            else if (rohan) { hr = Math.Min(255, (r * .85) + 52); hg = Math.Min(255, (g * .82) + 40); hb = Math.Min(255, (b * .70) + 18); }
-            else if (gondor) { hr = Math.Min(255, (r * .84) + 42); hg = Math.Min(255, (g * .86) + 46); hb = Math.Min(255, (b * .92) + 54); }
-            else if (mordor) { hr = Math.Min(255, (r * .80) + 64); hg = Math.Min(255, (g * .58) + 22); hb = Math.Min(255, (b * .38) + 8); }
-            else if (dwarves) { hr = Math.Min(255, (r * .78) + 34); hg = Math.Min(255, (g * .88) + 52); hb = Math.Min(255, (b * .95) + 68); }
             else { hr = Math.Min(255, (r * 1.05) + 24); hg = Math.Min(255, (g * 1.05) + 24); hb = Math.Min(255, (b * 1.05) + 24); }
             hr *= alpha0; hg *= alpha0; hb *= alpha0;
             _hot[i] = ((int)hr << 16) | ((int)hg << 8) | (int)hb;

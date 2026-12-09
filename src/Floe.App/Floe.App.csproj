@@ -37,22 +37,11 @@
     <Resource Include="Assets\CardIcons\names.csv" />
     <Resource Include="Assets\Visualizers\*.jpg" />
     <Resource Include="Assets\Visualizers\*.png" />
-    <EmbeddedResource Include="Assets\Relic\arasaka.svg" LogicalName="Floe.Relic.arasaka.svg" />
-    <EmbeddedResource Include="Assets\MiddleEarth\rohan-start.png" LogicalName="Floe.MiddleEarth.rohan-start.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\gondor-start.png" LogicalName="Floe.MiddleEarth.gondor-start.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\mordor-start.png" LogicalName="Floe.MiddleEarth.mordor-start.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-start.png" LogicalName="Floe.MiddleEarth.dwarves-start.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-start-sheet.png" LogicalName="Floe.MiddleEarth.dwarves-start-sheet.png" />
     <EmbeddedResource Include="Assets\MiddleEarth\rohan-landscape.png" LogicalName="Floe.MiddleEarth.rohan-landscape.png" />
     <EmbeddedResource Include="Assets\MiddleEarth\gondor-landscape.png" LogicalName="Floe.MiddleEarth.gondor-landscape.png" />
     <EmbeddedResource Include="Assets\MiddleEarth\mordor-landscape.png" LogicalName="Floe.MiddleEarth.mordor-landscape.png" />
     <EmbeddedResource Include="Assets\MiddleEarth\dwarves-landscape.png" LogicalName="Floe.MiddleEarth.dwarves-landscape.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\rohan-frame.png" LogicalName="Floe.MiddleEarth.rohan-frame.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\gondor-frame.png" LogicalName="Floe.MiddleEarth.gondor-frame.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\mordor-frame.png" LogicalName="Floe.MiddleEarth.mordor-frame.png" />
-    <EmbeddedResource Include="Assets\MiddleEarth\dwarves-frame.png" LogicalName="Floe.MiddleEarth.dwarves-frame.png" />
-    <EmbeddedResource Include="Assets\Tron\tron-legacy-start.png" LogicalName="Floe.Tron.tron-legacy-start.png" />
-    <EmbeddedResource Include="Assets\Tron\tron-ares-start.png" LogicalName="Floe.Tron.tron-ares-start.png" />
+    <EmbeddedResource Include="Assets\Relic\arasaka.svg" LogicalName="Floe.Relic.arasaka.svg" />
   </ItemGroup>
 
   <ItemGroup>

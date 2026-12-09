@@ -20,8 +20,7 @@ internal static class ThemeGlyphsPreview
         "previous", "play", "pause", "next", "settings", "chevron", "desktop", "show-desktop", "show-desktop-base",
     };
 
-    private static readonly DockTheme[] Themes =
-        { DockTheme.None, DockTheme.TronLegacy, DockTheme.TronAres, DockTheme.Rohan, DockTheme.Gondor, DockTheme.Mordor, DockTheme.Dwarves };
+    private static readonly DockTheme[] Themes = { DockTheme.None };
 
     public static bool TryRender(string[] args)
     {
@@ -66,7 +65,7 @@ internal static class ThemeGlyphsPreview
                 dc.DrawText(new FormattedText(Themes[t] == DockTheme.None ? "Cam (dots)" : Themes[t].ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 11, grey, dpi), new Point(8, y + 12));
                 for (int k = 0; k < Keys.Length; k++)
                 {
-                    var source = ThemeGlyphs.Render(Keys[k], icon, Colors.White, dpi, Themes[t]);
+                    var source = ThemeGlyphs.Render(Keys[k], icon, Colors.White, dpi);
                     if (source is not null) dc.DrawImage(source, new Rect(label + (k * cell) + ((cell - icon) / 2), y + ((cell - icon) / 2), icon, icon));
                 }
             }
