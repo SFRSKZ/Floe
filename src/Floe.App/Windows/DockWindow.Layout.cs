@@ -115,10 +115,13 @@ public partial class DockWindow
             var pressScale = new ScaleTransform(1, 1, IconBox / 2.0, IconBox / 2.0);
             var scale = new ScaleTransform(1, 1);
             var translate = new TranslateTransform(0, 0);
+            // only the click's jolt writes here, so it never fights the layout
+            var shake = new TranslateTransform(0, 0);
             var transformGroup = new TransformGroup();
             transformGroup.Children.Add(pressScale);
             transformGroup.Children.Add(scale);
             transformGroup.Children.Add(translate);
+            transformGroup.Children.Add(shake);
 
             var button = new Button
             {
@@ -138,7 +141,7 @@ public partial class DockWindow
             var flyer = new Rectangle { Visibility = Visibility.Collapsed, IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5) };
             Panel.SetZIndex(flyer, 5);
             grid.Children.Add(flyer);
-            var slot = new IconSlot(button, dot, item, centerLocal, pressScale, scale, translate) { Stack = stack, Flyer = flyer };
+            var slot = new IconSlot(button, dot, item, centerLocal, pressScale, scale, translate, shake) { Stack = stack, Flyer = flyer };
             _slots.Add(slot);
             IconLayer.Children.Add(button);
             ApplyCyberIcon(slot);

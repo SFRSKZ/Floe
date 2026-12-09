@@ -7,7 +7,7 @@ Texture2D InputT : register(t0);
 Texture2D FieldT : register(t1);
 Texture2D InscrT : register(t2);
 SamplerState Smp : register(s0);
-cbuffer Parameters : register(b0) { float4 C0; float4 C1; float4 C2; float4 C3; float4 C4; float4 C5; float4 C6; };
+cbuffer Parameters : register(b0) { float4 C0; float4 C1; float4 C2; float4 C3; float4 C4; float4 C5; float4 C6; float4 C7; };
 #define ICON(q) InputT.SampleLevel(Smp, (q), 0)
 #define FIELDR(q) FieldT.SampleLevel(Smp, (q), 0).r
 #define SCRIPT(q) InscrT.SampleLevel(Smp, (q), 0).a
@@ -23,6 +23,7 @@ float4 C3 : register(c3);
 float4 C4 : register(c4);
 float4 C5 : register(c5);
 float4 C6 : register(c6);
+float4 C7 : register(c7);
 #define ICON(q) tex2Dlod(Input, float4((q), 0, 0))
 #define FIELDR(q) tex2Dlod(Field, float4((q), 0, 0)).r
 #define SCRIPT(q) tex2Dlod(Inscr, float4((q), 0, 0)).a
@@ -38,6 +39,8 @@ float4 C6 : register(c6);
 #define HALF (C5.y * 0.5)
 // seconds since the effect went onto this icon: a study's lock-in plays on it
 #define AGE C6.x
+// 0 = the study as drawn; 1 = its light pulled all the way into the icon (the click's bite)
+#define Pull C7.x
 #define PI 3.14159265
 #define TAU 6.2831853
 // edge softness of a crisp line, in DIP: about half a device pixel at 150 %

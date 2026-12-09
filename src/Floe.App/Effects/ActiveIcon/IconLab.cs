@@ -96,10 +96,13 @@ internal static class IconLab
 
     private const double IconSize = 54;   // the dock's IconBox
     private const double Pitch = 62;      // icons sit 8 DIP apart
+    // the click's bite the preview runs with (--iconlab-pull): 0 is the dock's own look
+    private static double _previewPull;
 
     /// <summary>
-    /// <c>--rendericonlab=folder</c> [<c>--iconlab-only=S01,F03</c>] [<c>--iconlab-seconds=6</c>] [<c>--iconlab-fps=30</c>]:
-    /// for every study a frame strip (dock-like row, 2x) and a 4x close-up sheet, plus a sheet of all of them.
+    /// <c>--rendericonlab=folder</c> [<c>--iconlab-only=S01,F03</c>] [<c>--iconlab-seconds=6</c>] [<c>--iconlab-fps=30</c>]
+    /// [<c>--iconlab-pull=0.5</c>]: for every study a frame strip (dock-like row, 2x) and a 4x close-up sheet,
+    /// plus a sheet of all of them.
     /// </summary>
     internal static bool TryRender(string[] args)
     {
@@ -115,6 +118,7 @@ internal static class IconLab
             var only = Value("--iconlab-only=")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             double seconds = double.Parse(Value("--iconlab-seconds=") ?? "6", CultureInfo.InvariantCulture);
             int fps = int.Parse(Value("--iconlab-fps=") ?? "30", CultureInfo.InvariantCulture);
+            _previewPull = double.Parse(Value("--iconlab-pull=") ?? "0", CultureInfo.InvariantCulture);
 
             var icons = LoadIcons();
             var sheet = new List<(IconLabDesign Design, BitmapSource Close)>();
@@ -198,8 +202,7 @@ internal static class IconLab
         return new Rect(x + (IconSize - w) / 2, y + (IconSize - h) / 2, w, h);
     }
 
-    private static float[] Constants(double time) => new float[]
-    {
+    private static float[] Constants(double time) => new float[]    {
         (float)time, 0, 0, 0,
         0, 0, 0, 0,
         1f, 0.2f, 0.7f, 1, 0.2f, 0.9f, 1f, 1,
@@ -207,6 +210,8 @@ internal static class IconLab
         (float)(IconSize + 2 * ActiveIconEffect.Pad), (float)IconSize, 0, 0,
         // the preview's clock starts as the icon becomes active: the lock-in plays at t = 0
         (float)time, 0, 0, 0,
+        // the click's bite (--iconlab-pull): 0 draws the study exactly as the dock does
+        (float)_previewPull, 0, 0, 0,
     };
 
     private static BitmapSource RenderDesign(IconLabDesign design, ImageSource active, List<ImageSource> icons, string folder, double seconds, int fps)

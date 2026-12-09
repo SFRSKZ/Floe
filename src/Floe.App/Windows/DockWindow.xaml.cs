@@ -575,7 +575,7 @@ public partial class DockWindow : Window
             {
                 Func<bool> active = () => _renderingHooked || _menuOpen || _visualizerWindow is { PanelBehindDock: true };
                 // WPF's radius is about three sigmas, the GPU pass takes two, at half the physical resolution
-                var gpu = NoFx.Contains("gpubackdrop") ? null : GpuBackdropCapture.TryCreate(this, PresentBackdrop, active, () => BlurSettings.Radius * _dpi / 3);
+                var gpu = NoFx.Contains("gpubackdrop") ? null : GpuBackdropCapture.TryCreate(this, PresentBackdrop, active, () => BackdropBlurRadius * _dpi / 3);
                 _gpuBackdrop = gpu is not null;
                 _backdropCapture = gpu ?? (IDisposable)new BackdropCapture(this, PresentBackdrop, active);
             }
@@ -595,7 +595,7 @@ public partial class DockWindow : Window
 
     private sealed class IconSlot
     {
-        public IconSlot(Button button, Ellipse dot, DockItemViewModel item, double centerLocal, ScaleTransform pressScale, ScaleTransform scale, TranslateTransform translate)
+        public IconSlot(Button button, Ellipse dot, DockItemViewModel item, double centerLocal, ScaleTransform pressScale, ScaleTransform scale, TranslateTransform translate, TranslateTransform shake)
         {
             Button = button;
             Dot = dot;
@@ -604,6 +604,7 @@ public partial class DockWindow : Window
             PressScale = pressScale;
             Scale = scale;
             Translate = translate;
+            Shake = shake;
         }
 
         public Button Button { get; }
@@ -631,6 +632,9 @@ public partial class DockWindow : Window
         public ScaleTransform Scale { get; }
 
         public TranslateTransform Translate { get; }
+
+        /// <summary>The click's jolt, written by nobody else.</summary>
+        public TranslateTransform Shake { get; }
 
         // eased x offset while another icon is held over the dock, so the gap slides open
         public double Shift { get; set; }

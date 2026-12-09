@@ -1,16 +1,19 @@
 // F01 The Lord of the Rings, the One Ring, with the real ring's shape (measured from ring_lotr_12mm6.stl:
 // inner radius 6.3 mm, outer 8.29, band 4.64 mm wide, both faces domed: an elliptical section, 2.0 x 4.64 mm).
-// Ray-marched per pixel, so as it tumbles slowly round the icon its inner face shows too; the near half crosses
-// over the icon, the far half goes behind. Deep 22-carat gold, mirror-polished, reflecting a soft warm room;
-// the ring verse in Tengwar (Alcarin Tengwar, baked by RingScript) cut round the outside and the inside. Every
-// few seconds the ring warms and the letters glow up from inside the metal, slowly, and fade the same way.
+// Ray-marched per pixel, so as it rocks round the icon its inner face shows too; the near half crosses over the
+// icon, the far half goes behind it, dimmer, so the band reads as passing round it. Deep 22-carat gold,
+// mirror-polished, reflecting a soft warm room; the ring verse in Tengwar (Alcarin Tengwar, baked by RingScript)
+// cut round the outside and the inside. One six-second cycle: cold on the downbeat, the verse lifting out of
+// the metal as it heats, cinders leaving the band at the hottest, then a slower sink back to plain gold with a
+// beat of rest before the cycle starts over.
 
 // the measured ring scaled to the icon: outer radius 32.5 DIP
 #define K (32.5 / 8.29)
 #define RC (7.295 * K)
 #define RA (0.995 * K)
 #define RB (2.321 * K)
-#define HEAT_PERIOD 9.0
+// the cycle's length; the ring rocks, turns and burns once per cycle, so the study loops without a seam
+#define HEAT_PERIOD 6.0
 // RingScript: 2048 x 160, a row of 80 px a face
 #define ROW_SHARE (80.0 / 2048.0)
 
@@ -89,8 +92,13 @@ float Closest(float2 p, float3 u, float3 v, float3 w, float z0, float t0, float 
 float4 Shade(float2 uv, float2 p, float4 icon)
 {
     float t = Time;
-    float incl = 1.05 + 0.25 * sin(t * 0.29);
-    float node = 0.35 * sin(t * 0.21) + 0.15;
+    // the beat: cold on the downbeat, up over a second and a half, burning, then a slower sink and a beat of rest
+    float ht = frac(t / HEAT_PERIOD) * HEAT_PERIOD;
+    float heat = smoothstep(0.45, 1.95, ht) * (1.0 - smoothstep(3.55, 5.2, ht));
+    // the ring rocks round once a cycle; the sway never lets it lie flat, so it reads as a ring at every moment
+    float turn = TAU * ht / HEAT_PERIOD;
+    float incl = 1.03 - 0.04 * heat + 0.09 * sin(turn + 0.6);
+    float node = 0.32 * sin(turn + 2.1) + 0.08;
     float3 u, v;
     Basis(incl, node, u, v);
     float3 w = cross(u, v);
@@ -143,10 +151,14 @@ float4 Shade(float2 uv, float2 p, float4 icon)
     rgb *= lerp(0.72, 1.0, outer);
     // a thin dark contour where the band turns away: the edge stays crisp against the icon
     rgb *= lerp(0.42, 1.0, smoothstep(0.0, 0.5, abs(n.z)));
+    // which half this point is on; the far half runs behind the icon and sees less of the room, so the band
+    // reads as ringing the icon rather than lying flat on it
+    float front = step(0.0, P.z);
+    rgb *= lerp(0.58, 1.0, front);
 
     // the inscription: the verse's first half round the outside, the second round the inside, each read the
-    // right way from where it is seen; the ring turns slowly about its axis
-    float th = atan2(l.y, l.x) + t * 0.25;
+    // right way from where it is seen; the ring turns about its axis once a cycle, the clearest sign it is turning
+    float th = atan2(l.y, l.x) + t * (TAU / HEAT_PERIOD);
     float along = frac(th / TAU);
     along = lerp(along, 1.0 - along, outer);
     float rowDip = TAU * rr * ROW_SHARE;
@@ -156,25 +168,52 @@ float4 Shade(float2 uv, float2 p, float4 icon)
     float core = smoothstep(0.12, 0.5, Ink(along, z, rowDip, 1.0 - outer, uPerDip, 0.45));
     float halo = Ink(along, z, rowDip, 1.0 - outer, uPerDip, 0.9);
 
-    // the heat rises over two seconds, holds, and sinks as slowly; the glow breathes a little along the band
-    float ht = frac(t / HEAT_PERIOD) * HEAT_PERIOD;
-    float heat = smoothstep(0.4, 2.6, ht) * (1.0 - smoothstep(4.4, 6.8, ht));
+    // the glow breathes a little along the band
     float breathe = 0.78 + 0.22 * VNoise(float2(along * 18.0, t * 0.8));
     float e = heat * breathe;
     // from deep red inside the metal, through orange, to pale gold at the hottest
     float3 fire = lerp(float3(0.42, 0.03, 0.0), float3(1.0, 0.3, 0.04), saturate(e * 1.7));
     fire = lerp(fire, float3(1.0, 0.8, 0.42), saturate(e * 1.7 - 0.85));
 
-    // cut into the gold when cool; as it warms the cut darkens and the light comes up through it
-    rgb *= 1.0 - core * lerp(0.42, 0.6, heat);
-    rgb *= 1.0 - 0.2 * heat;
-    rgb += fire * (core * 1.5 + halo * 0.22) * e;
+    // cut into the gold when cool; as it warms the cut deepens and the fire comes up out of the groove, so the
+    // letters stay the crispest thing on the band whatever the metal behind them is reflecting
+    rgb *= 1.0 - core * lerp(0.42, 0.72, heat);
+    // the metal itself takes a warm cast as it heats, so the burn reads even between the letters (a shade darker,
+    // which keeps the letters the brightest thing on the band)
+    rgb *= lerp(1.0, float3(1.02, 0.84, 0.74), heat * 0.7);
+    // the fire keeps more of its strength on the far half than the metal does: it glows through
+    rgb += fire * (core * 1.5 + halo * 0.22) * e * lerp(0.7, 1.0, front);
     float4 ring = float4(rgb * cover, cover);
 
-    float front = step(0.0, P.z);
+    // cinders: while the band is hot small sparks leave the metal, drift up and away and cool from pale gold to
+    // deep red; each slot is offset by an irrational turn, so four of them scatter without hashing, and each is
+    // reborn somewhere else on the near half, where the icon cannot hide it
+    float4 over = float4(0, 0, 0, 0);
+    [unroll] for (int j = 0; j < 4; j++)
+    {
+        float fj = j;
+        float lf0 = t * 0.65 + fj * 0.618034;
+        float lf = frac(lf0);
+        float born = floor(lf0);
+        // 0..pi keeps sin() of the angle positive, which is the near half: every spark is in front of the icon
+        float th2 = PI * frac(fj * 0.381966 + born * 0.2149);
+        float3 s3 = OnOrbit(u, v, RC, th2) + w * ((frac(born * 0.7182 + fj * 0.27) - 0.5) * RB);
+        // it leaves the band quickly and then hangs in the air, the way a cinder does
+        float travel = 1.0 - (1.0 - lf) * (1.0 - lf);
+        float2 c2 = s3.xy + float2((frac(born * 0.3317 + fj * 0.61) - 0.5) * 9.0, -13.0) * travel;
+        // a hard hot core with a little soft heat round it: at dock size a spark is one bright point
+        float d2 = length(p - c2);
+        float r = lerp(1.6, 0.65, lf);
+        float k = (Glow(d2, r) * 0.7 + Fill(d2 - r * 0.55)) * (1.0 - lf * lf) * heat;
+        float3 col = lerp(float3(1.0, 0.88, 0.55), float3(1.0, 0.28, 0.05), lf);
+        over = Over(float4(col * k * 2.1, k * 0.9), over);
+    }
+
+    // the far half of the band goes behind the icon, the near half and the cinders over it
     float4 c = Over(icon, ring * (1.0 - front));
     c = Over(ring * front, c);
     // the near half's grazed edge over whatever lies behind: its dark contour, faded by true distance
     c = Over(float4(float3(0.3, 0.14, 0.03) * nearEdge, nearEdge), c);
+    c = Over(over, c);
     return lerp(icon, c, Room(p));
 }

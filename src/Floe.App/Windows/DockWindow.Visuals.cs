@@ -93,10 +93,10 @@ public partial class DockWindow
                 return Brushes.Transparent;
         }
 
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x52, 0x25, 0x25, 0x25), 0.0));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x58, 0x1E, 0x1E, 0x1E), 0.08));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x59, 0x1E, 0x1E, 0x1E), 0.42));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x63, 0x1A, 0x1A, 0x1A), 1.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x1A, 0x25, 0x25, 0x25), 0.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x1E, 0x1E, 0x1E, 0x1E), 0.08));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x1F, 0x1E, 0x1E, 0x1E), 0.42));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x24, 0x1A, 0x1A, 0x1A), 1.0));
         brush.Freeze();
         return brush;
     }
@@ -451,6 +451,9 @@ public partial class DockWindow
         _metalHost.Effect = warped ? _rimWarp : null;
     }
 
+    // Clear glass bends the desktop as it is; the calm surfaces keep the soft backdrop blur.
+    private double BackdropBlurRadius => GlassSettings.Surface == DockSurface.Classic && !GlassSettings.Cyber ? 0 : BlurSettings.Radius;
+
     private void PresentBackdrop(byte[] pixels, int width, int height, int stride)
     {
         if (width <= 0 || height <= 0) return;
@@ -472,7 +475,7 @@ public partial class DockWindow
             _backdropLogicalWidth = _windowWidth;
             _smallBackdrop.Width = width;
             _smallBackdrop.Height = height;
-            _smallBlur.Radius = BlurSettings.Radius * width / Math.Max(1, _windowWidth);
+            _smallBlur.Radius = BackdropBlurRadius * width / Math.Max(1, _windowWidth);
             _smallBackdrop.Measure(new Size(width, height));
             _smallBackdrop.Arrange(new Rect(0, 0, width, height));
             _backdropBlurred = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
@@ -573,7 +576,7 @@ public partial class DockWindow
                 _ => (24.0, 6.0, .35),
             };
         }
-        _shadow.Visibility = surface is DockSurface.Floating ? Visibility.Hidden : Visibility.Visible;
+        _shadow.Visibility = surface is DockSurface.Floating or DockSurface.Classic ? Visibility.Hidden : Visibility.Visible;
     }
 
     private void DisposeGlass() => GlassSettings.Changed -= OnGlassSettingsChanged;

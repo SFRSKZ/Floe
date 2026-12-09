@@ -138,7 +138,6 @@ public partial class DockWindow
         _fxKind = kind;
         if (!ReferenceEquals(image, _fxImage) && _fxImage is not null)
         {
-            EndClickHost();
             _fxImage.Effect = null;
             _activeFx?.Stop();
             StopGlassLoop();

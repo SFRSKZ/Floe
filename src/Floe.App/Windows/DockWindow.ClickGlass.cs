@@ -32,16 +32,16 @@ public partial class DockWindow
             || icon.Source is null) return;
 
         // a repeated click replaces the previous drop; the parent carries scale and bounce
-        EndClickHost();
         foreach (var previous in grid.Children.OfType<Image>().Where(i => i.Effect is ClickGlassEffect && !ReferenceEquals(i, _glassLoop) && !IsRestGlass(i)).ToArray())
             grid.Children.Remove(previous);
 
         // the resting glass steps aside while the click plays; the click ends in the same glass and hands back to it
         SetRestGlassVisible(grid, false);
 
-        // the active icon's looping drop steps aside while the click plays, and picks up after it
+        // the active icon's looping drop fades out while the click plays (a cut between two lit
+        // glasses reads as a flicker), and picks up after it
         var loop = grid.Children.Contains(_glassLoop!) ? _glassLoop : null;
-        if (loop is not null) loop.Opacity = 0;
+        if (loop is not null) FadeGlassLoop(loop, 0, GlassHandOverMs);
 
         var effect = new ClickGlassEffect(IconBox, paint: AuraSettings.ClickPaint && ClickGlassEffect.IsPaintAvailable)
         {
@@ -66,62 +66,64 @@ public partial class DockWindow
         };
         RenderOptions.SetBitmapScalingMode(overlay, BitmapScalingMode.HighQuality);
 
-        // over an active icon's study (the One Ring and the rest) the drop plays under it: the drop and a still copy
-        // of the icon go into a host that carries the study for the while, so the ring keeps crossing in front
-        Grid? host = null;
+        // over an active icon's study the drop sits on the icon it dresses, so the study would stay lit
+        // behind the glass: the click bites it into the icon instead, and it re-forms after the drop
         if (ReferenceEquals(icon, _fxImage) && _activeFx is not null && IconLab.StudyFor(AuraSettings.ActiveEffect) is not null)
         {
-            host = new Grid
-            {
-                Width = icon.Width, Height = icon.Height, Margin = icon.Margin,
-                HorizontalAlignment = icon.HorizontalAlignment, VerticalAlignment = icon.VerticalAlignment,
-                RenderTransform = icon.RenderTransform, RenderTransformOrigin = icon.RenderTransformOrigin,
-                IsHitTestVisible = false,
-            };
-            var still = new Image { Source = icon.Source, Stretch = icon.Stretch, IsHitTestVisible = false };
-            RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
-            overlay.Margin = new Thickness(0);
-            overlay.RenderTransform = Transform.Identity;
-            overlay.HorizontalAlignment = HorizontalAlignment.Stretch;
-            overlay.VerticalAlignment = VerticalAlignment.Stretch;
-            host.Children.Add(still);
-            host.Children.Add(overlay);
-            icon.Effect = null;
-            host.Effect = _activeFx;
-            _clickHost = host;
-            _clickHostIcon = icon;
-            Log($"click glass under study {AuraSettings.ActiveEffect}");
+            BiteStudy(slot);
+            Log($"click bit the study {AuraSettings.ActiveEffect}");
         }
 
         var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(1050 / AuraSettings.ClickSpeed));
         animation.Completed += (_, _) =>
         {
             // the finished drop and the glass that stays cross-fade instead of cutting over
-            FadeOutGlass(overlay, GlassReturnMs, host is null ? null : () => { if (ReferenceEquals(_clickHost, host)) EndClickHost(); });
+            FadeOutGlass(overlay, GlassReturnMs);
             if (!KeepsRestHidden(grid)) SetRestGlassVisible(grid, true);
-            if (loop is not null) loop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(GlassReturnMs)));
+            // only the loop still on the grid comes back: a newer click's cut must stand
+            if (loop is not null && ReferenceEquals(loop, _glassLoop))
+            {
+                ResumeGlassLoop();
+                loop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(GlassReturnMs))
+                {
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+                });
+            }
         };
         overlay.Unloaded += (_, _) =>
         {
             effect.BeginAnimation(ClickGlassEffect.ProgressProperty, null);
             overlay.Effect = null;
         };
-        grid.Children.Add((UIElement?)host ?? overlay);
+        grid.Children.Add(overlay);
         effect.BeginAnimation(ClickGlassEffect.ProgressProperty, animation);
     }
 
-    private Grid? _clickHost;
-    private Image? _clickHostIcon;
+    private const double BiteMs = 1100;
 
-    /// <summary>Takes a click's host off its grid and hands the study back to the icon, if it is still the active one.</summary>
-    private void EndClickHost()
+    /// <summary>
+    /// The click bites the study: its light is pulled into the icon as the glass lands (the shader's Pull),
+    /// the icon takes the hit with a short jolt, and the wisps re-form on their own once the bite is over.
+    /// </summary>
+    private void BiteStudy(IconSlot slot)
     {
-        if (_clickHost is not { } host) return;
-        _clickHost = null;
-        host.Effect = null;
-        (host.Parent as Panel)?.Children.Remove(host);
-        if (_clickHostIcon is { } icon && ReferenceEquals(icon, _fxImage)) icon.Effect = _activeFx;
-        _clickHostIcon = null;
+        if (_activeFx is not { } fx) return;
+        var bite = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(BiteMs) };
+        bite.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(200)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+        bite.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(470))));
+        bite.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(BiteMs)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+        fx.BeginAnimation(ActiveIconEffect.PullProperty, bite);
+
+        // a damped sideways jolt of the icon, hardest right as the light goes in
+        var jolt = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(340) };
+        var hard = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(-3.6, KeyTime.FromPercent(0.10), hard));
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(3.0, KeyTime.FromPercent(0.26), hard));
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(-2.1, KeyTime.FromPercent(0.44), hard));
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(1.3, KeyTime.FromPercent(0.62), hard));
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(-0.6, KeyTime.FromPercent(0.80), hard));
+        jolt.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.00)));
+        slot.Shake.BeginAnimation(TranslateTransform.XProperty, jolt);
     }
 
     // the resting glass draws the icon over again, so it steps aside where the active icon has a loop or a study
@@ -170,8 +172,40 @@ public partial class DockWindow
         overlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(400)));
     }
 
-    private void RunGlassLoop() => _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty,
-        new DoubleAnimation(0, ClickGlassEffect.LoopSeconds, TimeSpan.FromSeconds(ClickGlassEffect.LoopSeconds)) { RepeatBehavior = RepeatBehavior.Forever });
+    private double _glassLoopPhase;
+
+    private void RunGlassLoop()
+    {
+        _glassLoopPhase = 0;
+        _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty,
+            new DoubleAnimation(0, ClickGlassEffect.LoopSeconds, TimeSpan.FromSeconds(ClickGlassEffect.LoopSeconds)) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    // carries the loop on from where it was (out for a click, or the dock hid) instead of jumping to its start
+    private void ResumeGlassLoop()
+    {
+        if (_glassLoopEffect is not { } effect) return;
+        var at = Math.Max(0, _glassLoopPhase % ClickGlassEffect.LoopSeconds);
+        effect.BeginAnimation(ClickGlassEffect.LoopTimeProperty,
+            new DoubleAnimation(at, ClickGlassEffect.LoopSeconds, TimeSpan.FromSeconds(ClickGlassEffect.LoopSeconds - at)) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    // the loop's glass fades in or out; its wave keeps running while it fades, and its clock stops once it is out
+    private void FadeGlassLoop(Image loop, double to, double ms)
+    {
+        var fade = new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+        if (to <= 0.001)
+        {
+            fade.Completed += (_, _) =>
+            {
+                if (!ReferenceEquals(loop, _glassLoop) || loop.Opacity > 0.001) return;
+                _glassLoopPhase = _glassLoopEffect?.LoopTime ?? 0;
+                _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+            };
+        }
+
+        loop.BeginAnimation(OpacityProperty, fade);
+    }
 
     private void StopGlassLoop()
     {
@@ -184,8 +218,9 @@ public partial class DockWindow
             {
                 leavingEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
                 leaving.Effect = null;
+                // the glass that stays comes back only once the loop is gone: both lit at once read as a double icon
+                if (!grid.Children.OfType<Image>().Any(i => ReferenceEquals(i, _glassLoop))) SetRestGlassVisible(grid, true);
             });
-            SetRestGlassVisible(grid, true);
         }
         else
         {
@@ -202,8 +237,15 @@ public partial class DockWindow
     {
         if (_glassLoop is null) return;
         _glassLoop.Visibility = visible ? Visibility.Visible : Visibility.Hidden;
-        if (visible) RunGlassLoop();
-        else _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+        if (visible)
+        {
+            ResumeGlassLoop();
+        }
+        else
+        {
+            _glassLoopPhase = _glassLoopEffect?.LoopTime ?? 0;
+            _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+        }
     }
 
     // At rest every icon sits in the glass a click leaves behind: the drop held where it has settled into the

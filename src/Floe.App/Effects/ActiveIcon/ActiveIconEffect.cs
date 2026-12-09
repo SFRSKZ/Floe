@@ -124,6 +124,10 @@ public sealed class ActiveIconEffect : ShaderEffect
     public static readonly DependencyProperty AgeProperty = Register(nameof(Age), 0.0, 6);
     public double Age { get => (double)GetValue(AgeProperty); set => SetValue(AgeProperty, value); }
 
+    // 0 = the study as drawn, 1 = its light pulled into the icon: a click bites the wisps in
+    public static readonly DependencyProperty PullProperty = Register(nameof(Pull), 0.0, 7);
+    public double Pull { get => (double)GetValue(PullProperty); set => SetValue(PullProperty, value); }
+
     private readonly PacedClock _clock;
     private double _lastTime = double.NegativeInfinity;
     private double _startedAt = double.NaN;
@@ -155,7 +159,7 @@ public sealed class ActiveIconEffect : ShaderEffect
         UpdateShaderValue(InputProperty);
         UpdateShaderValue(FieldProperty);
         UpdateShaderValue(ScriptProperty);
-        foreach (var property in new[] { TimeProperty, ModeProperty, ColorAProperty, ColorBProperty, StrengthProperty, BoxProperty, AgeProperty })
+        foreach (var property in new[] { TimeProperty, ModeProperty, ColorAProperty, ColorBProperty, StrengthProperty, BoxProperty, AgeProperty, PullProperty })
         {
             UpdateShaderValue(property);
         }
@@ -168,6 +172,9 @@ public sealed class ActiveIconEffect : ShaderEffect
     {
         _startedAt = double.NaN;
         Age = 0;
+        // the wisps start over on this icon, not sucked in from the last click
+        BeginAnimation(PullProperty, null);
+        Pull = 0;
         _clock.Start();
         BeginAnimation(StrengthProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new QuadraticEase() });
     }
@@ -177,6 +184,8 @@ public sealed class ActiveIconEffect : ShaderEffect
     {
         _clock.Stop();
         BeginAnimation(StrengthProperty, null);
+        BeginAnimation(PullProperty, null);
+        Pull = 0;
     }
 
     public void SetVisible(bool visible)
