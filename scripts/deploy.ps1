@@ -16,7 +16,9 @@ Get-Process FloeOne, Floe, FloeCP77, MacDock -ErrorAction SilentlyContinue | For
 python (Join-Path $root "tools\compile-shaders.py") | Select-String -Pattern "WARNING|shaders"
 if ($LASTEXITCODE -ne 0) { throw "shader prebuild failed" }
 
-dotnet build (Join-Path $root "src\Floe.App\Floe.App.csproj") -c $Configuration "-p:OutDir=$install\" | Select-String -Pattern " error |Hata|Uyarı|Warn"
+# self-contained like the setup installs it: a framework-dependent build here leaves the app-local .NET host
+# looking for Microsoft.NETCore.App next to FloeOne.exe, and the dock never starts
+dotnet build (Join-Path $root "src\Floe.App\Floe.App.csproj") -c $Configuration -r win-x64 --self-contained true "-p:OutDir=$install\" | Select-String -Pattern " error |Hata|Uyarı|Warn"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 Start-Process (Join-Path $install "FloeOne.exe")
