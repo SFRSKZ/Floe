@@ -883,12 +883,16 @@ internal sealed class VisualizerWindow : Window
     private void PlaceGpu()
     {
         if (_bounds.IsEmpty) return;
-        // the dock hands over DIP bounds; the composition layers work in physical pixels
+        // the dock hands over DIP bounds; the composition layers work in physical pixels.
+        // Snap to an 8 px grid: the scale breathes with hover and menu animations, and a
+        // 1 px size change would resize the layers and wipe their feedback fields (flicker).
+        static int SnapPos(double v) => (int)Math.Round(v / 8.0) * 8;
+        static int SnapSize(double v) => Math.Max(8, (int)Math.Round(v / 8.0) * 8);
         var pixels = new Int32Rect(
-            (int)Math.Round(_bounds.Left * _scale),
-            (int)Math.Round(_bounds.Top * _scale),
-            (int)Math.Round(_bounds.Width * _scale),
-            (int)Math.Round(_bounds.Height * _scale));
+            SnapPos(_bounds.Left * _scale),
+            SnapPos(_bounds.Top * _scale),
+            SnapSize(_bounds.Width * _scale),
+            SnapSize(_bounds.Height * _scale));
         _gpu?.Place(pixels, _scale, _dock);
         _holo?.Place(pixels, _scale, _dock);
         _cubeLayer?.Place(pixels, _scale, _dock);
