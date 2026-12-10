@@ -101,6 +101,9 @@
                                 <Setter Property="Foreground" Value="{DynamicResource FloeOnAccent}" />
                                 <Setter TargetName="Bd" Property="Background" Value="Transparent" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent" />
+                                <!-- the checked face cannot live on the animation alone: in a still frame (no clock) it stays lit -->
+                                <Setter TargetName="Chroma" Property="Opacity" Value="1" />
+                                <Setter TargetName="Edge" Property="Opacity" Value="1" />
                                 <!-- white on the bright face keeps a hairline shadow -->
                                 <Setter TargetName="Label" Property="Effect">
                                     <Setter.Value>
@@ -111,12 +114,12 @@
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Chroma" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15">
+                                            <DoubleAnimation Storyboard.TargetName="Chroma" Storyboard.TargetProperty="Opacity" From="0.5" To="1" Duration="0:0:0.15">
                                                 <DoubleAnimation.EasingFunction>
                                                     <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" From="0.5" To="1" Duration="0:0:0.15" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -488,6 +491,38 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- the glass field: same face and corner as the chips, so a text box sits in the panel's language -->
+        <Style x:Key="GlassTextBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="CaretBrush" Value="#F2FFFFFF" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource FloeAccent}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="#14FFFFFF"
+                                BorderBrush="#24FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource FloeCorner}"
+                                Padding="{TemplateBinding Padding}">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          VerticalAlignment="Center"
+                                          VerticalContentAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccentEdge}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <local:GlassPanel CornerRadius="16">
@@ -507,14 +542,17 @@
             </Grid>
 
             <!-- one page at a time; stacked, the sections made a window taller than the screen -->
-            <UniformGrid Columns="3" Margin="0,0,-8,6">
+            <!-- two centred rows: the profile that hides a tab would leave a hole in a fixed 3-column grid -->
+            <StackPanel x:Name="TabRowTop" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,2">
                 <RadioButton x:Name="TabLook" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Görünüm" />
                 <RadioButton x:Name="TabIcons" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="İkonlar" />
                 <RadioButton x:Name="TabVisualizer" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Müzik" />
+            </StackPanel>
+            <StackPanel x:Name="TabRowBottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
                 <RadioButton x:Name="TabDesktop" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Masaüstü" />
                 <RadioButton x:Name="TabDock" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Dock" />
                 <RadioButton x:Name="TabGeneral" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Genel" />
-            </UniformGrid>
+            </StackPanel>
 
             <Rectangle Height="1" Fill="#1EFFFFFF" Margin="0,0,0,12" />
 
@@ -1067,8 +1105,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox x:Name="WeatherCityBox" Background="#22FFFFFF" Foreground="#F2FFFFFF" CaretBrush="#F2FFFFFF" BorderBrush="#33FFFFFF" Padding="6,4" FontSize="12" />
-                    <Button x:Name="WeatherCityFind" Grid.Column="1" Style="{StaticResource GlassButton}" Content="Bul" Margin="6,0,0,0" Padding="12,0" />
+                    <TextBox x:Name="WeatherCityBox" Style="{StaticResource GlassTextBox}" Padding="10,5" Height="36" />
+                    <Button x:Name="WeatherCityFind" Grid.Column="1" Style="{StaticResource GlassButton}" Content="Bul" Margin="6,0,0,0" Padding="12,0" Height="36" VerticalAlignment="Center" />
                 </Grid>
                 <TextBlock x:Name="WeatherCityStatus" Foreground="#8AFFFFFF" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
             </StackPanel>

@@ -546,6 +546,23 @@ public partial class SettingsWindow : Window
     {
         var tabs = new[] { TabLook, TabIcons, TabVisualizer, TabDesktop, TabDock, TabGeneral };
         var pages = new FrameworkElement[] { LookPage, IconsPage, VisualizerPage, DesktopPage, DockPage, GeneralPage };
+
+        // the profile hides the tabs the other one owns; pack only what is left, half per row,
+        // so a row never ends with a hole where a hidden tab used to sit
+        var visible = new List<RadioButton>();
+        foreach (var tab in tabs)
+        {
+            if (tab.Visibility != Visibility.Collapsed) visible.Add(tab);
+        }
+
+        TabRowTop.Children.Clear();
+        TabRowBottom.Children.Clear();
+        var split = (visible.Count + 1) / 2;
+        for (var i = 0; i < visible.Count; i++)
+        {
+            (i < split ? TabRowTop : TabRowBottom).Children.Add(visible[i]);
+        }
+
         foreach (var page in pages)
         {
             page.RenderTransform = new TranslateTransform();

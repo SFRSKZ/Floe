@@ -53,8 +53,6 @@ public static class SettingsPreview
         {
             GlassSettings.Load();
             var window = new SettingsWindow();
-            // --settings-glass opens the Cam tab, --settings-visualizer the visualizer one
-            SelectTab(window, args);
             if (window.Content is not FrameworkElement content) return true;
             window.Content = null;
             var stage = new System.Windows.Controls.Border { Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x20, 0x2A)), Child = content };
@@ -63,6 +61,26 @@ public static class SettingsPreview
             stage.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             stage.Arrange(new Rect(stage.DesiredSize));
             stage.UpdateLayout();
+
+            // --settings-glass opens the Cam tab, --settings-visualizer the visualizer one; picked once the
+            // stage is live, because a fade started on a never-drawn tree never gets a clock
+            SelectTab(window, args);
+            // the tab switch plays a 190 ms fade from opacity 0: pump the dispatcher with the stage laid out
+            // for a while, or the page is captured at its empty first frame
+            var settle = System.Diagnostics.Stopwatch.StartNew();
+            while (settle.Elapsed.TotalMilliseconds < 450)
+            {
+                Pump();
+                stage.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                stage.Arrange(new Rect(stage.DesiredSize));
+                stage.UpdateLayout();
+                Thread.Sleep(30);
+            }
+
+            stage.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            stage.Arrange(new Rect(stage.DesiredSize));
+            stage.UpdateLayout();
+
             var target = new RenderTargetBitmap((int)(stage.ActualWidth * 2), (int)(stage.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32);
             target.Render(stage);
             var encoder = new PngBitmapEncoder();
