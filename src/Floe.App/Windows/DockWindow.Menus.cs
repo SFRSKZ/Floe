@@ -229,6 +229,9 @@ public partial class DockWindow
         var previousForeground = ScreenInput.GetForegroundHandle();
         WindowStyling.SetNoActivate(_hwnd, false);
         Activate();
+        // activation raises the dock over the visualizer strip on the bar; sink back at once or the
+        // light hides behind the capsule until the next visualizer poll restores the order
+        if (TaskbarOn) PutDockUnderVisualizer();
 
         menu.Closed += (_, _) =>
         {
@@ -250,6 +253,8 @@ public partial class DockWindow
             {
                 WindowActivator.Activate(previousForeground);
             }
+
+            if (TaskbarOn) PutDockUnderVisualizer();
 
             if (!CursorOverDock())
             {
