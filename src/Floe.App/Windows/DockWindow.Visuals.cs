@@ -152,6 +152,8 @@ public partial class DockWindow
     private Point4D _liquidCapsule;
     private Point _liquidSize;
     private double _liquidHover = double.NaN, _liquidBulge = double.NaN, _liquidPlateau = double.NaN, _liquidSigma = double.NaN, _liquidRadius = double.NaN;
+    // the surface's rim mirror; the taskbar turns it off (UpdateLiquidGlass)
+    private double _surfaceMirror = 1, _liquidMirror = double.NaN;
     private bool _glassPreview;
     private RimStyle _appliedRim = (RimStyle)(-1);
     private double _metalTime;
@@ -369,6 +371,9 @@ public partial class DockWindow
         if (Changed(ref _liquidPlateau, BulgeShape.Plateau * scale)) _liquid.Plateau = _liquidPlateau;
         if (Changed(ref _liquidSigma, BulgeShape.Sigma * scale)) _liquid.Sigma = _liquidSigma;
         if (Changed(ref _liquidRadius, (TaskbarOn ? 0 : CornerRadius) * scale)) _liquid.Radius = _liquidRadius;
+        // The taskbar's top edge sits flush on the work area's end, right under a maximized window: the rim mirror
+        // would copy that window's last rows into the bar's top band, so the window looked to run under the dock.
+        if (Changed(ref _liquidMirror, TaskbarOn ? 0 : _surfaceMirror)) _liquid.Mirror = _liquidMirror;
     }
 
     private static bool Changed(ref double cache, double value)
@@ -551,13 +556,15 @@ public partial class DockWindow
         if (_liquid is not null)
         {
             // the liquid rim's light and mirror are whole on the clear glass; the calmer surfaces keep them quieter
-            (_liquid.Light, _liquid.Mirror) = surface switch
+            (_liquid.Light, _surfaceMirror) = surface switch
             {
                 DockSurface.Classic => (1.0, 1.0),
                 DockSurface.Mica => (.55, .45),
                 DockSurface.Frost => (.7, .6),
                 _ => (0.0, 0.0),
             };
+            _liquidMirror = double.NaN;
+            UpdateLiquidGlass();
         }
         _sheen.Opacity = surface switch
         {
