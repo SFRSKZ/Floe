@@ -821,10 +821,6 @@
                     <RadioButton x:Name="EffectAurora" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Aurora" />
                     <RadioButton x:Name="EffectRain" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Yağmurda neon" />
                     <RadioButton x:Name="EffectLightCycle" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Işık motoru" />
-                    <RadioButton x:Name="EffectGargantua" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Gargantua" />
-                    <RadioButton x:Name="EffectLogogram" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Logogram" />
-                    <RadioButton x:Name="EffectCodeRain" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Kod yağmuru" />
-                    <RadioButton x:Name="EffectOneRing" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Tek yüzük" />
                     <RadioButton x:Name="EffectWraith" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Gölge dünya"
                                  ToolTip="Aktif ikonun ortası net kalırken kenarlarından fırtınalı hayalet sis ve ışık kuyrukları yayılır" />
                 </WrapPanel>
@@ -862,27 +858,19 @@
                 <UniformGrid x:Name="PaletteList" Columns="2" Margin="0,2,-6,0" />
                 <TextBlock Text="Tıklama" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
                 <CheckBox x:Name="ClickEffectToggle" Style="{StaticResource GlassToggle}" Content="Cam damla" />
-                <!-- these three change what the click plays: they sit under it and dim while it is off -->
+                <!-- these two change what the click plays: they sit under it and dim while it is off -->
                 <CheckBox x:Name="ClickScreenToggle" Style="{StaticResource GlassToggle}" Content="Damlada LED ekran" Margin="0,6,0,0"
                           ToolTipService.ShowOnDisabled="True"
                           ToolTip="Cam, ikonu nokta nokta bir LED ekran gibi gösterir" />
                 <CheckBox x:Name="ClickPaintToggle" Style="{StaticResource GlassToggle}" Content="Yağlı boya (Van Gogh)" Margin="0,6,0,0"
                           ToolTipService.ShowOnDisabled="True"
                           ToolTip="Cam yerine ikon, kendi renkleriyle kalın, dönen fırça darbelerine dönüşür" />
-                <CheckBox x:Name="ClickCubesToggle" Style="{StaticResource GlassToggle}" Content="Küplere dağılma" Margin="0,6,0,0"
-                          ToolTipService.ShowOnDisabled="True"
-                          ToolTip="İkon tıklanınca küplere ayrılıp savrulur, sonra yerine kilitlenir" />
                 <CheckBox x:Name="RestGlassToggle" Style="{StaticResource GlassToggle}" Content="İkonlarda cam plaka" Margin="0,6,0,0"
                           ToolTip="Tıklamanın bıraktığı cam, her ikonun etrafında hep durur" />
                 <CheckBox x:Name="ClickSoundToggle" Style="{StaticResource GlassToggle}" Content="Cam sesi" Margin="0,6,0,0" />
-                <!-- only while a click, the resting glass or the sound uses them: these shape nothing else -->
+                <!-- only while the click or the resting glass uses them (CP77: the click or its sound): these shape nothing else -->
                 <StackPanel x:Name="ClickOptions">
-                <TextBlock x:Name="ClickToneTitle" Text="Cam ve ses tonu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
-                <WrapPanel x:Name="ClickToneRow">
-                    <RadioButton x:Name="ClickDark" GroupName="ClickTone" Style="{StaticResource ModeToggle}" Content="Koyu" />
-                    <RadioButton x:Name="ClickLight" GroupName="ClickTone" Style="{StaticResource ModeToggle}" Content="Açık" />
-                </WrapPanel>
-                <TextBlock x:Name="ClickPaletteTitle" Text="Cam rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                <TextBlock x:Name="ClickPaletteTitle" Text="Cam rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <WrapPanel x:Name="ClickPaletteRow">
                     <RadioButton x:Name="ClickRainbow" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="Gökkuşağı" />
                     <RadioButton x:Name="ClickClear" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="Renksiz" />

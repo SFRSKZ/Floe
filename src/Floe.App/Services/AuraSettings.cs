@@ -123,7 +123,15 @@ public static class AuraSettings
     public static bool ClickEffect { get; private set; } = true;
 
     /// <summary>The glass tinkle a click plays; independent of the visual click effect.</summary>
-    public static bool ClickSound { get; private set; } = true;
+    // only the CP77 click still sounds: the glass sound left the settings, so the glass dock stays quiet
+    // whatever an old file or a missing one says
+    private static bool _clickSound = true;
+
+    public static bool ClickSound
+    {
+        get => _clickSound && Floe.Core.Services.Product.Cp77;
+        private set => _clickSound = value;
+    }
 
     /// <summary>The click's glass shows the icon as an LED screen of light dots instead of clear glass.</summary>
     public static bool ClickScreen { get; private set; }
@@ -189,8 +197,9 @@ public static class AuraSettings
             ClickScreen = model.ClickScreen;
             RestGlass = model.RestGlass;
             ClickPaint = model.ClickPaint;
-            ClickCubes = model.ClickCubes;
-            ClickTone = Enum.TryParse<ClickTone>(model.ClickTone, true, out var tone) && Enum.IsDefined(tone) ? tone : ClickTone.Dark;
+            // the cube shatter and the click tone left the settings: an old file must not keep them on with no switch
+            ClickCubes = false;
+            ClickTone = ClickTone.Dark;
             CyberClick = Enum.TryParse<CyberClickStyle>(model.CyberClick, true, out var cc) && Enum.IsDefined(cc) ? cc : CyberClickStyle.Glitch;
             CyberActive = Enum.TryParse<CyberActiveStyle>(model.CyberActive, true, out var ca) && Enum.IsDefined(ca) ? ca : CyberActiveStyle.GlitchLines;
             ClickPalette = Enum.TryParse<ClickPalette>(model.ClickPalette, true, out var palette) && Enum.IsDefined(palette) ? palette : ClickPalette.Clear;
@@ -201,6 +210,8 @@ public static class AuraSettings
             DerezzParticles = model.DerezzParticles;
             Mode = Enum.TryParse<AuraColorMode>(model.Mode, true, out var mode) ? mode : AuraColorMode.Palette;
             Effect = Enum.TryParse<AuraEffect>(model.Effect, true, out var effect) ? effect : AuraEffect.Glow;
+            // Gargantua, Logogram, the code rain and the One Ring left the settings: a file that still picks one gets the glow
+            if (Effect is AuraEffect.Gargantua or AuraEffect.Logogram or AuraEffect.CodeRain or AuraEffect.OneRing) Effect = AuraEffect.Glow;
             if (Floe.Core.Services.Product.Cp77) Effect = AuraEffect.Neon; // the only one with the theme's hard edges
             SpectralIntensity = model.SpectralIntensity <= 0 ? 1.5 : Math.Clamp(model.SpectralIntensity, 0.5, 2.5);
             PaletteIndex = Math.Clamp(model.PaletteIndex, 0, Palettes.Count - 1);

@@ -60,7 +60,7 @@ public partial class SettingsWindow : Window
                     var option = new RadioButton
                     {
                         GroupName = "CyberClick",
-                        Style = ClickDark.Style,
+                        Style = (Style)FindResource("ModeToggle"),
                         Content = label,
                         IsChecked = AuraSettings.CyberClick == clickStyle,
                     };
@@ -91,7 +91,7 @@ public partial class SettingsWindow : Window
             foreach (var unused in new UIElement[]
             {
                 EffectTitle, EffectRow, ColorModeTitle, ColorModeRow, PaletteList, RestGlassToggle, ClickScreenToggle, ClickPaintToggle,
-                ClickToneTitle, ClickToneRow, ClickPaletteTitle, ClickPaletteRow,
+                ClickPaletteTitle, ClickPaletteRow,
                 SurfaceTitle, SurfaceRow, RimTitle, RimRow, BulgeTitle, BulgeRow, IntroTitle, IntroRow, DerezzCellTitle, DerezzCellRow,
             })
             {
@@ -101,6 +101,8 @@ public partial class SettingsWindow : Window
         else
         {
             FilmGrainGap.Visibility = Visibility.Collapsed;
+            // the glass sound is gone; the CP77 click keeps its own sound
+            ClickSoundToggle.Visibility = Visibility.Collapsed;
             FilmGrainToggle.Visibility = Visibility.Collapsed;
             VisualizerLookCyberSignal.Visibility = Visibility.Collapsed;
             VisualizerLookCyberBlackwall.Visibility = Visibility.Collapsed;
@@ -176,8 +178,6 @@ public partial class SettingsWindow : Window
 
         Loaded += (_, _) => Loc.Apply(this);
         ClickEffectToggle.IsChecked = AuraSettings.ClickEffect;
-        ClickDark.IsChecked = AuraSettings.ClickTone == ClickTone.Dark;
-        ClickLight.IsChecked = AuraSettings.ClickTone == ClickTone.Light;
         ClickEffectToggle.Checked += (_, _) => AuraSettings.SetClickEffect(true);
         ClickEffectToggle.Unchecked += (_, _) => AuraSettings.SetClickEffect(false);
         RestGlassToggle.IsChecked = AuraSettings.RestGlass;
@@ -186,9 +186,6 @@ public partial class SettingsWindow : Window
         ClickScreenToggle.IsChecked = AuraSettings.ClickScreen;
         ClickScreenToggle.Checked += (_, _) => AuraSettings.SetClickScreen(true);
         ClickScreenToggle.Unchecked += (_, _) => AuraSettings.SetClickScreen(false);
-        ClickCubesToggle.IsChecked = AuraSettings.ClickCubes;
-        ClickCubesToggle.Checked += (_, _) => AuraSettings.SetClickCubes(true);
-        ClickCubesToggle.Unchecked += (_, _) => AuraSettings.SetClickCubes(false);
         ClickPaintToggle.IsChecked = AuraSettings.ClickPaint;
         ClickPaintToggle.Checked += (_, _) => AuraSettings.SetClickPaint(true);
         ClickPaintToggle.Unchecked += (_, _) => AuraSettings.SetClickPaint(false);
@@ -199,22 +196,20 @@ public partial class SettingsWindow : Window
             ClickSound.Play(AuraSettings.ClickTone);
         };
         ClickSoundToggle.Unchecked += (_, _) => AuraSettings.SetClickSound(false);
-        ClickDark.Checked += (_, _) => AuraSettings.SetClickTone(ClickTone.Dark);
-        ClickLight.Checked += (_, _) => AuraSettings.SetClickTone(ClickTone.Light);
         ClickRainbow.IsChecked = AuraSettings.ClickPalette == ClickPalette.Rainbow;
         ClickClear.IsChecked = AuraSettings.ClickPalette == ClickPalette.Clear;
         ClickIcon.IsChecked = AuraSettings.ClickPalette == ClickPalette.Icon;
         ClickRainbow.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Rainbow);
         ClickClear.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Clear);
         ClickIcon.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Icon);
-        // the tone shapes the click's glass, the resting glass and the sound; the colour the two glasses; the speed
-        // only the click. The LED screen, the oil paint and the cubes change the click itself, so they need it on.
+        // the colour shapes the click's glass and the resting glass, the speed only the click (CP77: its sound shows the
+        // panel too). The LED screen and the oil paint change the click itself, so they need it on.
         void ShowClickOptions()
         {
             var click = ClickEffectToggle.IsChecked == true;
             var rest = RestGlassToggle.IsChecked == true && !Product.Cp77;
-            ClickOptions.Visibility = click || rest || ClickSoundToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            SetLive(click, ClickScreenToggle, ClickPaintToggle, ClickCubesToggle, ClickSpeedTitle, ClickSpeedRow);
+            ClickOptions.Visibility = click || rest || (ClickSoundToggle.IsChecked == true && Product.Cp77) ? Visibility.Visible : Visibility.Collapsed;
+            SetLive(click, ClickScreenToggle, ClickPaintToggle, ClickSpeedTitle, ClickSpeedRow);
             SetLive(click || rest, ClickPaletteTitle, ClickPaletteRow);
         }
 
@@ -245,8 +240,7 @@ public partial class SettingsWindow : Window
         EffectAurora.Checked += (_, _) => AuraSettings.SetEffect(AuraEffect.Aurora);
         foreach (var (button, effect) in new[]
         {
-            (EffectRain, AuraEffect.Rain), (EffectLightCycle, AuraEffect.LightCycle), (EffectGargantua, AuraEffect.Gargantua),
-            (EffectLogogram, AuraEffect.Logogram), (EffectCodeRain, AuraEffect.CodeRain), (EffectOneRing, AuraEffect.OneRing), (EffectWraith, AuraEffect.Wraith),
+            (EffectRain, AuraEffect.Rain), (EffectLightCycle, AuraEffect.LightCycle), (EffectWraith, AuraEffect.Wraith),
         })
         {
             button.IsChecked = AuraSettings.Effect == effect;
@@ -1382,7 +1376,13 @@ public partial class SettingsWindow : Window
             Panel.SetZIndex(shell, selected ? 1 : 0);
         }
 
-        PaletteList.Visibility = paletteActive && !Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
+        // only the glow, ghost, neon, liquid glass and aurora take the palette or the icon's colours; the film studies
+        // paint their own, so the colour choice shows with the effects it can change
+        var tintable = AuraSettings.Effect is AuraEffect.Glow or AuraEffect.Burst or AuraEffect.Neon or AuraEffect.Glass or AuraEffect.Aurora
+            && !Floe.Core.Services.Product.Cp77;
+        ColorModeTitle.Visibility = tintable ? Visibility.Visible : Visibility.Collapsed;
+        ColorModeRow.Visibility = tintable ? Visibility.Visible : Visibility.Collapsed;
+        PaletteList.Visibility = paletteActive && tintable ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void BuildPluginChoices()
