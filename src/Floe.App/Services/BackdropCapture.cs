@@ -6,7 +6,7 @@ using Floe.Core.Interop;
 
 namespace Floe.App.Services;
 
-/// <summary>Captures at quarter resolution, publishing only changed frames to the UI.</summary>
+/// <summary>Captures at half resolution, publishing only changed frames to the UI.</summary>
 internal sealed class BackdropCapture : IDisposable
 {
     private static readonly object FreezeGate = new();
@@ -86,15 +86,40 @@ internal sealed class BackdropCapture : IDisposable
         }
     }
 
+    /// <summary>
+    /// Grabs a frame now instead of after the current wait: a host that just moved must not show
+    /// the rectangle it was at before the move.
+    /// </summary>
+    internal void Wake()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _wake.Set();
+        }
+        catch (ObjectDisposedException)
+        {
+            // disposed between the check and the signal: the worker is gone, nothing to wake
+        }
+    }
+
     private void CaptureLoop()
     {
         try
         {
             using var capture = new ScreenCapture.Session();
             int unchangedFrames = 0;
+            var lastRect = default(ScreenInput.Rect);
+            bool haveLast = false;
             while (!_disposed)
             {
                 bool frozen = false;
+                // set while the frame on screen was taken from a rectangle the host has left
+                bool rectChanged = false;
                 try
                 {
                     lock (FreezeGate)
@@ -104,9 +129,16 @@ internal sealed class BackdropCapture : IDisposable
                         {
                             var sourceWidth = rect.Right - rect.Left;
                             var sourceHeight = rect.Bottom - rect.Top;
-                            var width = Math.Max(1, (sourceWidth + 3) / 4);
-                            var height = Math.Max(1, (sourceHeight + 3) / 4);
+                            var width = Math.Max(1, (sourceWidth + 1) / 2);
+                            var height = Math.Max(1, (sourceHeight + 1) / 2);
                             var pixels = capture.CaptureScaled(rect.Left, rect.Top, sourceWidth, sourceHeight, width, height, out var stride, out var changed);
+                            rectChanged = !haveLast
+                                || rect.Left != lastRect.Left
+                                || rect.Top != lastRect.Top
+                                || rect.Right != lastRect.Right
+                                || rect.Bottom != lastRect.Bottom;
+                            lastRect = rect;
+                            haveLast = true;
                             unchangedFrames = changed ? 0 : Math.Min(unchangedFrames + 1, 4);
                             if (pixels is not null && changed)
                             {
@@ -158,6 +190,13 @@ internal sealed class BackdropCapture : IDisposable
                 if (!_visible)
                 {
                     delay = Timeout.Infinite;
+                }
+                else if (rectChanged)
+                {
+                    // The host was shown and then placed (or moved): the old rectangle's frame is
+                    // already presented, so take the new one at the active cadence, not after an
+                    // idle pause during which the wrong region would stay on screen.
+                    delay = ActiveIntervalMs;
                 }
                 else if (active && unchangedFrames < 4)
                 {

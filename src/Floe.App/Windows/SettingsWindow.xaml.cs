@@ -19,7 +19,7 @@ namespace Floe.App.Windows;
 
 public partial class SettingsWindow : Window
 {
-    private readonly List<(Border Row, Border Rim, Grid Shell, int Index)> _rows = new();
+    private readonly List<(Border Row, Grid Shell, int Index)> _rows = new();
 
     private bool _closing;
 
@@ -340,8 +340,10 @@ public partial class SettingsWindow : Window
         Resources["FloeAccent"] = new SolidColorBrush(accent);
         Resources["FloeAccentDim"] = new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
         Resources["FloeAccentEdge"] = new SolidColorBrush(Color.FromArgb(0x8A, accent.R, accent.G, accent.B));
-        Resources["FloeCorner"] = new CornerRadius(cyber ? 0 : 9);
-        Resources["FloeFocusCorner"] = new CornerRadius(cyber ? 3 : 12);
+        Resources["FloeCorner"] = new CornerRadius(cyber ? 0 : 10);
+        Resources["FloeFocusCorner"] = new CornerRadius(cyber ? 3 : 10);
+        // the light cap over the glass faces; the cyber plates are flat and square, so it goes clear there
+        Resources["FloeSheenBrush"] = cyber ? Brushes.Transparent : SheenBrush();
         var onAccent = cyber
             ? CyberLook.InkOn(accent)
             : (accent.R * 0.299 + accent.G * 0.587 + accent.B * 0.114) > 175
@@ -354,6 +356,21 @@ public partial class SettingsWindow : Window
         if (_studioReset is not null) _studioReset.Foreground = CloseButton.Foreground;
         RefreshChromatic();
         TintChromaticFaces();
+        // the palette cards read their tone from FloeAccent, so they repaint with the new theme
+        RefreshRows();
+    }
+
+    /// <summary>
+    /// The light cap the glass faces wear: bright at the top, clear at the middle, a soft shade at the foot.
+    /// Built fresh for each theme change, so the cyber plates can take it away and the glass themes bring it back.
+    /// </summary>
+    private static LinearGradientBrush SheenBrush()
+    {
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF), 0.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), 0.4));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x14, 0x00, 0x00, 0x00), 1.0));
+        return brush;
     }
 
     // the shader faces wear the theme's accent, as the plain faces do; they were left Cam's blue in every theme
@@ -419,27 +436,14 @@ public partial class SettingsWindow : Window
         var used = false;
         foreach (var toggle in FindVisualChildren<RadioButton>(root))
         {
+            // the chromatic face is the only shader here: the metal rim drifted off its border at
+            // this panel's DPI (a rainbow square around the controls), the XAML edge light does the job
             used |= faces && AttachChromaticFace(toggle, () => toggle.IsChecked == true);
-            used |= rims && AttachMetalRim(toggle, () => toggle.IsChecked == true);
             // a new selection still settles while idle motion is off
             toggle.Checked -= OnToggleChecked;
             toggle.Checked += OnToggleChecked;
         }
         used |= faces && AttachChromaticFace(CloseButton, () => true);
-        used |= rims && AttachMetalRim(CloseButton, () => true);
-        if (rims)
-        {
-            foreach (var (_, rim, _, index) in _rows)
-            {
-                var strong = new Func<bool>(() =>
-                    AuraSettings.Mode == AuraColorMode.Palette && AuraSettings.PaletteIndex == index);
-                if (_chromatic.AddRim(rim, strong))
-                {
-                    _metalRims.Add((rim, strong));
-                    used = true;
-                }
-            }
-        }
 
         if (!used)
         {
@@ -542,26 +546,26 @@ public partial class SettingsWindow : Window
             (work.Right - work.Left) / dpi.DpiScaleX, (work.Bottom - work.Top) / dpi.DpiScaleY);
     }
 
+    private readonly List<RadioButton> _tabSegments = new();
+    private double _lensWidth;
+    private bool _lensFirst = true;
+    private bool _lensRetry;
+
     private void BuildTabs()
     {
         var tabs = new[] { TabLook, TabIcons, TabVisualizer, TabDesktop, TabDock, TabGeneral };
         var pages = new FrameworkElement[] { LookPage, IconsPage, VisualizerPage, DesktopPage, DockPage, GeneralPage };
 
-        // the profile hides the tabs the other one owns; pack only what is left, half per row,
-        // so a row never ends with a hole where a hidden tab used to sit
-        var visible = new List<RadioButton>();
+        // the profile hides the tabs the other one owns; the bar drops them and narrows its segments to match,
+        // so a hidden tab never leaves a hole where it used to sit
+        _tabSegments.Clear();
         foreach (var tab in tabs)
         {
-            if (tab.Visibility != Visibility.Collapsed) visible.Add(tab);
+            if (tab.Visibility == Visibility.Collapsed) TabSegments.Children.Remove(tab);
+            else _tabSegments.Add(tab);
         }
 
-        TabRowTop.Children.Clear();
-        TabRowBottom.Children.Clear();
-        var split = (visible.Count + 1) / 2;
-        for (var i = 0; i < visible.Count; i++)
-        {
-            (i < split ? TabRowTop : TabRowBottom).Children.Add(visible[i]);
-        }
+        TabSegments.Columns = Math.Max(1, _tabSegments.Count);
 
         foreach (var page in pages)
         {
@@ -572,16 +576,85 @@ public partial class SettingsWindow : Window
         for (var i = 0; i < tabs.Length; i++)
         {
             var index = i;
-            tabs[i].Checked += (_, _) =>
+            var tab = tabs[i];
+            tab.Checked += (_, _) =>
             {
                 var previous = _lastTab;
                 _lastTab = index;
                 ShowPage(pages, previous, index);
+                // the lens slides under the tab that was taken, where the bar still holds it
+                var segment = _tabSegments.IndexOf(tab);
+                if (segment >= 0) PlaceLens(segment, animate: true);
             };
         }
 
-        tabs[Math.Clamp(_lastTab, 0, tabs.Length - 1)].IsChecked = true;
+        var opened = tabs[Math.Clamp(_lastTab, 0, tabs.Length - 1)];
+        opened.IsChecked = true;
+        // the constructor has no layout yet; the loaded panel measures the segments and places the lens for real
+        PlaceLens(Math.Max(0, _tabSegments.IndexOf(opened)), animate: false);
+        Loaded += (_, _) => PlaceLens(Math.Max(0, _tabSegments.IndexOf(opened)), animate: false);
     }
+
+    /// <summary>
+    /// Puts the lens under one segment of the tab bar. The first placement is simply there; afterwards the lens
+    /// travels and stretches to the new segment's width, like a pane of glass being dragged across the bar.
+    /// </summary>
+    private void PlaceLens(int index, bool animate)
+    {
+        if (index < 0 || index >= TabSegments.Children.Count || TabSegments.Children[index] is not FrameworkElement segment)
+        {
+            return;
+        }
+
+        // the constructor places the lens before the bar has been measured: wait for the layout pass once
+        if (segment.ActualWidth < 0.5)
+        {
+            if (_lensRetry) return;
+            _lensRetry = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                _lensRetry = false;
+                PlaceLens(_lensTabIndex, animate: false);
+            }));
+            _lensTabIndex = index;
+            return;
+        }
+
+        _lensTabIndex = index;
+
+        // a window that opens already showed which tab is on: nothing to slide from
+        if (_lensFirst || !SystemParameters.ClientAreaAnimation) animate = false;
+
+        var offset = segment.TranslatePoint(new Point(0, 0), TabSegments);
+        var width = segment.ActualWidth;
+
+        if (!animate)
+        {
+            TabLensShift.BeginAnimation(TranslateTransform.XProperty, null);
+            TabLensShift.X = offset.X;
+            TabLens.BeginAnimation(FrameworkElement.WidthProperty, null);
+            TabLens.Width = width;
+        }
+        else
+        {
+            var duration = TimeSpan.FromMilliseconds(280);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            TabLensShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset.X, duration) { EasingFunction = ease });
+            // the lens is wider than both segments in the middle of the way: it pulls itself across
+            var stub = _lensWidth;
+            var stretch = Math.Max(stub, width) * 1.15 + 6;
+            var grow = new DoubleAnimationUsingKeyFrames { Duration = duration };
+            grow.KeyFrames.Add(new EasingDoubleKeyFrame(stub, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            grow.KeyFrames.Add(new EasingDoubleKeyFrame(stretch, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(112))) { EasingFunction = ease });
+            grow.KeyFrames.Add(new EasingDoubleKeyFrame(width, KeyTime.FromTimeSpan(duration)) { EasingFunction = ease });
+            TabLens.BeginAnimation(FrameworkElement.WidthProperty, grow);
+        }
+
+        _lensWidth = width;
+        _lensFirst = false;
+    }
+
+    private int _lensTabIndex;
 
     private bool _firstPage = true;
 
@@ -1150,22 +1223,39 @@ public partial class SettingsWindow : Window
         for (var i = 0; i < AuraSettings.Palettes.Count; i++)
         {
             var palette = AuraSettings.Palettes[i];
-            var shell = new Grid { Margin = new Thickness(0, 0, 6, 6) };
+            var shell = new Grid
+            {
+                Margin = new Thickness(0, 0, 6, 6),
+                RenderTransformOrigin = new Point(0.5, 0.5),
+            };
+            var scale = new ScaleTransform(1, 1);
+            shell.RenderTransform = scale;
             var row = new Border
             {
-                CornerRadius = new CornerRadius(GlassSettings.Cyber ? 0 : 9),
+                CornerRadius = new CornerRadius(GlassSettings.Cyber ? 0 : 10),
                 Padding = new Thickness(10, 7, 10, 7),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,
             };
-            // the ring overlays the card so its halo can bleed past the card's bounds
-            var rim = new Border
+            // the light cap over the card: bright at the top, a soft shade at the bottom
+            var sheen = new Border
             {
-                CornerRadius = new CornerRadius(GlassSettings.Cyber ? 0 : 9),
+                CornerRadius = row.CornerRadius,
                 IsHitTestVisible = false,
+                Background = new LinearGradientBrush
+                {
+                    StartPoint = new Point(0.5, 0),
+                    EndPoint = new Point(0.5, 1),
+                    GradientStops =
+                    {
+                        new GradientStop(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF), 0.0),
+                        new GradientStop(Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), 0.4),
+                        new GradientStop(Color.FromArgb(0x14, 0x00, 0x00, 0x00), 1.0),
+                    },
+                },
             };
             shell.Children.Add(row);
-            shell.Children.Add(rim);
+            shell.Children.Add(sheen);
 
             var content = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var color in palette.Colors)
@@ -1197,9 +1287,32 @@ public partial class SettingsWindow : Window
                 _chromatic?.Wake();
             };
 
-            _rows.Add((row, rim, shell, index));
+            // the card lifts under the pointer and gives a little when pressed
+            shell.MouseEnter += (_, _) => ScaleCard(scale, 1.03, 120);
+            shell.MouseLeave += (_, _) => ScaleCard(scale, 1.0, 110);
+            shell.MouseLeftButtonDown += (_, _) => ScaleCard(scale, 0.97, 70);
+            shell.MouseLeftButtonUp += (_, _) => ScaleCard(scale, shell.IsMouseOver ? 1.03 : 1.0, 110);
+
+            _rows.Add((row, shell, index));
             PaletteList.Children.Add(shell);
         }
+    }
+
+    private static void ScaleCard(ScaleTransform scale, double to, int milliseconds)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            scale.ScaleX = to;
+            scale.ScaleY = to;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(milliseconds);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(to, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(to, duration) { EasingFunction = ease });
     }
 
     private void RefreshRows()
@@ -1209,16 +1322,20 @@ public partial class SettingsWindow : Window
 
         var paletteActive = AuraSettings.Mode == AuraColorMode.Palette;
 
-        foreach (var (row, rim, shell, index) in _rows)
+        // the accent lives on the window, so a theme change repaints from the current source
+        var accent = Resources["FloeAccent"] is SolidColorBrush brush
+            ? brush.Color
+            : Color.FromRgb(0x5B, 0xC8, 0xFF);
+        foreach (var (row, shell, index) in _rows)
         {
             var selected = paletteActive && index == AuraSettings.PaletteIndex;
             row.Background = new SolidColorBrush(selected
-                ? Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)
-                : Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF));
+                ? Color.FromArgb(0x61, accent.R, accent.G, accent.B)
+                : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
             row.BorderBrush = new SolidColorBrush(selected
-                ? (GlassSettings.Cyber ? CyberLook.Current.Strip : Color.FromArgb(0x80, 0x5B, 0xC8, 0xFF))
-                : Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
-            // every card wears the ring; the selected one is brighter and sits above its neighbours
+                ? Color.FromArgb(0xCC, accent.R, accent.G, accent.B)
+                : Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
+            // the selected card sits above its neighbours while it lifts on hover
             Panel.SetZIndex(shell, selected ? 1 : 0);
         }
 

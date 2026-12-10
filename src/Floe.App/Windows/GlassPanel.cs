@@ -18,8 +18,8 @@ using Floe.Core.Interop;
 namespace Floe.App.Windows;
 
 /// <summary>
-/// The dock's glass for popups: the live, blurred screen behind it with the dock's vibrancy,
-/// tint, sheen and grain, edged with the rim chosen for the dock (metal or a hairline).
+/// The dock's glass for popups: the live screen behind it with the dock's vibrancy, tint and
+/// sheen, edged with the rim chosen for the dock (metal or a hairline).
 /// Children go on top; layers are inserted underneath them.
 /// </summary>
 public sealed class GlassPanel : Grid
@@ -36,7 +36,6 @@ public sealed class GlassPanel : Grid
     private readonly Rectangle _tint = new() { Fill = DockWindow.BuildGlassBrush(), IsHitTestVisible = false };
     private readonly Rectangle _shade = new() { Fill = ReadingShadeBrush, IsHitTestVisible = false };
     private readonly Rectangle _sheen = new() { Fill = Frozen(DockWindow.BuildSheenBrush()), IsHitTestVisible = false };
-    private readonly Rectangle _grain = new() { IsHitTestVisible = false };
     private readonly Rectangle _hairline = new() { Stroke = DockWindow.BuildRimBrush(), StrokeThickness = 1, IsHitTestVisible = false };
     private readonly Border _metalSurface = new() { Background = Brushes.Transparent, IsHitTestVisible = false };
     private readonly RectangleGeometry _clip = new();
@@ -46,19 +45,10 @@ public sealed class GlassPanel : Grid
 
     public GlassPanel()
     {
-        _grain.Fill = new ImageBrush(DockWindow.MakeNoiseBitmap())
-        {
-            TileMode = TileMode.Tile,
-            ViewportUnits = BrushMappingMode.Absolute,
-            Viewport = new Rect(0, 0, 32, 32),
-            Stretch = Stretch.None,
-        };
-        _grain.Opacity = BlurSettings.GrainOpacity;
         _backdrop.Clip = _clip;
         _tint.Clip = _clip;
         _shade.Clip = _clip;
         _sheen.Clip = _clip;
-        _grain.Clip = _clip;
 
         Loaded += (_, _) =>
         {
@@ -66,8 +56,7 @@ public sealed class GlassPanel : Grid
             Children.Insert(1, _tint);
             Children.Insert(2, _shade);
             Children.Insert(3, _sheen);
-            Children.Insert(4, _grain);
-            Children.Insert(5, _cyberEdge);
+            Children.Insert(4, _cyberEdge);
             Children.Add(_hairline);
             Children.Add(_metalSurface);
             ApplyRim();
@@ -77,7 +66,7 @@ public sealed class GlassPanel : Grid
         Unloaded += (_, _) =>
         {
             GlassSettings.Changed -= OnGlassSettingsChanged;
-            foreach (var layer in new UIElement[] { _backdrop, _tint, _shade, _sheen, _grain, _hairline, _metalSurface, _cyberEdge })
+            foreach (var layer in new UIElement[] { _backdrop, _tint, _shade, _sheen, _hairline, _metalSurface, _cyberEdge })
             {
                 Children.Remove(layer);
             }
@@ -107,6 +96,12 @@ public sealed class GlassPanel : Grid
         set => SetValue(CornerRadiusProperty, value);
     }
 
+    /// <summary>
+    /// Off leaves the hairline edge in place of the metal rim: the shader works in device pixels and
+    /// on some windows (the settings panel) it drifts off the border it is meant to sit on.
+    /// </summary>
+    public bool MetalRimEnabled { get; set; } = true;
+
     protected override Size ArrangeOverride(Size arrangeSize)
     {
         var size = base.ArrangeOverride(arrangeSize);
@@ -117,8 +112,10 @@ public sealed class GlassPanel : Grid
         _metalSurface.CornerRadius = new System.Windows.CornerRadius(radius);
         if (_metal is not null && size.Width > 0 && size.Height > 0)
         {
-            _metal.Size = size;
-            _metal.CornerRadius = radius;
+            // the rim shader works in device pixels; this panel is laid out in DIP
+            var dpi = VisualTreeHelper.GetDpi(this);
+            _metal.Size = new Size(size.Width * dpi.DpiScaleX, size.Height * dpi.DpiScaleY);
+            _metal.CornerRadius = radius * dpi.DpiScaleX;
         }
 
         return size;
@@ -143,7 +140,7 @@ public sealed class GlassPanel : Grid
     {
         bool cyber = GlassSettings.Cyber;
         var glass = cyber ? Visibility.Collapsed : Visibility.Visible;
-        _backdrop.Visibility = _tint.Visibility = _shade.Visibility = _sheen.Visibility = _grain.Visibility = _hairline.Visibility = glass;
+        _backdrop.Visibility = _tint.Visibility = _shade.Visibility = _sheen.Visibility = _hairline.Visibility = glass;
         _cyberEdge.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
         TextElement.SetFontFamily(this, CyberLook.UiFont);
         _cyberEdge.InvalidateVisual();
@@ -151,7 +148,7 @@ public sealed class GlassPanel : Grid
 
     private void ApplyRim()
     {
-        _metal = GlassSettings.Rim switch
+        _metal = !MetalRimEnabled ? null : GlassSettings.Rim switch
         {
             _ when GlassSettings.Cyber => null,
             RimStyle.MetalSilver => MetalRimEffect.ApplyPreset("silver", true),
@@ -170,8 +167,12 @@ public sealed class GlassPanel : Grid
             _metal.Thickness = 1.8;
             _metal.GlowGain = 0.45;
             // before the first layout RenderSize is 0;0, which the effect rejects; ArrangeOverride sets it then
-            if (RenderSize.Width > 0 && RenderSize.Height > 0) _metal.Size = RenderSize;
-            _metal.CornerRadius = CornerRadius;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            if (RenderSize.Width > 0 && RenderSize.Height > 0)
+            {
+                _metal.Size = new Size(RenderSize.Width * dpi.DpiScaleX, RenderSize.Height * dpi.DpiScaleY);
+            }
+            _metal.CornerRadius = CornerRadius * dpi.DpiScaleX;
         }
 
         _metalSurface.Effect = _metal;
@@ -188,26 +189,25 @@ public sealed class GlassPanel : Grid
 }
 
 /// <summary>
-/// The screen behind the host window or popup, blurred at quarter resolution and lifted with
-/// the dock's vibrancy shader. Live while the host is excluded from capture; with exclusion
-/// off (FLOE_NOFX=exclude, for screenshots) a single grab taken as it opens.
+/// The screen behind the host window or popup, captured at half resolution with no blur and
+/// lifted with the dock's vibrancy shader. Live while the host is excluded from capture; with
+/// exclusion off (FLOE_NOFX=exclude, for screenshots) a single grab taken as it opens.
 /// </summary>
 internal sealed class GlassBackdrop : FrameworkElement
 {
     private static readonly string NoFx = Environment.GetEnvironmentVariable("FLOE_NOFX") ?? "";
 
     private readonly Image _small = new() { Stretch = Stretch.Fill };
-    private readonly BlurEffect _blur = new() { KernelType = KernelType.Gaussian, RenderingBias = RenderingBias.Quality };
     private readonly Image _image = new() { Stretch = Stretch.Fill, IsHitTestVisible = false };
     private BackdropCapture? _capture;
     private WriteableBitmap? _bitmap;
     private HwndSource? _source;
+    private HwndSourceHook? _moveHook;
 
     public GlassBackdrop()
     {
         IsHitTestVisible = false;
-        _small.Effect = _blur;
-        // the source is blurred, so linear upscaling is indistinguishable and much cheaper
+        // the capture is half resolution and linear upscaling is cheap; the image stays sharp
         RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.Linear);
         if (RenderCapability.IsPixelShaderVersionSupported(3, 0) && !NoFx.Contains("vibrancy"))
         {
@@ -253,6 +253,13 @@ internal sealed class GlassBackdrop : FrameworkElement
         {
             CaptureReveal.Exclude(_source.Handle);
             _capture ??= new BackdropCapture(this, _source.Handle, Present);
+            // callers place their window after showing it: without this the frame grabbed at the
+            // old rectangle stays on screen until the worker's idle wait runs out
+            if (_moveHook is null)
+            {
+                _moveHook = OnWindowMessage;
+                _source.AddHook(_moveHook);
+            }
         }
         else
         {
@@ -265,10 +272,27 @@ internal sealed class GlassBackdrop : FrameworkElement
 
     private void Detach()
     {
+        if (_source is not null && _moveHook is not null)
+        {
+            _source.RemoveHook(_moveHook);
+            _moveHook = null;
+        }
+
         _capture?.Dispose();
         _capture = null;
         if (_source is not null) CaptureReveal.Forget(_source.Handle);
         _source = null;
+    }
+
+    private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // WM_MOVE / WM_WINDOWPOSCHANGED: the capture rectangle is stale, grab from the new one now
+        if (msg is 0x0003 or 0x0046)
+        {
+            _capture?.Wake();
+        }
+
+        return IntPtr.Zero;
     }
 
     private void GrabOnce()
@@ -280,8 +304,8 @@ internal sealed class GlassBackdrop : FrameworkElement
 
         var sourceWidth = rect.Right - rect.Left;
         var sourceHeight = rect.Bottom - rect.Top;
-        var width = Math.Max(1, (sourceWidth + 3) / 4);
-        var height = Math.Max(1, (sourceHeight + 3) / 4);
+        var width = Math.Max(1, (sourceWidth + 1) / 2);
+        var height = Math.Max(1, (sourceHeight + 1) / 2);
         var pixels = ScreenCapture.CaptureScaled(rect.Left, rect.Top, sourceWidth, sourceHeight, width, height, out var stride);
         if (pixels is not null)
         {
@@ -296,15 +320,13 @@ internal sealed class GlassBackdrop : FrameworkElement
             return;
         }
 
-        var logicalWidth = (_source?.RootVisual as FrameworkElement)?.ActualWidth ?? ActualWidth;
         if (_bitmap is null || _bitmap.PixelWidth != width || _bitmap.PixelHeight != height)
         {
-            // blur at capture size, then scale the result up (as the dock does)
+            // the capture size, scaled up to the panel (as the dock does)
             _bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgr32, null);
             _small.Source = _bitmap;
             _small.Width = width;
             _small.Height = height;
-            _blur.Radius = BlurSettings.Radius * width / Math.Max(1, logicalWidth);
             _small.Measure(new Size(width, height));
             _small.Arrange(new Rect(0, 0, width, height));
             var drawing = new GeometryDrawing(

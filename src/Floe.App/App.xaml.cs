@@ -397,6 +397,26 @@ public partial class App : Application
             window.Show();
             window.UpdateLayout();
 
+            // --settings-icons and friends pick the tab the still shows, like --render-settings
+            if (args.Contains("--settings-glass", StringComparer.OrdinalIgnoreCase)) window.TabLook.IsChecked = true;
+            if (args.Contains("--settings-icons", StringComparer.OrdinalIgnoreCase)) window.TabIcons.IsChecked = true;
+            if (args.Contains("--settings-visualizer", StringComparer.OrdinalIgnoreCase)) window.TabVisualizer.IsChecked = true;
+            if (args.Contains("--settings-desktop", StringComparer.OrdinalIgnoreCase)) window.TabDesktop.IsChecked = true;
+            if (args.Contains("--settings-dock", StringComparer.OrdinalIgnoreCase)) window.TabDock.IsChecked = true;
+            if (args.Contains("--settings-general", StringComparer.OrdinalIgnoreCase)) window.TabGeneral.IsChecked = true;
+            // let the tab fade and the ring sizes settle before the still is taken
+            var settle = System.Diagnostics.Stopwatch.StartNew();
+            while (settle.Elapsed.TotalMilliseconds < 400)
+            {
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                System.Threading.Thread.Sleep(30);
+            }
+
+            window.UpdateLayout();
+
             var width = (int)Math.Ceiling(window.ActualWidth);
             var height = (int)Math.Ceiling(window.ActualHeight);
             var target = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);

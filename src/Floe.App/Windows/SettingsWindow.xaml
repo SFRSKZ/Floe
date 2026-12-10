@@ -19,8 +19,74 @@
         <SolidColorBrush x:Key="FloeAccentDim" Color="#3D5BC8FF" />
         <SolidColorBrush x:Key="FloeAccentEdge" Color="#8A5BC8FF" />
         <SolidColorBrush x:Key="FloeOnAccent" Color="#F2FFFFFF" />
-        <CornerRadius x:Key="FloeCorner">9</CornerRadius>
-        <CornerRadius x:Key="FloeFocusCorner">12</CornerRadius>
+        <!-- the bar corner every glass control shares; WPF shaves a radius down to half the height -->
+        <CornerRadius x:Key="FloeCorner">10</CornerRadius>
+        <CornerRadius x:Key="FloeFocusCorner">10</CornerRadius>
+        <!-- the light cap every glass control shares: bright at the top, a soft shade at the foot -->
+        <LinearGradientBrush x:Key="FloeSheenBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#1CFFFFFF" Offset="0" />
+            <GradientStop Color="#00FFFFFF" Offset="0.4" />
+            <GradientStop Color="#14000000" Offset="1" />
+        </LinearGradientBrush>
+        <!-- the flat face of an unselected glass row: clear at the top, thinner at the foot -->
+        <LinearGradientBrush x:Key="FloeGlassFace" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#12FFFFFF" Offset="0" />
+            <GradientStop Color="#0AFFFFFF" Offset="1" />
+        </LinearGradientBrush>
+        <!-- one segment of the tab bar: the moving lens behind it gives the checked face, the word alone is the button -->
+        <Style x:Key="GlassSegment" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#E6FFFFFF" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid x:Name="Shell" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="Press" />
+                            </Grid.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,4" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <!-- the lens is the face; the word only darkens onto it -->
+                                <Setter Property="Foreground" Value="{DynamicResource FloeOnAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <!-- no box around the segment: a focused tab only thickens its word -->
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="ModeToggle" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#F2FFFFFF" />
             <Setter Property="FontSize" Value="13" />
@@ -31,6 +97,7 @@
                         <Grid x:Name="Shell" Margin="0,0,8,8" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
                                 <TransformGroup>
+                                    <ScaleTransform x:Name="Swell" />
                                     <ScaleTransform x:Name="Press" />
                                     <TranslateTransform x:Name="Lift" />
                                 </TransformGroup>
@@ -48,36 +115,51 @@
                                     Padding="14,7">
                                 <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
+                            <Border x:Name="Sheen"
+                                    Background="{DynamicResource FloeSheenBrush}"
+                                    CornerRadius="{DynamicResource FloeCorner}"
+                                    IsHitTestVisible="False" />
                             <Border x:Name="Edge"
                                     CornerRadius="{DynamicResource FloeCorner}"
                                     BorderThickness="1"
                                     IsHitTestVisible="False"
-                                    Opacity="0">
+                                    Opacity="0.55">
                                 <Border.BorderBrush>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#66FFFFFF" Offset="0" />
-                                        <GradientStop Color="#1AFFFFFF" Offset="0.5" />
-                                        <GradientStop Color="#405BC8FF" Offset="1" />
+                                        <GradientStop Color="#38FFFFFF" Offset="0" />
+                                        <GradientStop Color="#12FFFFFF" Offset="0.5" />
+                                        <GradientStop Color="#265BC8FF" Offset="1" />
                                     </LinearGradientBrush>
                                 </Border.BorderBrush>
                             </Border>
-                            <!-- keyboard focus, kept outside the chip's own edge -->
-                            <Border x:Name="Focus"
-                                    Margin="-3"
-                                    CornerRadius="{DynamicResource FloeFocusCorner}"
-                                    BorderBrush="{DynamicResource FloeAccentEdge}"
-                                    BorderThickness="1.5"
-                                    IsHitTestVisible="False"
-                                    Opacity="0" />
-                            <!-- transparent metal-ring overlay; the code-behind gives it the shader -->
-                            <Border x:Name="Rim"
-                                    Background="Transparent"
-                                    CornerRadius="{DynamicResource FloeCorner}"
-                                    IsHitTestVisible="False" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Trigger.EnterActions>
@@ -127,26 +209,14 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Chroma" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
-                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.12" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
                             </Trigger>
+                            <!-- keyboard focus keeps its box off the chip: the edge light comes up instead -->
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.1" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.1" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.ExitActions>
+                                <Setter TargetName="Edge" Property="Opacity" Value="1" />
                             </Trigger>
                             <!-- the reference's brighten also lifts the button 2 DIP -->
                             <MultiTrigger>
@@ -198,7 +268,7 @@
                                     <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" CornerRadius="2,0,0,2" VerticalAlignment="Center"
+                                                <Border Height="5" CornerRadius="3,0,0,3" VerticalAlignment="Center"
                                                         Background="{DynamicResource FloeAccent}" Opacity="0.9" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
@@ -208,7 +278,7 @@
                                     <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Background="#24FFFFFF" />
+                                                <Border Height="5" CornerRadius="3" VerticalAlignment="Center" Background="#24FFFFFF" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -246,6 +316,39 @@
                                                     </Trigger>
                                                     <Trigger Property="IsDragging" Value="True">
                                                         <Setter TargetName="Glow" Property="Opacity" Value="0.55" />
+                                                        <!-- the handle opens into a lens while it drags, as the reference's slider does -->
+                                                        <Trigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleX" To="1.7" Duration="0:0:0.1">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <CubicEase EasingMode="EaseOut" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleY" To="1.15" Duration="0:0:0.1">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <CubicEase EasingMode="EaseOut" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.EnterActions>
+                                                        <Trigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                    <DoubleAnimation Storyboard.TargetName="Grow" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18">
+                                                                        <DoubleAnimation.EasingFunction>
+                                                                            <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                                        </DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.ExitActions>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -294,22 +397,28 @@
                     <ControlTemplate TargetType="CheckBox">
                         <Grid RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
-                                <ScaleTransform x:Name="Press" />
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Swell" />
+                                    <ScaleTransform x:Name="Press" />
+                                </TransformGroup>
                             </Grid.RenderTransform>
                             <Border x:Name="Bd"
-                                    Background="#14FFFFFF"
+                                    Background="{DynamicResource FloeGlassFace}"
                                     BorderBrush="#24FFFFFF"
                                     BorderThickness="1"
                                     CornerRadius="{DynamicResource FloeCorner}"
                                     Padding="14,7">
                                 <StackPanel Orientation="Horizontal">
+                                    <!-- an empty ring until the row is taken; the checked face fills it -->
                                     <Ellipse x:Name="Dot"
                                              Width="8"
                                              Height="8"
                                              Margin="0,0,8,0"
                                              VerticalAlignment="Center"
                                              RenderTransformOrigin="0.5,0.5"
-                                             Fill="#4DFFFFFF">
+                                             Fill="#33FFFFFF"
+                                             Stroke="#59FFFFFF"
+                                             StrokeThickness="1">
                                         <Ellipse.RenderTransform>
                                             <ScaleTransform x:Name="DotScale" />
                                         </Ellipse.RenderTransform>
@@ -317,32 +426,75 @@
                                     <ContentPresenter VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
-                            <Border x:Name="Focus"
-                                    Margin="-3"
-                                    CornerRadius="{DynamicResource FloeFocusCorner}"
-                                    BorderBrush="{DynamicResource FloeAccentEdge}"
-                                    BorderThickness="1.5"
+                            <Border x:Name="Sheen"
+                                    Background="{DynamicResource FloeSheenBrush}"
+                                    CornerRadius="{DynamicResource FloeCorner}"
+                                    IsHitTestVisible="False" />
+                            <Border x:Name="Edge"
+                                    CornerRadius="{DynamicResource FloeCorner}"
+                                    BorderThickness="1"
                                     IsHitTestVisible="False"
-                                    Opacity="0" />
+                                    Opacity="0.55">
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#38FFFFFF" Offset="0" />
+                                        <GradientStop Color="#12FFFFFF" Offset="0.5" />
+                                        <GradientStop Color="#265BC8FF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                            </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.985" Duration="0:0:0.07" />
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.985" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
                                 <Trigger.ExitActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <!-- the row comes back with a little spring, like the reference's jelly -->
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -351,6 +503,7 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FloeAccentDim}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccentEdge}" />
                                 <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource FloeAccent}" />
+                                <Setter TargetName="Edge" Property="Opacity" Value="1" />
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
@@ -384,9 +537,6 @@
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Focus" Property="Opacity" Value="1" />
-                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -404,6 +554,7 @@
                         <Grid x:Name="Shell" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
                                 <TransformGroup>
+                                    <ScaleTransform x:Name="Swell" />
                                     <ScaleTransform x:Name="Press" />
                                     <TranslateTransform x:Name="Lift" />
                                 </TransformGroup>
@@ -411,23 +562,22 @@
                             <Border x:Name="Chroma"
                                     Background="{DynamicResource FloeAccent}"
                                     CornerRadius="{DynamicResource FloeCorner}" />
+                            <Border x:Name="Sheen"
+                                    Background="{DynamicResource FloeSheenBrush}"
+                                    CornerRadius="{DynamicResource FloeCorner}"
+                                    IsHitTestVisible="False" />
                             <Border x:Name="Edge"
                                     CornerRadius="{DynamicResource FloeCorner}"
                                     BorderThickness="1"
                                     IsHitTestVisible="False">
                                 <Border.BorderBrush>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#66FFFFFF" Offset="0" />
-                                        <GradientStop Color="#1AFFFFFF" Offset="0.5" />
-                                        <GradientStop Color="#405BC8FF" Offset="1" />
+                                        <GradientStop Color="#38FFFFFF" Offset="0" />
+                                        <GradientStop Color="#12FFFFFF" Offset="0.5" />
+                                        <GradientStop Color="#265BC8FF" Offset="1" />
                                     </LinearGradientBrush>
                                 </Border.BorderBrush>
                             </Border>
-                            <!-- transparent metal-ring overlay; the code-behind gives it the shader -->
-                            <Border x:Name="Rim"
-                                    Background="Transparent"
-                                    CornerRadius="{DynamicResource FloeCorner}"
-                                    IsHitTestVisible="False" />
                             <ContentPresenter Margin="14,7" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <ContentPresenter.Effect>
                                     <DropShadowEffect BlurRadius="1" ShadowDepth="1" Direction="270"
@@ -447,16 +597,24 @@
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07" />
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.07" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
                                 <Trigger.ExitActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
-                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -472,6 +630,16 @@
                                                              Storyboard.TargetProperty="Y"
                                                              To="-1.5"
                                                              Duration="0:0:0.14" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1.04" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1.04" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -482,6 +650,8 @@
                                                              Storyboard.TargetProperty="Y"
                                                              To="0"
                                                              Duration="0:0:0.14" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Swell" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -525,7 +695,10 @@
         </Style>
     </Window.Resources>
 
-    <local:GlassPanel CornerRadius="16">
+    <!-- the reading shade is held back here: the dock's glass is the reference, and a text panel
+         does not need the full 55% curtain the popups under a menu use; the metal rim shader
+         drifts off its border at this DPI, so the plain hairline edge stands in for it -->
+    <local:GlassPanel CornerRadius="16" ReadingShade="0.32" MetalRimEnabled="False">
         <StackPanel Width="360" Margin="18,14,18,12">
             <Grid Margin="0,0,0,12">
                 <TextBlock Text="Ayarlar"
@@ -542,17 +715,36 @@
             </Grid>
 
             <!-- one page at a time; stacked, the sections made a window taller than the screen -->
-            <!-- two centred rows: the profile that hides a tab would leave a hole in a fixed 3-column grid -->
-            <StackPanel x:Name="TabRowTop" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,2">
-                <RadioButton x:Name="TabLook" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Görünüm" />
-                <RadioButton x:Name="TabIcons" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="İkonlar" />
-                <RadioButton x:Name="TabVisualizer" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Müzik" />
-            </StackPanel>
-            <StackPanel x:Name="TabRowBottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-                <RadioButton x:Name="TabDesktop" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Masaüstü" />
-                <RadioButton x:Name="TabDock" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Dock" />
-                <RadioButton x:Name="TabGeneral" GroupName="Tabs" Style="{StaticResource ModeToggle}" Content="Genel" />
-            </StackPanel>
+            <!-- the tabs share one bar: a moving lens sits under the checked one, so a switch reads as a slide -->
+            <Border x:Name="TabTrack"
+                    CornerRadius="{DynamicResource FloeCorner}"
+                    Background="#14FFFFFF"
+                    BorderBrush="#24FFFFFF"
+                    BorderThickness="1"
+                    Padding="3"
+                    Margin="0,0,0,6">
+                <Grid ClipToBounds="True">
+                    <Border x:Name="TabLens"
+                            CornerRadius="{DynamicResource FloeCorner}"
+                            Background="{DynamicResource FloeAccent}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            IsHitTestVisible="False">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="TabLensShift" />
+                        </Border.RenderTransform>
+                        <Border Background="{DynamicResource FloeSheenBrush}" CornerRadius="{DynamicResource FloeCorner}" />
+                    </Border>
+                    <UniformGrid x:Name="TabSegments" Columns="6">
+                        <RadioButton x:Name="TabLook" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Görünüm" />
+                        <RadioButton x:Name="TabIcons" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="İkonlar" />
+                        <RadioButton x:Name="TabVisualizer" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Müzik" />
+                        <RadioButton x:Name="TabDesktop" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Masaüstü" />
+                        <RadioButton x:Name="TabDock" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Dock" />
+                        <RadioButton x:Name="TabGeneral" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Genel" />
+                    </UniformGrid>
+                </Grid>
+            </Border>
 
             <Rectangle Height="1" Fill="#1EFFFFFF" Margin="0,0,0,12" />
 

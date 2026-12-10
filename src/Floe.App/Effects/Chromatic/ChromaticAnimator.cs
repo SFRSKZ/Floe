@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Floe.App.Effects.MetalRim;
 using Floe.App.Services;
@@ -56,18 +57,32 @@ internal sealed class ChromaticAnimator : IDisposable
         Visualizer.VisualizerPacing.DockAnimatingChanged += OnDockAnimatingChanged;
     }
 
+    // The shaders work in device pixels (their glow padding is 24 px); RenderSize is DIP, so at any
+    // scale but 100% the ring lands inside the card and the glow stretches past its neighbours.
+    private static Size PixelSize(UIElement surface)
+    {
+        var dpi = VisualTreeHelper.GetDpi(surface);
+        return new Size(surface.RenderSize.Width * dpi.DpiScaleX, surface.RenderSize.Height * dpi.DpiScaleY);
+    }
+
+    private static Size PixelSize(UIElement surface, Size dip)
+    {
+        var dpi = VisualTreeHelper.GetDpi(surface);
+        return new Size(dip.Width * dpi.DpiScaleX, dip.Height * dpi.DpiScaleY);
+    }
+
     /// <summary>Gives <paramref name="surface"/> a chromatic face; hover follows the owning control.</summary>
     internal void Add(Border surface, UIElement owner, Func<bool> active)
     {
         var effect = new ChromaticEffect();
         if (surface.RenderSize.Width > 0 && surface.RenderSize.Height > 0)
         {
-            effect.Size = surface.RenderSize;
+            effect.Size = PixelSize(surface);
         }
 
         surface.Effect = effect;
-        surface.SizeChanged += (_, e) => effect.Size = e.NewSize;
-        var face = new Face { Surface = surface, Effect = effect, Active = active, Size = surface.RenderSize };
+        surface.SizeChanged += (_, e) => effect.Size = PixelSize(surface, e.NewSize);
+        var face = new Face { Surface = surface, Effect = effect, Active = active, Size = PixelSize(surface) };
         _faces.Add(face);
         // hover still responds while idle motion is off; waking lets that one change ease
         owner.MouseEnter += (_, _) =>
@@ -96,19 +111,21 @@ internal sealed class ChromaticAnimator : IDisposable
             return false;
         }
 
-        effect.Thickness = 1.8;
-        effect.CornerRadius = cornerRadius;
+        var dpiScale = VisualTreeHelper.GetDpi(surface).DpiScaleX;
+        effect.Thickness = 1.8 * dpiScale;
+        // cornerRadius arrives in DIP (the border's own corner); the shader's geometry is in pixels
+        effect.CornerRadius = cornerRadius * dpiScale;
         var full = strong();
         effect.Strength = full ? RimStrength : RimQuietStrength;
         effect.GlowGain = full ? RimGlow : RimQuietGlow;
         if (surface.RenderSize.Width > 0 && surface.RenderSize.Height > 0)
         {
-            effect.Size = surface.RenderSize;
+            effect.Size = PixelSize(surface);
         }
 
         surface.Effect = effect;
-        surface.SizeChanged += (_, e) => effect.Size = e.NewSize;
-        _rims.Add(new Rim { Surface = surface, Effect = effect, Strong = strong, Size = surface.RenderSize });
+        surface.SizeChanged += (_, e) => effect.Size = PixelSize(surface, e.NewSize);
+        _rims.Add(new Rim { Surface = surface, Effect = effect, Strong = strong, Size = PixelSize(surface) });
         return true;
     }
 
@@ -217,7 +234,7 @@ internal sealed class ChromaticAnimator : IDisposable
                 face.Hover = face.Target;
             }
 
-            var size = face.Surface.RenderSize;
+            var size = PixelSize(face.Surface);
             if (size.Width > 0 && size.Height > 0 && size != face.Size)
             {
                 face.Size = size;
@@ -235,7 +252,7 @@ internal sealed class ChromaticAnimator : IDisposable
                 continue;
             }
 
-            var size = rim.Surface.RenderSize;
+            var size = PixelSize(rim.Surface);
             if (size.Width > 0 && size.Height > 0 && size != rim.Size)
             {
                 rim.Size = size;
