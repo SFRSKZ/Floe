@@ -267,7 +267,9 @@ public partial class DockWindow
 
         menu.Placement = PlacementMode.MousePoint;
 
-        menu.IsOpen = true;
+        // open on the next background pass: opening it here would let this very right-button-up message reach
+        // the popup's outside-click close, which shuts the menu before it is seen
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => menu.IsOpen = true);
 
         e.Handled = true;
     }

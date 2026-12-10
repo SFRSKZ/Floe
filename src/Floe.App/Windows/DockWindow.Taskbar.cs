@@ -211,7 +211,9 @@ public partial class DockWindow
     private void FollowTaskbarLayout()
     {
         if (!TaskbarOn || _visualizerWindow is not { Showing: true }) return;
-        static double Q(double v) => Math.Round(v * 2) / 2;
+        // coarser than the sub-pixel step: span updates stay rare while the bar animates, so the
+        // clear-feather edges stop dancing from frame to frame
+        static double Q(double v) => Math.Round(v / 2.5) * 2.5;
         var layout = (Q(_taskbarIconsLeft), Q(_taskbarIconsRight), Q(_taskbarMediaLeft), Q(_taskbarRightStart), _mediaReveal > 0.5);
         if (layout == _placedTaskbarLayout) return;
         _placedTaskbarLayout = layout;
