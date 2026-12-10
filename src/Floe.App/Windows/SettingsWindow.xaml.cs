@@ -82,11 +82,8 @@ public partial class SettingsWindow : Window
             VisualizerLookChladni.Visibility = Visibility.Collapsed;
             VisualizerLookFireflies.Visibility = Visibility.Collapsed;
             VisualizerLookFerrofluid.Visibility = Visibility.Collapsed;
-            VisualizerLookMithril.Visibility = Visibility.Collapsed;
-            VisualizerLookWraithWorld.Visibility = Visibility.Collapsed;
             VisualizerLookOled.Visibility = Visibility.Collapsed;
             VisualizerLookLed.Visibility = Visibility.Collapsed;
-            GpuVisualizerToggle.Visibility = Visibility.Collapsed;
             // the Cyber themes bring their own colours, surface and click, so these would do nothing here
             foreach (var unused in new UIElement[]
             {
@@ -716,7 +713,7 @@ public partial class SettingsWindow : Window
     private readonly List<(System.Windows.Controls.Primitives.ToggleButton Toggle, VisualizerStyle Look)> _lookToggles = new();
 
     // what each look's button said before the taskbar note took its place
-    private readonly Dictionary<System.Windows.Controls.Primitives.ToggleButton, object?> _lookTips = new();
+    private readonly Dictionary<System.Windows.Controls.Primitives.ToggleButton, bool> _lookShown = new();
 
     /// <summary>
     /// A choice that depends on another one that is off: it stays readable where it is, but dims and takes no
@@ -732,22 +729,17 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// On the taskbar a look that does not fit the 48 DIP bar is not played: its button says so and what plays
-    /// instead, so a choice never looks like it took while another look runs.
+    /// On the taskbar a look that does not fit the 48 DIP bar is not played, so it leaves the list there and comes
+    /// back on the dock. Looks the profile never offers stay hidden either way.
     /// </summary>
     private void MarkTaskbarLooks()
     {
         var on = DockSettings.TaskbarOn;
-        var instead = GlassSettings.Cyber ? "Signal" : "Stardust";
         foreach (var (toggle, look) in _lookToggles)
         {
-            if (!_lookTips.ContainsKey(toggle)) _lookTips[toggle] = toggle.ToolTip;
+            if (!_lookShown.ContainsKey(toggle)) _lookShown[toggle] = toggle.Visibility == Visibility.Visible;
             var fits = !on || VisualizerWindow.FitsTaskbar(look);
-            SetLive(fits, toggle);
-            ToolTipService.SetShowOnDisabled(toggle, true);
-            // a look that plays keeps its own description; the note replaced it for good before
-            var own = _lookTips[toggle] is string tip ? Loc.T(tip) : _lookTips[toggle];
-            toggle.ToolTip = fits ? own : Loc.T("Görev çubuğu modunda çalışmaz; yerine") + " " + instead + " " + Loc.T("oynar.");
+            toggle.Visibility = fits && _lookShown[toggle] ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // the taskbar layouts only exist on the bottom edge
@@ -945,9 +937,6 @@ public partial class SettingsWindow : Window
         OledColourToggle.IsChecked = GlassSettings.OledColour;
         OledColourToggle.Checked += (_, _) => GlassSettings.SetOledColour(true);
         OledColourToggle.Unchecked += (_, _) => GlassSettings.SetOledColour(false);
-        LedOverlayToggle.IsChecked = GlassSettings.LedOverlay;
-        LedOverlayToggle.Checked += (_, _) => GlassSettings.SetLedOverlay(true);
-        LedOverlayToggle.Unchecked += (_, _) => GlassSettings.SetLedOverlay(false);
         AutoCycleToggle.IsChecked = GlassSettings.AutoCycle;
         SetLive(GlassSettings.AutoCycle, AutoCycleRow);
         AutoCycleToggle.Checked += (_, _) => { GlassSettings.SetAutoCycle(true); SetLive(true, AutoCycleRow); };
@@ -966,9 +955,6 @@ public partial class SettingsWindow : Window
         IdleShowAnimation.Checked += (_, _) => GlassSettings.SetIdleShow(IdleShow.Animation);
         IdleShowKiroshi.Checked += (_, _) => GlassSettings.SetIdleShow(IdleShow.Kiroshi);
         IdleShowOff.Checked += (_, _) => GlassSettings.SetIdleShow(IdleShow.Off);
-        GpuVisualizerToggle.IsChecked = GlassSettings.GpuVisualizer;
-        GpuVisualizerToggle.Checked += (_, _) => GlassSettings.SetGpuVisualizer(true);
-        GpuVisualizerToggle.Unchecked += (_, _) => GlassSettings.SetGpuVisualizer(false);
 
         DerezzToggle.IsChecked = AuraSettings.Derezz;
         DerezzToggle.Checked += (_, _) =>
@@ -1053,10 +1039,6 @@ public partial class SettingsWindow : Window
         VisualizerLookFireflies.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Fireflies);
         VisualizerLookFerrofluid.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Ferrofluid;
         VisualizerLookFerrofluid.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Ferrofluid);
-        VisualizerLookMithril.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Mithril;
-        VisualizerLookMithril.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Mithril);
-        VisualizerLookWraithWorld.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.WraithWorld;
-        VisualizerLookWraithWorld.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.WraithWorld);
         VisualizerLookSilkContour.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.SilkContour;
         VisualizerLookSilkContour.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.SilkContour);
         VisualizerLookOled.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Oled;
@@ -1095,7 +1077,7 @@ public partial class SettingsWindow : Window
         {
             (VisualizerLookGlow, VisualizerStyle.Glow), (VisualizerLookHologram, VisualizerStyle.Hologram), (VisualizerLookCubes, VisualizerStyle.Cubes),
             (VisualizerLookStardust, VisualizerStyle.Stardust), (VisualizerLookDustWave, VisualizerStyle.DustWave), (VisualizerLookDustMilk, VisualizerStyle.DustMilk),
-            (VisualizerLookChladni, VisualizerStyle.Chladni), (VisualizerLookFireflies, VisualizerStyle.Fireflies), (VisualizerLookFerrofluid, VisualizerStyle.Ferrofluid), (VisualizerLookMithril, VisualizerStyle.Mithril), (VisualizerLookWraithWorld, VisualizerStyle.WraithWorld),
+            (VisualizerLookChladni, VisualizerStyle.Chladni), (VisualizerLookFireflies, VisualizerStyle.Fireflies), (VisualizerLookFerrofluid, VisualizerStyle.Ferrofluid),
             (VisualizerLookSilkContour, VisualizerStyle.SilkContour), (VisualizerLookOled, VisualizerStyle.Oled), (VisualizerLookPrism, VisualizerStyle.Prism),
             (VisualizerLookWheat, VisualizerStyle.Wheat), (VisualizerLookRibbon, VisualizerStyle.Ribbon), (VisualizerLookLed, VisualizerStyle.Led), (VisualizerLookPlugin, VisualizerStyle.Plugin),
             (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall), (VisualizerLookCyberCircuit, VisualizerStyle.CyberCircuit),
@@ -1136,7 +1118,7 @@ public partial class SettingsWindow : Window
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookOled, VisualizerLookLed, VisualizerLookPlugin, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookChladni, VisualizerLookFireflies, VisualizerLookFerrofluid, VisualizerLookMithril, VisualizerLookWraithWorld,
+        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookOled, VisualizerLookLed, VisualizerLookPlugin, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookChladni, VisualizerLookFireflies, VisualizerLookFerrofluid,
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
             VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberCircuit, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberCollar, VisualizerLookCyberPulse, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,

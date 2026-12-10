@@ -202,8 +202,6 @@ public static partial class Loc
         ["Dock seçili kenara çekilir, imleç o kenara gelince geri çıkar. Ayarlar açıkken dock görünür kalır."] = "The dock slides into the chosen edge and comes back when the pointer reaches it. It stays visible while the settings are open.",
         ["Cam şerit"] = "Glass strip",
         ["Taç"] = "Crown",
-        ["Görev çubuğu modunda çalışmaz; yerine"] = "Does not play in taskbar mode;",
-        ["oynar."] = "plays instead.",
         ["Tam genişlikte çubuk: ikonlar ortada, saat ve tepsi sağda"] = "A full-width bar: icons in the middle, clock and tray on the right",
         ["Tam genişlikte çubuk: ikonlar solda, çalan şarkı sağda saatin yanında"] = "A full-width bar: icons on the left, the song on the right beside the clock",
         ["Görev çubuğu modunda görselleştirici çubuğun içinde oynar. Windows görev çubuğu, aşağıdaki gizleme seçeneği açık değilse görünür kalır ve çubuk onun üstüne yerleşir."] = "In taskbar mode the visualizer plays inside the bar. The Windows taskbar stays visible unless the hide option below is on, and the bar sits above it.",

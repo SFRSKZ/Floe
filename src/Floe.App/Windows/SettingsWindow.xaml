@@ -932,10 +932,6 @@
                                  ToolTip="Rastgele yanıp sönen ateşböcekleri şarkı ilerledikçe ritme kilitlenip birlikte yanar" />
                     <RadioButton x:Name="VisualizerLookFerrofluid" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ferrosıvı"
                                  ToolTip="Manyetik sıvı şerit: her frekans bandı sıvıdan diken çıkarır, bas vuruşta dikenler fışkırır" />
-                    <RadioButton x:Name="VisualizerLookMithril" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Mithril"
-                                 ToolTip="Sıvı gerçek-gümüş dalgaları, ince mithril zırh halkaları ve yıldız ışığı parıltısı" />
-                    <RadioButton x:Name="VisualizerLookWraithWorld" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Gölge Dünya"
-                                 ToolTip="Yüzük takıldığında görünen gölge dünya: keskin kenarlardan fırtınalı kül-yeşili hayalet sis akışı" />
                     <RadioButton x:Name="VisualizerLookSilkContour" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İpek kontur" />
                     <RadioButton x:Name="VisualizerLookOled" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="OLED ekran" />
                     <RadioButton x:Name="VisualizerLookLed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="LED ekran"
@@ -1061,14 +1057,6 @@
                 </StackPanel>
 
                 <StackPanel x:Name="LookOptions">
-
-                    <CheckBox x:Name="LedOverlayToggle" Style="{StaticResource GlassToggle}" Content="LED ekran camı" Margin="0,8,0,0"
-                              ToolTip="Seçili görselleştirici renkli RGB LED noktalardan oluşan bir ekranda oynar" />
-                    <CheckBox x:Name="GpuVisualizerToggle"
-                              Style="{StaticResource GlassToggle}"
-                              Content="Görselleştiriciyi GPU ile çiz (deneysel)"
-                              ToolTip="Toz, hologram, küp ve yeni sahneler ekran kartında çizilir"
-                              Margin="0,8,0,0" />
 
                     <TextBlock Text="Efekt rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
                     <WrapPanel>

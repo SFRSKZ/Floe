@@ -44,6 +44,7 @@ public partial class DockWindow
 
         _source = HwndSource.FromHwnd(_hwnd);
         _source?.AddHook(WndProc);
+        WatchFlashes();
         WatchDisplayPower();
         if (_source is not null) CaptureReveal.Initialize(_source);
         WatchUsbDevices();
@@ -77,6 +78,7 @@ public partial class DockWindow
     {
         if (msg == DeviceChangeMessage && wParam.ToInt64() == DeviceArrival) NoteUsbArrival();
         HandleDisplayPower(msg, wParam, lParam);
+        if (HandleShellHook(msg, wParam, lParam)) return IntPtr.Zero;
 
         if (msg == 0x0312 && wParam.ToInt32() == DesktopController.HotkeyIdVeil)
         {
@@ -236,7 +238,6 @@ public partial class DockWindow
         _foregroundHook?.Dispose();
         _fullscreenHook?.Dispose();
         _windowHook?.Dispose();
-        _alertHook?.Dispose();
         GlassSettings.Changed -= OnCyberGrainSettingsChanged;
         _hideTimer.Stop();
         _runningTimer.Stop();

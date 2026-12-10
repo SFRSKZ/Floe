@@ -485,6 +485,9 @@ public static class GlassSettings
 
             if (Theme == DockTheme.CyberHud) Theme = DockTheme.None;
             if (IsCyberLook(VisualizerLook) || IsRetiredLook(VisualizerLook)) VisualizerLook = VisualizerStyle.Stardust;
+            // the visualizer draws on the GPU only; the CPU fallback and the LED screen glass left the settings
+            GpuVisualizer = true;
+            LedOverlay = false;
         }
     }
 
@@ -498,7 +501,8 @@ public static class GlassSettings
 
     public static bool IsRetiredLook(VisualizerStyle look) =>
         look is VisualizerStyle.Swirl or VisualizerStyle.CyberBraindance or VisualizerStyle.CyberBiometric
-            or VisualizerStyle.CyberMercury or VisualizerStyle.CyberEngram or VisualizerStyle.CyberKiroshi;
+            or VisualizerStyle.CyberMercury or VisualizerStyle.CyberEngram or VisualizerStyle.CyberKiroshi
+            or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld;
 
     public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberCircuit or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach or VisualizerStyle.CyberCollar

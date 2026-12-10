@@ -68,10 +68,15 @@ public partial class DockWindow
         _activePath = _pendingPath;
         _activeAppId = _pendingAppId;
 
-        if (_attentionItem is not null
-            && AppMatcher.Matches(_attentionItem, _activeProcess, _activePath, _activeAppId))
+        // the app came forward: like the taskbar, its mark goes
+        if (_attention.Count > 0)
         {
-            _attentionItem = null;
+            foreach (var slot in _slots)
+            {
+                if (AppMatcher.Matches(slot.Item, _activeProcess, _activePath, _activeAppId)) _attention.Remove(slot.Item.Key);
+            }
+
+            UpdateDots();
         }
 
         UpdateAura();
@@ -89,32 +94,6 @@ public partial class DockWindow
         => string.Equals(process, activeProcess, StringComparison.OrdinalIgnoreCase)
             && string.Equals(path ?? string.Empty, activePath ?? string.Empty, StringComparison.OrdinalIgnoreCase)
             && string.Equals(appId ?? string.Empty, activeAppId ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-
-    private void OnSystemAlert(IntPtr hwnd)
-    {
-        var info = ScreenInput.GetWindowInfo(hwnd);
-        if (string.IsNullOrEmpty(info.ProcessName))
-        {
-            return;
-        }
-
-        for (var i = 0; i < _slots.Count; i++)
-        {
-            var item = _slots[i].Item;
-            if (item.IsRunning
-                && AppMatcher.Matches(item, info.ProcessName, info.Path, info.AppId))
-            {
-                if (!ReferenceEquals(_attentionItem, item))
-                {
-                    _attentionItem = item;
-                    Log($"alert {item.Name}");
-                    UpdateAura();
-                }
-
-                return;
-            }
-        }
-    }
 
     private void UpdateAmbient()
     {

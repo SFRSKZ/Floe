@@ -241,21 +241,9 @@ public partial class DockWindow
             }
         }
 
+        // an app asking for attention is marked on its own icon (UpdateDots), the way Windows marks it; the effect
+        // stays with the app in front
         _auraAttention = false;
-        if (_activeIndex < 0 && _attentionItem is not null)
-        {
-            for (var i = 0; i < _slots.Count; i++)
-            {
-                if (ReferenceEquals(_slots[i].Item, _attentionItem))
-                {
-                    _activeIndex = i;
-                    _auraAttention = true;
-                    break;
-                }
-            }
-        }
-
-        NoteCyberAttention(_auraAttention ? _attentionItem : null);
 
         // the cyber themes lock on to the active icon instead: none of the glass edition's glows around it
         SetCyberLock(GlassSettings.Cyber && _activeIndex >= 0 && _activeIndex < _slots.Count ? _slots[_activeIndex] : null);

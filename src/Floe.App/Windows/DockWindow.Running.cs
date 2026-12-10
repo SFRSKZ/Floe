@@ -181,6 +181,9 @@ public partial class DockWindow
         foreach (var slot in _slots)
         {
             slot.Dot.Visibility = slot.Item.IsRunning ? Visibility.Visible : Visibility.Collapsed;
+            // a closed app has nothing left to ask
+            if (!slot.Item.IsRunning) _attention.Remove(slot.Item.Key);
+            ShowAttention(slot, _attention.Contains(slot.Item.Key));
             UpdateStack(slot);
         }
     }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -5,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Floe.App.Services;
 using Floe.App.ViewModels;
+using Floe.Core.Interop;
 using Floe.Core.Models;
 
 namespace Floe.App.Windows;
@@ -144,5 +146,115 @@ public partial class DockWindow
             shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(12, 0, Soft) { EasingFunction = EaseOut });
             text.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Soft) { EasingFunction = EaseOut });
         }
+    }
+
+    // Windows' own notification mark: an app that flashes its taskbar button gets its icon marked, and the mark
+    // stays until the app is brought forward or closed. Several apps can be marked at once.
+    private readonly HashSet<string> _attention = new(StringComparer.OrdinalIgnoreCase);
+    private int _shellHookMessage;
+    private const int ShellFlash = 0x8006; // HSHELL_FLASH
+    private static readonly Color AttentionAmber = Color.FromRgb(0xFF, 0xA9, 0x3A);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterShellHookWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool DeregisterShellHookWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int RegisterWindowMessage(string name);
+
+    /// <summary>Listens for the same flash the taskbar turns orange on.</summary>
+    private void WatchFlashes()
+    {
+        _shellHookMessage = RegisterWindowMessage("SHELLHOOK");
+        if (_shellHookMessage == 0 || !RegisterShellHookWindow(_hwnd))
+        {
+            _shellHookMessage = 0;
+            Log("shell hook unavailable: no flash marks");
+            return;
+        }
+
+        var hwnd = _hwnd;
+        Closed += (_, _) => DeregisterShellHookWindow(hwnd);
+    }
+
+    private bool HandleShellHook(int msg, IntPtr wParam, IntPtr lParam)
+    {
+        if (_shellHookMessage == 0 || msg != _shellHookMessage) return false;
+        if (wParam.ToInt64() == ShellFlash) MarkAttention(lParam);
+        return true;
+    }
+
+    private void MarkAttention(IntPtr hwnd)
+    {
+        var info = ScreenInput.GetWindowInfo(hwnd);
+        if (string.IsNullOrEmpty(info.ProcessName)) return;
+        foreach (var slot in _slots)
+        {
+            var item = slot.Item;
+            if (!item.IsRunning || !AppMatcher.Matches(item, info.ProcessName, info.Path, info.AppId)) continue;
+            // the app in front is already being looked at; Windows does not mark it either
+            if (AppMatcher.Matches(item, _activeProcess, _activePath, _activeAppId)) return;
+            if (_attention.Add(item.Key))
+            {
+                Log($"flash {item.Name}");
+                UpdateDots();
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>
+    /// The mark itself: an amber plate behind the icon that blinks a few times and then stays, and the running dot
+    /// grown into an amber bar, like a flashing taskbar button.
+    /// </summary>
+    private void ShowAttention(IconSlot slot, bool on)
+    {
+        var tint = GlassSettings.Cyber ? CyberLook.Current.Strip : AttentionAmber;
+        if (!on)
+        {
+            if (slot.Attention is { } plate)
+            {
+                plate.BeginAnimation(OpacityProperty, null);
+                plate.Visibility = Visibility.Collapsed;
+            }
+
+            slot.Dot.Width = 4;
+            slot.Dot.Fill = _runningDotBrush;
+            return;
+        }
+
+        slot.Dot.Width = 14;
+        slot.Dot.Fill = new SolidColorBrush(tint);
+        if (slot.Attention is null && slot.Button.Content is Grid grid)
+        {
+            slot.Attention = new Border
+            {
+                Margin = new Thickness(-4),
+                CornerRadius = new CornerRadius(10),
+                IsHitTestVisible = false,
+                Visibility = Visibility.Collapsed,
+            };
+            Panel.SetZIndex(slot.Attention, -10);
+            grid.Children.Add(slot.Attention);
+        }
+
+        if (slot.Attention is not { } mark || mark.Visibility == Visibility.Visible) return;
+        mark.Background = new SolidColorBrush(Color.FromArgb(0x4D, tint.R, tint.G, tint.B));
+        mark.BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, tint.R, tint.G, tint.B));
+        mark.BorderThickness = new Thickness(1);
+        mark.Visibility = Visibility.Visible;
+        var blink = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.HoldEnd };
+        for (var i = 0; i < 3; i++)
+        {
+            blink.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds((i * 900) + 300))));
+            blink.KeyFrames.Add(new LinearDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds((i * 900) + 750))));
+        }
+
+        blink.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(3000))));
+        mark.Opacity = 0;
+        mark.BeginAnimation(OpacityProperty, blink);
     }
 }

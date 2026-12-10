@@ -91,8 +91,6 @@ public partial class DockWindow : Window
     private EventHooks.Hook? _foregroundHook;
     private EventHooks.Hook? _fullscreenHook;
     private EventHooks.Hook? _windowHook;
-    private EventHooks.Hook? _alertHook;
-    private DockItemViewModel? _attentionItem;
     private bool _auraAttention;
     private readonly DispatcherTimer _ambientTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private double _ambientLevel;
@@ -346,7 +344,6 @@ public partial class DockWindow : Window
             UpdateForeground();
         });
         _windowHook = new EventHooks.Hook(EventHooks.EventObjectCreate, EventHooks.EventObjectDestroy, _ => ScheduleRunningRefresh());
-        _alertHook = new EventHooks.Hook(EventHooks.EventSystemAlert, EventHooks.EventSystemAlert, OnSystemAlert);
         _ambientTimer.Tick += (_, _) =>
         {
             if (IsVisible && _shown) UpdateAmbient();
@@ -638,5 +635,8 @@ public partial class DockWindow : Window
 
         // eased x offset while another icon is held over the dock, so the gap slides open
         public double Shift { get; set; }
+
+        /// <summary>The plate behind the icon while its app asks for attention; made the first time it does.</summary>
+        public System.Windows.Controls.Border? Attention { get; set; }
     }
 }
