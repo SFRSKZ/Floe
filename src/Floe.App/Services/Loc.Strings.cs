@@ -384,5 +384,12 @@ public static partial class Loc
         ["Yumuşak"] = "Soft",
         ["Yüzey"] = "Surface",
         ["{0} havası, dockta Night City yazar."] = "{0} weather; the dock shows Night City.",
+        ["Tıklama"] = "Click",
+        ["Damlada LED ekran"] = "LED screen in the drop",
+        ["Cam ve ses tonu"] = "Glass and sound tone",
+        ["Cam rengi"] = "Glass color",
+        ["Görselleştiriciyi GPU ile çiz (deneysel)"] = "Draw the visualizer on the GPU (experimental)",
+        ["Toz, hologram, küp ve yeni sahneler ekran kartında çizilir"] = "Dust, hologram, cubes and the newer scenes are drawn on the graphics card",
+        ["Yalnızca alt kenarda çalışır. Görselleştirici çubuğun içinde oynar; 'Windows görev çubuğunu gizle' açık değilse Windows görev çubuğu görünür kalır ve çubuk onun üstüne yerleşir."] = "Works on the bottom edge only. The visualizer plays inside the bar; unless 'Hide the Windows taskbar' is on, the Windows taskbar stays visible and the bar sits above it.",
     };
 }

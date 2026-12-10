@@ -860,30 +860,36 @@
                 </WrapPanel>
 
                 <UniformGrid x:Name="PaletteList" Columns="2" Margin="0,2,-6,0" />
-                <TextBlock Text="Tıklama efekti" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                <TextBlock Text="Tıklama" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
                 <CheckBox x:Name="ClickEffectToggle" Style="{StaticResource GlassToggle}" Content="Cam damla" />
-                <CheckBox x:Name="RestGlassToggle" Style="{StaticResource GlassToggle}" Content="İkonlarda cam plaka" Margin="0,6,0,0"
-                          ToolTip="Tıklamanın bıraktığı cam, her ikonun etrafında hep durur" />
-                <CheckBox x:Name="ClickScreenToggle" Style="{StaticResource GlassToggle}" Content="LED ekran camı" Margin="0,6,0,0"
+                <!-- these three change what the click plays: they sit under it and dim while it is off -->
+                <CheckBox x:Name="ClickScreenToggle" Style="{StaticResource GlassToggle}" Content="Damlada LED ekran" Margin="0,6,0,0"
+                          ToolTipService.ShowOnDisabled="True"
                           ToolTip="Cam, ikonu nokta nokta bir LED ekran gibi gösterir" />
                 <CheckBox x:Name="ClickPaintToggle" Style="{StaticResource GlassToggle}" Content="Yağlı boya (Van Gogh)" Margin="0,6,0,0"
+                          ToolTipService.ShowOnDisabled="True"
                           ToolTip="Cam yerine ikon, kendi renkleriyle kalın, dönen fırça darbelerine dönüşür" />
                 <CheckBox x:Name="ClickCubesToggle" Style="{StaticResource GlassToggle}" Content="Küplere dağılma" Margin="0,6,0,0"
+                          ToolTipService.ShowOnDisabled="True"
                           ToolTip="İkon tıklanınca küplere ayrılıp savrulur, sonra yerine kilitlenir" />
+                <CheckBox x:Name="RestGlassToggle" Style="{StaticResource GlassToggle}" Content="İkonlarda cam plaka" Margin="0,6,0,0"
+                          ToolTip="Tıklamanın bıraktığı cam, her ikonun etrafında hep durur" />
                 <CheckBox x:Name="ClickSoundToggle" Style="{StaticResource GlassToggle}" Content="Cam sesi" Margin="0,6,0,0" />
-                <!-- only while a click shows or sounds: these shape nothing else -->
+                <!-- only while a click, the resting glass or the sound uses them: these shape nothing else -->
                 <StackPanel x:Name="ClickOptions">
-                <WrapPanel x:Name="ClickToneRow" Margin="0,6,0,0">
+                <TextBlock x:Name="ClickToneTitle" Text="Cam ve ses tonu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
+                <WrapPanel x:Name="ClickToneRow">
                     <RadioButton x:Name="ClickDark" GroupName="ClickTone" Style="{StaticResource ModeToggle}" Content="Koyu" />
                     <RadioButton x:Name="ClickLight" GroupName="ClickTone" Style="{StaticResource ModeToggle}" Content="Açık" />
                 </WrapPanel>
+                <TextBlock x:Name="ClickPaletteTitle" Text="Cam rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
                 <WrapPanel x:Name="ClickPaletteRow">
                     <RadioButton x:Name="ClickRainbow" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="Gökkuşağı" />
                     <RadioButton x:Name="ClickClear" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="Renksiz" />
                     <RadioButton x:Name="ClickIcon" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="İkon renkleri" />
                 </WrapPanel>
-                <TextBlock Text="Hız" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
-                <Grid>
+                <TextBlock x:Name="ClickSpeedTitle" Text="Hız" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                <Grid x:Name="ClickSpeedRow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -1072,7 +1078,8 @@
                               ToolTip="Seçili görselleştirici renkli RGB LED noktalardan oluşan bir ekranda oynar" />
                     <CheckBox x:Name="GpuVisualizerToggle"
                               Style="{StaticResource GlassToggle}"
-                              Content="Toz stillerini GPU ile çiz (deneysel)"
+                              Content="Görselleştiriciyi GPU ile çiz (deneysel)"
+                              ToolTip="Toz, hologram, küp ve yeni sahneler ekran kartında çizilir"
                               Margin="0,8,0,0" />
 
                     <TextBlock Text="Efekt rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
@@ -1133,14 +1140,15 @@
                     </Grid>
                     </StackPanel>
                 </StackPanel>
+                </StackPanel>
 
+                <!-- the now-playing card's entrance: it plays with the visualizer off too, so it stays outside its body -->
                 <TextBlock x:Name="IntroTitle" Text="Şarkı girişi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
                 <WrapPanel x:Name="IntroRow">
                     <RadioButton x:Name="IntroDrop" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Damla" />
                     <RadioButton x:Name="IntroCubes" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Küpler" />
                     <RadioButton x:Name="IntroDust" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Toz" />
                 </WrapPanel>
-                </StackPanel>
             </StackPanel>
 
             <StackPanel x:Name="DesktopPage">
@@ -1195,9 +1203,11 @@
                     <RadioButton x:Name="EdgeRight" GroupName="DockEdge" Style="{StaticResource ModeToggle}" Content="Sağ"
                                  ToolTip="İkonlar alt alta dizilir; çalan şarkı ve hava durumu bu kenarda gösterilmez" />
                 </WrapPanel>
-                <TextBlock Text="Görev çubuğu modu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6"
-                           ToolTip="Yalnızca alt kenarda çalışır. Görselleştirici çubuğun içinde oynar; Windows görev çubuğu, gizleme seçeneği açık değilse görünür kalır ve çubuk onun üstüne yerleşir." />
-                <WrapPanel>
+                <!-- the taskbar only exists on the bottom edge: on the others the choice dims and says why -->
+                <TextBlock x:Name="TaskbarTitle" Text="Görev çubuğu modu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6"
+                           ToolTipService.ShowOnDisabled="True"
+                           ToolTip="Yalnızca alt kenarda çalışır. Görselleştirici çubuğun içinde oynar; &apos;Windows görev çubuğunu gizle&apos; açık değilse Windows görev çubuğu görünür kalır ve çubuk onun üstüne yerleşir." />
+                <WrapPanel x:Name="TaskbarRow">
                     <RadioButton x:Name="TaskbarOff" GroupName="TaskbarLayout" Style="{StaticResource ModeToggle}" Content="Dock" />
                     <RadioButton x:Name="TaskbarStrip" GroupName="TaskbarLayout" Style="{StaticResource ModeToggle}" Content="Cam şerit"
                                  ToolTip="Tam genişlikte çubuk: ikonlar ortada, saat ve tepsi sağda" />
@@ -1205,7 +1215,7 @@
                                  ToolTip="Tam genişlikte çubuk: ikonlar solda, çalan şarkı sağda saatin yanında" />
                 </WrapPanel>
                 <TextBlock Text="Dock boyutu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -1214,6 +1224,11 @@
                             TickFrequency="0.05" IsSnapToTickEnabled="True" Value="1" />
                     <TextBlock x:Name="DockScaleValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                 </Grid>
+                <!-- a size behaviour, not a way of hiding: it sits with the size -->
+                <CheckBox x:Name="ShrinkToggle"
+                          Style="{StaticResource GlassToggle}"
+                          Content="İmleç uzaktayken küçül"
+                          Margin="0,0,0,10" />
                 <TextBlock Text="Gizleme" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
                 <CheckBox x:Name="AutoHideToggle"
                           Style="{StaticResource GlassToggle}"
@@ -1225,10 +1240,6 @@
                           Content="Tam ekranda dock'u gizle"
                           ToolTip="Öndeki uygulama ekranı kaplayınca dock çekilir; kapalıyken dock hep yerinde kalır"
                           Margin="0,0,0,8" />
-                <CheckBox x:Name="ShrinkToggle"
-                          Style="{StaticResource GlassToggle}"
-                          Content="İmleç uzaktayken küçül"
-                          Margin="0,0,0,8" />
                 <CheckBox x:Name="HideWindowsTaskbarToggle"
                           Style="{StaticResource GlassToggle}"
                           Content="Windows görev çubuğunu gizle"
@@ -1236,7 +1247,7 @@
                 <TextBlock Text="Uyku efekti" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
                 <CheckBox x:Name="DerezzToggle"
                           Style="{StaticResource GlassToggle}"
-                          Content="Küplere ayrılarak uyu" />
+                          Content="Boşta kalınca uyu" />
                 <StackPanel x:Name="DerezzOptions">
                 <TextBlock x:Name="DerezzStyleTitle" Text="Stil" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <WrapPanel x:Name="DerezzStyleRow">

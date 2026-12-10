@@ -72,8 +72,6 @@ public partial class SettingsWindow : Window
                 ClickEffectToggle.Unchecked += (_, _) => cyberClickRow.Visibility = Visibility.Collapsed;
             }
             ClickSoundToggle.Content = "Tıklama sesi";
-            // no cubes here, but the sleep itself can still be turned off so the dock stays
-            DerezzToggle.Content = "Boşta kalınca uyu";
             // the particle sleep belongs to the glass dock
             DerezzStyleTitle.Visibility = Visibility.Collapsed;
             DerezzStyleRow.Visibility = Visibility.Collapsed;
@@ -92,7 +90,8 @@ public partial class SettingsWindow : Window
             // the Cyber themes bring their own colours, surface and click, so these would do nothing here
             foreach (var unused in new UIElement[]
             {
-                EffectTitle, EffectRow, ColorModeTitle, ColorModeRow, PaletteList, RestGlassToggle, ClickScreenToggle, ClickPaintToggle, ClickToneRow, ClickPaletteRow,
+                EffectTitle, EffectRow, ColorModeTitle, ColorModeRow, PaletteList, RestGlassToggle, ClickScreenToggle, ClickPaintToggle,
+                ClickToneTitle, ClickToneRow, ClickPaletteTitle, ClickPaletteRow,
                 SurfaceTitle, SurfaceRow, RimTitle, RimRow, BulgeTitle, BulgeRow, IntroTitle, IntroRow, DerezzCellTitle, DerezzCellRow,
             })
             {
@@ -208,10 +207,18 @@ public partial class SettingsWindow : Window
         ClickRainbow.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Rainbow);
         ClickClear.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Clear);
         ClickIcon.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Icon);
-        // tone, palette and speed shape the click's glass and its sound: without either there is nothing to shape
-        void ShowClickOptions() => ClickOptions.Visibility =
-            ClickEffectToggle.IsChecked == true || ClickSoundToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var toggle in new[] { ClickEffectToggle, ClickSoundToggle })
+        // the tone shapes the click's glass, the resting glass and the sound; the colour the two glasses; the speed
+        // only the click. The LED screen, the oil paint and the cubes change the click itself, so they need it on.
+        void ShowClickOptions()
+        {
+            var click = ClickEffectToggle.IsChecked == true;
+            var rest = RestGlassToggle.IsChecked == true && !Product.Cp77;
+            ClickOptions.Visibility = click || rest || ClickSoundToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            SetLive(click, ClickScreenToggle, ClickPaintToggle, ClickCubesToggle, ClickSpeedTitle, ClickSpeedRow);
+            SetLive(click || rest, ClickPaletteTitle, ClickPaletteRow);
+        }
+
+        foreach (var toggle in new[] { ClickEffectToggle, RestGlassToggle, ClickSoundToggle })
         {
             toggle.Checked += (_, _) => ShowClickOptions();
             toggle.Unchecked += (_, _) => ShowClickOptions();
@@ -714,6 +721,22 @@ public partial class SettingsWindow : Window
 
     private readonly List<(System.Windows.Controls.Primitives.ToggleButton Toggle, VisualizerStyle Look)> _lookToggles = new();
 
+    // what each look's button said before the taskbar note took its place
+    private readonly Dictionary<System.Windows.Controls.Primitives.ToggleButton, object?> _lookTips = new();
+
+    /// <summary>
+    /// A choice that depends on another one that is off: it stays readable where it is, but dims and takes no
+    /// clicks, so it never looks like it took. The styles draw no disabled state of their own, hence the opacity.
+    /// </summary>
+    private static void SetLive(bool live, params UIElement[] parts)
+    {
+        foreach (var part in parts)
+        {
+            part.IsEnabled = live;
+            part.Opacity = live ? 1 : 0.4;
+        }
+    }
+
     /// <summary>
     /// On the taskbar a look that does not fit the 48 DIP bar is not played: its button says so and what plays
     /// instead, so a choice never looks like it took while another look runs.
@@ -724,11 +747,17 @@ public partial class SettingsWindow : Window
         var instead = GlassSettings.Cyber ? "Signal" : "Stardust";
         foreach (var (toggle, look) in _lookToggles)
         {
+            if (!_lookTips.ContainsKey(toggle)) _lookTips[toggle] = toggle.ToolTip;
             var fits = !on || VisualizerWindow.FitsTaskbar(look);
-            toggle.IsEnabled = fits;
+            SetLive(fits, toggle);
             ToolTipService.SetShowOnDisabled(toggle, true);
-            toggle.ToolTip = fits ? null : Loc.T("Görev çubuğu modunda çalışmaz; yerine") + " " + instead + " " + Loc.T("oynar.");
+            // a look that plays keeps its own description; the note replaced it for good before
+            var own = _lookTips[toggle] is string tip ? Loc.T(tip) : _lookTips[toggle];
+            toggle.ToolTip = fits ? own : Loc.T("Görev çubuğu modunda çalışmaz; yerine") + " " + instead + " " + Loc.T("oynar.");
         }
+
+        // the taskbar layouts only exist on the bottom edge
+        SetLive(DockSettings.Edge == DockEdge.Bottom, TaskbarTitle, TaskbarRow);
     }
 
     private void BuildDockControls()
@@ -788,7 +817,6 @@ public partial class SettingsWindow : Window
         VisualizerMilkToggle.IsChecked = GlassSettings.VisualizerMilkFlow;
         VisualizerMilkToggle.Checked += (_, _) => GlassSettings.SetVisualizerMilkFlow(true);
         VisualizerMilkToggle.Unchecked += (_, _) => GlassSettings.SetVisualizerMilkFlow(false);
-        VisualizerMilkToggle.Visibility = Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
         StrandWallpaperToggle.IsChecked = GlassSettings.StrandWallpaper;
         foreach (var (toggle, angle) in new[] { (StrandAngleAuto, 0), (StrandAngle1, 1), (StrandAngle2, 2), (StrandAngle3, 3), (StrandAngle4, 4) })
         {
@@ -796,11 +824,12 @@ public partial class SettingsWindow : Window
             toggle.Checked += (_, _) =>
             {
                 GlassSettings.SetStrandWallpaperAngle(angle);
-                StrandMotionRow.IsEnabled = angle == 0;
+                SetLive(angle == 0, StrandMotionTitle, StrandMotionRow);
             };
         }
 
-        StrandMotionRow.IsEnabled = GlassSettings.StrandWallpaperAngle == 0;
+        // the moves only play while the camera picks its own angles
+        SetLive(GlassSettings.StrandWallpaperAngle == 0, StrandMotionTitle, StrandMotionRow);
         // the angle and the moves are the strand curtain's; the other scenes keep their own camera
         void ShowStrandRows()
         {
@@ -830,16 +859,16 @@ public partial class SettingsWindow : Window
         }
 
         // with the scene off its choices stay readable but dimmed
-        DesktopOptions.IsEnabled = GlassSettings.StrandWallpaper;
+        SetLive(GlassSettings.StrandWallpaper, DesktopOptions);
         StrandWallpaperToggle.Checked += (_, _) =>
         {
             GlassSettings.SetStrandWallpaper(true);
-            DesktopOptions.IsEnabled = true;
+            SetLive(true, DesktopOptions);
         };
         StrandWallpaperToggle.Unchecked += (_, _) =>
         {
             GlassSettings.SetStrandWallpaper(false);
-            DesktopOptions.IsEnabled = false;
+            SetLive(false, DesktopOptions);
         };
         SignalEqualizerToggle.IsChecked = GlassSettings.SignalEqualizer;
         SignalEqualizerToggle.Checked += (_, _) => GlassSettings.SetSignalEqualizer(true);
@@ -926,9 +955,9 @@ public partial class SettingsWindow : Window
         LedOverlayToggle.Checked += (_, _) => GlassSettings.SetLedOverlay(true);
         LedOverlayToggle.Unchecked += (_, _) => GlassSettings.SetLedOverlay(false);
         AutoCycleToggle.IsChecked = GlassSettings.AutoCycle;
-        AutoCycleRow.IsEnabled = GlassSettings.AutoCycle;
-        AutoCycleToggle.Checked += (_, _) => { GlassSettings.SetAutoCycle(true); AutoCycleRow.IsEnabled = true; };
-        AutoCycleToggle.Unchecked += (_, _) => { GlassSettings.SetAutoCycle(false); AutoCycleRow.IsEnabled = false; };
+        SetLive(GlassSettings.AutoCycle, AutoCycleRow);
+        AutoCycleToggle.Checked += (_, _) => { GlassSettings.SetAutoCycle(true); SetLive(true, AutoCycleRow); };
+        AutoCycleToggle.Unchecked += (_, _) => { GlassSettings.SetAutoCycle(false); SetLive(false, AutoCycleRow); };
         foreach (var (button, seconds) in new[] { (AutoCycle30, 30), (AutoCycle60, 60), (AutoCycle180, 180), (AutoCycle300, 300) })
         {
             button.IsChecked = GlassSettings.AutoCycleSeconds == seconds;
@@ -984,18 +1013,23 @@ public partial class SettingsWindow : Window
         };
         DerezzStyleClassic.IsChecked = !AuraSettings.DerezzParticles;
         DerezzStyleParticles.IsChecked = AuraSettings.DerezzParticles;
+        // the cube size is the cube sleep's; the particle river has no cells
+        void ShowDerezzCell() => SetLive(DerezzStyleClassic.IsChecked == true || Product.Cp77, DerezzCellTitle, DerezzCellRow);
         DerezzStyleClassic.Checked += (_, _) =>
         {
             AuraSettings.SetDerezzParticles(false);
+            ShowDerezzCell();
             derezzPreview.Stop();
             derezzPreview.Start();
         };
         DerezzStyleParticles.Checked += (_, _) =>
         {
             AuraSettings.SetDerezzParticles(true);
+            ShowDerezzCell();
             derezzPreview.Stop();
             derezzPreview.Start();
         };
+        ShowDerezzCell();
         DerezzCellSlider.IsEnabled = AuraSettings.Derezz;
         DerezzCellSlider.Value = AuraSettings.DerezzCell;
         DerezzCellValue.Text = AuraSettings.DerezzCell.ToString("0") + " px";
@@ -1097,9 +1131,18 @@ public partial class SettingsWindow : Window
             SignalEqualizerToggle.Visibility = VisualizerLookCyberSignal.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             GlyphNegativeToggle.Visibility = VisualizerLookCyberGlyph.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             LookOptions.Visibility = oled || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
+            // the plugin list belongs to the WebGL look, the MilkDrop flow to the Blade Runner looks: each shows with its owner
+            if (!Floe.Core.Services.Product.Cp77)
+            {
+                PluginOptions.Visibility = VisualizerLookPlugin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            VisualizerMilkToggle.Visibility = Floe.Core.Services.Product.Cp77
+                && _lookToggles.Any(t => t.Toggle.IsChecked == true && t.Look.ToString().StartsWith("CyberBr", StringComparison.Ordinal))
+                ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookOled, VisualizerLookLed, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookChladni, VisualizerLookFireflies, VisualizerLookFerrofluid, VisualizerLookMithril, VisualizerLookWraithWorld,
+        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookOled, VisualizerLookLed, VisualizerLookPlugin, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookChladni, VisualizerLookFireflies, VisualizerLookFerrofluid, VisualizerLookMithril, VisualizerLookWraithWorld,
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
             VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberCircuit, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberCollar, VisualizerLookCyberPulse, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,
@@ -1172,16 +1215,16 @@ public partial class SettingsWindow : Window
         IntroDust.IsChecked = GlassSettings.Intro == NowPlayingIntro.Dust;
         IntroDust.Checked += (_, _) => GlassSettings.SetIntro(NowPlayingIntro.Dust);
 
-        // the colour sliders belong to a custom colour, the cube size to the cubes: each shows with its owner
+        // the colour sliders belong to a custom colour, the cube size to the cubes look: each shows with its owner.
+        // The song intro's cubes keep their own size, so picking them does not bring the visualizer's slider.
         void ShowOwnedOptions()
         {
             CustomColorPanel.Visibility = HologramTintCustom.IsChecked == true || DustColorsCustom.IsChecked == true
                 ? Visibility.Visible : Visibility.Collapsed;
-            CubeSizePanel.Visibility = VisualizerLookCubes.IsChecked == true || IntroCubes.IsChecked == true
-                ? Visibility.Visible : Visibility.Collapsed;
+            CubeSizePanel.Visibility = VisualizerLookCubes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var owner in new[] { HologramTintCustom, DustColorsCustom, VisualizerLookCubes, IntroCubes })
+        foreach (var owner in new[] { HologramTintCustom, DustColorsCustom, VisualizerLookCubes })
         {
             owner.Checked += (_, _) => ShowOwnedOptions();
             owner.Unchecked += (_, _) => ShowOwnedOptions();
@@ -1370,7 +1413,9 @@ public partial class SettingsWindow : Window
                 if (sender is RadioButton { Tag: string id })
                 {
                     VisualizerPlugins.Select(id);
-                    GlassSettings.SetVisualizerLook(VisualizerStyle.Plugin);
+                    // through the look's own button, so it lights up too instead of the old look staying checked
+                    if (VisualizerLookPlugin.IsChecked == true) GlassSettings.SetVisualizerLook(VisualizerStyle.Plugin);
+                    else VisualizerLookPlugin.IsChecked = true;
                 }
             };
             PluginChoices.Children.Add(radio);
