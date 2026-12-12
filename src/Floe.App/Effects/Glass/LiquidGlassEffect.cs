@@ -44,12 +44,15 @@ internal sealed class LiquidGlassEffect : ShaderEffect
     /// <summary>The light's strength: rim light, inner shading, top reflection and caustic.</summary>
     public static readonly DependencyProperty LightProperty = Register(nameof(Light), 1.0, 11);
     public double Light { get => (double)GetValue(LightProperty); set => SetValue(LightProperty, value); }
+    /// <summary>The dock colour the glass is stained with (x, y, z: red, green, blue 0..1) and how much (w; 0: clear).</summary>
+    public static readonly DependencyProperty TintProperty = Register(nameof(Tint), new Point4D(0, 0, 0, 0), 12);
+    public Point4D Tint { get => (Point4D)GetValue(TintProperty); set => SetValue(TintProperty, value); }
 
     internal LiquidGlassEffect()
     {
         PixelShader = Shader.Value;
         foreach (var property in new[] { InputProperty, SizeProperty, CapsuleProperty, RadiusProperty, HoverProperty, BulgeProperty,
-                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, MirrorProperty, LightProperty })
+                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, MirrorProperty, LightProperty, TintProperty })
             UpdateShaderValue(property);
     }
 

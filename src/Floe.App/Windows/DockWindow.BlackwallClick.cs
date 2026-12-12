@@ -14,6 +14,7 @@ public partial class DockWindow
 
     private Image? _blackwallOverlay;
     private Image? _blackwallHidden;
+    private readonly List<Image> _blackwallAside = new();
 
     /// <summary>
     /// The Blackwall click: a copy of the icon carrying the F16 study goes over it for 0.8 s (the hit tears it, the
@@ -44,6 +45,14 @@ public partial class DockWindow
             IsHitTestVisible = false, Effect = effect,
         };
         RenderOptions.SetBitmapScalingMode(overlay, BitmapScalingMode.HighQuality);
+        // the glass dock's resting glass and the active icon's glass loop draw the icon again: they step aside too
+        // (the CP77 dock keeps what it showed before)
+        foreach (var other in grid.Children.OfType<Image>().Where(i => !GlassSettings.Cyber && !ReferenceEquals(i, icon) && i.Visibility == Visibility.Visible).ToArray())
+        {
+            other.Visibility = Visibility.Hidden;
+            _blackwallAside.Add(other);
+        }
+
         grid.Children.Add(overlay);
         // the torn rows would show the icon underneath through their gaps
         icon.Opacity = 0;
@@ -71,5 +80,11 @@ public partial class DockWindow
 
         if (_blackwallHidden is { } icon) icon.Opacity = 1;
         _blackwallHidden = null;
+        foreach (var aside in _blackwallAside)
+        {
+            if (aside.Visibility == Visibility.Hidden) aside.Visibility = Visibility.Visible;
+        }
+
+        _blackwallAside.Clear();
     }
 }

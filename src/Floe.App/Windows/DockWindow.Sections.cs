@@ -303,32 +303,8 @@ public partial class DockWindow
         _showDesktop.Children.Add(_desktopSlab);
         _showDesktop.Children.Add(_desktopEdgeBar);
 
-        _showDesktop.MouseEnter += (_, _) =>
-        {
-            var duration = TimeSpan.FromMilliseconds(160);
-            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            // the windows go down into the line and the line lights up: what a click does
-            _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(DesktopDropDistance, TimeSpan.FromMilliseconds(220))
-            {
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
-            });
-            _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            _desktopSlab.Peek(true);
-        };
-        _showDesktop.MouseLeave += (_, _) =>
-        {
-            var duration = TimeSpan.FromMilliseconds(160);
-            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            });
-            _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, duration) { EasingFunction = ease });
-            _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.75, duration) { EasingFunction = ease });
-            _desktopSlab.Peek(false);
-            _desktopSlab.Pressed(false);
-        };
+        _showDesktop.MouseEnter += (_, _) => ShowDesktopHover(true);
+        _showDesktop.MouseLeave += (_, _) => ShowDesktopHover(false);
         _showDesktop.MouseLeftButtonDown += (_, _) => _desktopSlab.Pressed(true);
         _showDesktop.MouseLeftButtonUp += (_, e) =>
         {
@@ -337,6 +313,34 @@ public partial class DockWindow
             DesktopController.ShowDesktop();
         };
         UpdateDesktopGlyph();
+    }
+
+    // the cursor over the button, or a drag held over it (DockWindow.DragDrop)
+    private void ShowDesktopHover(bool on)
+    {
+        var duration = TimeSpan.FromMilliseconds(160);
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        if (on)
+        {
+            // the windows go down into the line and the line lights up: what a click does
+            _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(DesktopDropDistance, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+            });
+            _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
+            _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
+            _desktopSlab.Peek(true);
+            return;
+        }
+
+        _desktopDrop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+        _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, duration) { EasingFunction = ease });
+        _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.75, duration) { EasingFunction = ease });
+        _desktopSlab.Peek(false);
+        _desktopSlab.Pressed(false);
     }
 
     // far enough that the windows' top row passes the line, so nothing of them is left above it

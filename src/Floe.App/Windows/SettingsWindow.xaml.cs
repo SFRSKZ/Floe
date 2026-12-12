@@ -27,7 +27,7 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         Title = Product.Name + " " + Loc.T("Ayarları");
-        // each product hides the themes and looks the other one owns; the Cyber code stays in both builds
+        // the CP77 profile hides the glass themes' looks; the glass profile offers the CP77 looks and desktop scenes too
         if (Product.Cp77)
         {
             // the plugins are the glass themes' web looks; the cyber theme plays its own strips
@@ -39,38 +39,6 @@ public partial class SettingsWindow : Window
             }
 
             TabLook.Content = "Stüdyo";
-            ClickEffectToggle.Content = "Tıklama efekti";
-            if (ClickEffectToggle.Parent is Panel clickParent)
-            {
-                var cyberClickRow = new WrapPanel
-                {
-                    Margin = new Thickness(0, 6, 0, 0),
-                    Visibility = AuraSettings.ClickEffect ? Visibility.Visible : Visibility.Collapsed,
-                };
-                var clickStyles = new (CyberClickStyle Style, string Label)[]
-                {
-                    (CyberClickStyle.Glitch, "Relic glitch"),
-                    (CyberClickStyle.Datamosh, "Sütun akması"),
-                    (CyberClickStyle.BitCrush, "Bit crush"),
-                    (CyberClickStyle.Hex, "Hex dökümü"),
-                    (CyberClickStyle.Blackwall, "Blackwall"),
-                };
-                foreach (var (clickStyle, label) in clickStyles)
-                {
-                    var option = new RadioButton
-                    {
-                        GroupName = "CyberClick",
-                        Style = (Style)FindResource("ModeToggle"),
-                        Content = label,
-                        IsChecked = AuraSettings.CyberClick == clickStyle,
-                    };
-                    option.Checked += (_, _) => AuraSettings.SetCyberClick(clickStyle);
-                    cyberClickRow.Children.Add(option);
-                }
-                clickParent.Children.Insert(clickParent.Children.IndexOf(ClickEffectToggle) + 1, cyberClickRow);
-                ClickEffectToggle.Checked += (_, _) => cyberClickRow.Visibility = Visibility.Visible;
-                ClickEffectToggle.Unchecked += (_, _) => cyberClickRow.Visibility = Visibility.Collapsed;
-            }
             ClickSoundToggle.Content = "Tıklama sesi";
             // the particle sleep belongs to the glass dock
             DerezzStyleTitle.Visibility = Visibility.Collapsed;
@@ -87,7 +55,7 @@ public partial class SettingsWindow : Window
             // the Cyber themes bring their own colours, surface and click, so these would do nothing here
             foreach (var unused in new UIElement[]
             {
-                EffectTitle, EffectRow, ColorModeTitle, ColorModeRow, PaletteList, RestGlassToggle, ClickScreenToggle, ClickPaintToggle,
+                EffectTitle, EffectRow, ColorModeTitle, ColorModeRow, PaletteList, ClickScreenToggle, ClickPaintToggle,
                 ClickPaletteTitle, ClickPaletteRow,
                 SurfaceTitle, SurfaceRow, RimTitle, RimRow, BulgeTitle, BulgeRow, IntroTitle, IntroRow, DerezzCellTitle, DerezzCellRow,
             })
@@ -101,48 +69,6 @@ public partial class SettingsWindow : Window
             // the glass sound is gone; the CP77 click keeps its own sound
             ClickSoundToggle.Visibility = Visibility.Collapsed;
             FilmGrainToggle.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberSignal.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBlackwall.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberCircuit.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberGlyph.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberRain.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberSamurai.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberSandevistan.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBreach.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberCollar.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberPulse.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberRift.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberZiggurat.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberNetdive.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberRedline.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberJaws.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBlackwallCinder.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberArasakaOs.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBraindanceSuite.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberApogee.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberCantoDaemon.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberNightCity.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberTraumaTeam.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberLiquidChrome.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberDogtownFlir.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberMonowire.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberStrands.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberQuadra.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrHorizon.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrLightBands.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrHangingFlames.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrWarmColumns.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrGlitchBlocks.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrFrostPanels.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrLedColumns.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrBarcode.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrLances.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrGreenOrbs.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrSmokeColumns.Visibility = Visibility.Collapsed;
-            VisualizerLookCyberBrScanColumns.Visibility = Visibility.Collapsed;
-            // the desktop scenes are the Cyber dock's alone
-            TabDesktop.Visibility = Visibility.Collapsed;
-            DesktopPage.Visibility = Visibility.Collapsed;
         }
         ApplyChrome();
         GlassSettings.Changed += ApplyChromeOnUi;
@@ -177,9 +103,6 @@ public partial class SettingsWindow : Window
         ClickEffectToggle.IsChecked = AuraSettings.ClickEffect;
         ClickEffectToggle.Checked += (_, _) => AuraSettings.SetClickEffect(true);
         ClickEffectToggle.Unchecked += (_, _) => AuraSettings.SetClickEffect(false);
-        RestGlassToggle.IsChecked = AuraSettings.RestGlass;
-        RestGlassToggle.Checked += (_, _) => AuraSettings.SetRestGlass(true);
-        RestGlassToggle.Unchecked += (_, _) => AuraSettings.SetRestGlass(false);
         ClickScreenToggle.IsChecked = AuraSettings.ClickScreen;
         ClickScreenToggle.Checked += (_, _) => AuraSettings.SetClickScreen(true);
         ClickScreenToggle.Unchecked += (_, _) => AuraSettings.SetClickScreen(false);
@@ -199,23 +122,24 @@ public partial class SettingsWindow : Window
         ClickRainbow.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Rainbow);
         ClickClear.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Clear);
         ClickIcon.Checked += (_, _) => AuraSettings.SetClickPalette(ClickPalette.Icon);
-        // the colour shapes the click's glass and the resting glass, the speed only the click (CP77: its sound shows the
-        // panel too). The LED screen and the oil paint change the click itself, so they need it on.
+        // the colour shapes the glass drop, the speed any click (CP77: its sound shows the panel too). The LED screen,
+        // the oil paint and the colour change the glass drop itself, so they need it on and picked over the CP77 clicks.
         void ShowClickOptions()
         {
             var click = ClickEffectToggle.IsChecked == true;
-            var rest = RestGlassToggle.IsChecked == true && !Product.Cp77;
-            ClickOptions.Visibility = click || rest || (ClickSoundToggle.IsChecked == true && Product.Cp77) ? Visibility.Visible : Visibility.Collapsed;
-            SetLive(click, ClickScreenToggle, ClickPaintToggle, ClickSpeedTitle, ClickSpeedRow);
-            SetLive(click || rest, ClickPaletteTitle, ClickPaletteRow);
+            var drop = click && !Product.Cp77 && !AuraSettings.GlassCyberClick;
+            ClickOptions.Visibility = click || (ClickSoundToggle.IsChecked == true && Product.Cp77) ? Visibility.Visible : Visibility.Collapsed;
+            SetLive(drop, ClickScreenToggle, ClickPaintToggle, ClickPaletteTitle, ClickPaletteRow);
+            SetLive(click, ClickSpeedTitle, ClickSpeedRow);
         }
 
-        foreach (var toggle in new[] { ClickEffectToggle, RestGlassToggle, ClickSoundToggle })
+        foreach (var toggle in new[] { ClickEffectToggle, ClickSoundToggle })
         {
             toggle.Checked += (_, _) => ShowClickOptions();
             toggle.Unchecked += (_, _) => ShowClickOptions();
         }
 
+        BuildClickStyles(ShowClickOptions);
         ShowClickOptions();
         ClickSpeedSlider.Value = AuraSettings.ClickSpeed;
         ClickSpeedValue.Text = AuraSettings.ClickSpeed.ToString("0.0") + "x";
@@ -729,6 +653,62 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
+    /// The click's style under its switch, shown while the click is on: the CP77 profile picks among its five clicks,
+    /// the glass profile among its glass drop and the same five. <paramref name="changed"/> runs after each pick.
+    /// </summary>
+    private void BuildClickStyles(Action changed)
+    {
+        ClickEffectToggle.Content = "Tıklama efekti";
+        if (ClickEffectToggle.Parent is not Panel clickParent) return;
+
+        var row = new WrapPanel
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            Visibility = AuraSettings.ClickEffect ? Visibility.Visible : Visibility.Collapsed,
+        };
+
+        void Add(string label, bool picked, Action pick)
+        {
+            var option = new RadioButton
+            {
+                GroupName = "ClickStyle",
+                Style = (Style)FindResource("ModeToggle"),
+                Content = label,
+                IsChecked = picked,
+            };
+            option.Checked += (_, _) =>
+            {
+                pick();
+                changed();
+            };
+            row.Children.Add(option);
+        }
+
+        var cyber = Product.Cp77;
+        if (!cyber) Add("Cam damla", !AuraSettings.GlassCyberClick, () => AuraSettings.SetGlassCyberClick(false));
+        var styles = new (CyberClickStyle Style, string Label)[]
+        {
+            (CyberClickStyle.Glitch, "Relic glitch"),
+            (CyberClickStyle.Datamosh, "Sütun akması"),
+            (CyberClickStyle.BitCrush, "Bit crush"),
+            (CyberClickStyle.Hex, "Hex dökümü"),
+            (CyberClickStyle.Blackwall, "Blackwall"),
+        };
+        foreach (var (style, label) in styles)
+        {
+            Add(label, (cyber || AuraSettings.GlassCyberClick) && AuraSettings.CyberClick == style, () =>
+            {
+                AuraSettings.SetCyberClick(style);
+                if (!cyber) AuraSettings.SetGlassCyberClick(true);
+            });
+        }
+
+        clickParent.Children.Insert(clickParent.Children.IndexOf(ClickEffectToggle) + 1, row);
+        ClickEffectToggle.Checked += (_, _) => row.Visibility = Visibility.Visible;
+        ClickEffectToggle.Unchecked += (_, _) => row.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
     /// On the taskbar a look that does not fit the 48 DIP bar is not played, so it leaves the list there and comes
     /// back on the dock. Looks the profile never offers stay hidden either way.
     /// </summary>
@@ -836,7 +816,7 @@ public partial class SettingsWindow : Window
             };
         }
 
-        if (Floe.Core.Services.Product.Cp77) ShowStrandRows();
+        ShowStrandRows();
         foreach (var (toggle, motion) in new[] { (StrandMotionGlide, StrandMotion.Glide), (StrandMotionFocus, StrandMotion.Focus),
             (StrandMotionFlight, StrandMotion.Flight), (StrandMotionDive, StrandMotion.Dive), (StrandMotionFocusFlight, StrandMotion.FocusFlight) })
         {
@@ -1063,7 +1043,7 @@ public partial class SettingsWindow : Window
             (VisualizerLookCyberBraindanceSuite, VisualizerStyle.CyberBraindanceSuite), (VisualizerLookCyberApogee, VisualizerStyle.CyberApogee),
             (VisualizerLookCyberCantoDaemon, VisualizerStyle.CyberCantoDaemon), (VisualizerLookCyberNightCity, VisualizerStyle.CyberNightCity),
             (VisualizerLookCyberTraumaTeam, VisualizerStyle.CyberTraumaTeam), (VisualizerLookCyberLiquidChrome, VisualizerStyle.CyberLiquidChrome),
-            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra),
+            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberNeonGlass, VisualizerStyle.CyberNeonGlass), (VisualizerLookCyberRibbonGlass, VisualizerStyle.CyberRibbonGlass),
             (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrHangingFlames, VisualizerStyle.CyberBrHangingFlames), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrGlitchBlocks, VisualizerStyle.CyberBrGlitchBlocks), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns) })
         {
             toggle.IsChecked = GlassSettings.VisualizerLook == look;
@@ -1091,7 +1071,7 @@ public partial class SettingsWindow : Window
             (VisualizerLookCyberBraindanceSuite, VisualizerStyle.CyberBraindanceSuite), (VisualizerLookCyberApogee, VisualizerStyle.CyberApogee),
             (VisualizerLookCyberCantoDaemon, VisualizerStyle.CyberCantoDaemon), (VisualizerLookCyberNightCity, VisualizerStyle.CyberNightCity),
             (VisualizerLookCyberTraumaTeam, VisualizerStyle.CyberTraumaTeam), (VisualizerLookCyberLiquidChrome, VisualizerStyle.CyberLiquidChrome),
-            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra),
+            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberNeonGlass, VisualizerStyle.CyberNeonGlass), (VisualizerLookCyberRibbonGlass, VisualizerStyle.CyberRibbonGlass),
             (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrHangingFlames, VisualizerStyle.CyberBrHangingFlames), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrGlitchBlocks, VisualizerStyle.CyberBrGlitchBlocks), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns),
         });
         MarkTaskbarLooks();
@@ -1106,15 +1086,16 @@ public partial class SettingsWindow : Window
             OledColourToggle.Visibility = led ? Visibility.Collapsed : Visibility.Visible;
             SignalEqualizerToggle.Visibility = VisualizerLookCyberSignal.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             GlyphNegativeToggle.Visibility = VisualizerLookCyberGlyph.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            LookOptions.Visibility = oled || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
+            // the effect colour is the glass looks'; the CP77 looks bring their own colours
+            var cyberPicked = _lookToggles.Any(t => t.Toggle.IsChecked == true && GlassSettings.IsCyberLook(t.Look));
+            LookOptions.Visibility = oled || cyberPicked || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
             // the plugin list belongs to the WebGL look, the MilkDrop flow to the Blade Runner looks: each shows with its owner
             if (!Floe.Core.Services.Product.Cp77)
             {
                 PluginOptions.Visibility = VisualizerLookPlugin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             }
 
-            VisualizerMilkToggle.Visibility = Floe.Core.Services.Product.Cp77
-                && _lookToggles.Any(t => t.Toggle.IsChecked == true && t.Look.ToString().StartsWith("CyberBr", StringComparison.Ordinal))
+            VisualizerMilkToggle.Visibility = _lookToggles.Any(t => t.Toggle.IsChecked == true && t.Look.ToString().StartsWith("CyberBr", StringComparison.Ordinal))
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -1122,7 +1103,7 @@ public partial class SettingsWindow : Window
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
             VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberCircuit, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberCollar, VisualizerLookCyberPulse, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,
-            VisualizerLookCyberBlackwallCinder, VisualizerLookCyberArasakaOs, VisualizerLookCyberBraindanceSuite, VisualizerLookCyberApogee, VisualizerLookCyberCantoDaemon, VisualizerLookCyberNightCity, VisualizerLookCyberTraumaTeam, VisualizerLookCyberLiquidChrome, VisualizerLookCyberDogtownFlir, VisualizerLookCyberMonowire, VisualizerLookCyberStrands, VisualizerLookCyberQuadra,
+            VisualizerLookCyberBlackwallCinder, VisualizerLookCyberArasakaOs, VisualizerLookCyberBraindanceSuite, VisualizerLookCyberApogee, VisualizerLookCyberCantoDaemon, VisualizerLookCyberNightCity, VisualizerLookCyberTraumaTeam, VisualizerLookCyberLiquidChrome, VisualizerLookCyberDogtownFlir, VisualizerLookCyberMonowire, VisualizerLookCyberStrands, VisualizerLookCyberQuadra, VisualizerLookCyberNeonGlass, VisualizerLookCyberRibbonGlass,
             VisualizerLookCyberBrHorizon, VisualizerLookCyberBrLightBands, VisualizerLookCyberBrHangingFlames, VisualizerLookCyberBrWarmColumns, VisualizerLookCyberBrGlitchBlocks, VisualizerLookCyberBrFrostPanels, VisualizerLookCyberBrLedColumns, VisualizerLookCyberBrBarcode, VisualizerLookCyberBrLances, VisualizerLookCyberBrGreenOrbs, VisualizerLookCyberBrSmokeColumns, VisualizerLookCyberBrScanColumns })
         {
             look.Checked += (_, _) => ShowLookOptions();

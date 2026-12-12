@@ -774,6 +774,7 @@
                         <RowDefinition Height="28" />
                         <RowDefinition Height="28" />
                         <RowDefinition Height="28" />
+                        <RowDefinition Height="28" />
                     </Grid.RowDefinitions>
                     <TextBlock Text="Ton" Foreground="#C8FFFFFF" FontSize="12" VerticalAlignment="Center" />
                     <Slider x:Name="DockHue" Grid.Column="1" Style="{StaticResource ColorSlider}" Minimum="0" Maximum="360" />
@@ -781,6 +782,9 @@
                     <Slider x:Name="DockSaturation" Grid.Row="1" Grid.Column="1" Style="{StaticResource ColorSlider}" Minimum="0" Maximum="1" />
                     <TextBlock Grid.Row="2" Text="Parlaklık" Foreground="#C8FFFFFF" FontSize="12" VerticalAlignment="Center" />
                     <Slider x:Name="DockValue" Grid.Row="2" Grid.Column="1" Style="{StaticResource ColorSlider}" Minimum="0.05" Maximum="1" />
+                    <TextBlock Grid.Row="3" Text="Yoğunluk" Foreground="#C8FFFFFF" FontSize="12" VerticalAlignment="Center"
+                               ToolTip="Az: şeffaf cam, rengin sadece tonu; çok: camı renk doldurur" />
+                    <Slider x:Name="DockTint" Grid.Row="3" Grid.Column="1" Style="{StaticResource ColorSlider}" Minimum="0.1" Maximum="1" />
                 </Grid>
                 <Border x:Name="FilmGrainGap" Height="6" />
                 <CheckBox x:Name="FilmGrainToggle"
@@ -865,10 +869,8 @@
                 <CheckBox x:Name="ClickPaintToggle" Style="{StaticResource GlassToggle}" Content="Yağlı boya (Van Gogh)" Margin="0,6,0,0"
                           ToolTipService.ShowOnDisabled="True"
                           ToolTip="Cam yerine ikon, kendi renkleriyle kalın, dönen fırça darbelerine dönüşür" />
-                <CheckBox x:Name="RestGlassToggle" Style="{StaticResource GlassToggle}" Content="İkonlarda cam plaka" Margin="0,6,0,0"
-                          ToolTip="Tıklamanın bıraktığı cam, her ikonun etrafında hep durur" />
                 <CheckBox x:Name="ClickSoundToggle" Style="{StaticResource GlassToggle}" Content="Cam sesi" Margin="0,6,0,0" />
-                <!-- only while the click or the resting glass uses them (CP77: the click or its sound): these shape nothing else -->
+                <!-- only while the click uses them (CP77: the click or its sound): these shape nothing else -->
                 <StackPanel x:Name="ClickOptions">
                 <TextBlock x:Name="ClickPaletteTitle" Text="Cam rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <WrapPanel x:Name="ClickPaletteRow">
@@ -990,6 +992,10 @@
                                  ToolTip="Noktalı tellerden kızıl perde: müzikle dalgalanan, vuruşta saçılan hatlar ve mavi gölge" />
                     <RadioButton x:Name="VisualizerLookCyberQuadra" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Quadra"
                                  ToolTip="Quadra Turbo-R arka lambası: piyano siyahı çıtalar arasında beş kalın kırmızı lamba sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
+                    <RadioButton x:Name="VisualizerLookCyberNeonGlass" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Neon Cam"
+                                 ToolTip="Ödül töreni sahnesindeki amber ekran: yivli camın ardında neon karalama ve kayan yankıları; kick yeni çizgi atar, trampet beyaz ısı verir, bas camı büker, tiz yiv kenarlarında parlar" />
+                    <RadioButton x:Name="VisualizerLookCyberRibbonGlass" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Kurdele Cam"
+                                 ToolTip="Yivli camın ardında ince tellerden örülmüş altın kurdeleler: kick&apos;te dışa doğru takla atar, yan dönünce teller parlak bir kıvrımda sıkışır, bas camı büker" />
                     <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
                                  ToolTip="Bladerunner: noktalardan oluşan yeşil-turkuaz cam şişeler, sesle dolup boşalır, şekilleri sürekli akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrLightBands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Işık bantları"

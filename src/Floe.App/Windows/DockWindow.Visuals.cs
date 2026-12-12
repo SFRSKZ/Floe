@@ -64,9 +64,15 @@ public partial class DockWindow
 
         if (GlassSettings.DockColor is { } tint)
         {
-            // the chosen colour over the surface: enough of it to read as the dock's colour, the desktop still behind
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xB4, tint.R, tint.G, tint.B), 0.0));
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xC4, tint.R, tint.G, tint.B), 1.0));
+            // The glass is stained with the colour itself (LiquidGlass Tint), so over it only a light wash: a near-opaque
+            // coat hid the desktop and took the glass away. Without the glass shader (a side edge, a menu) the wash
+            // alone still reads as the colour. The opaque surfaces keep their solid plate.
+            // How much of it follows the strength picked beside the colour: at the lowest about the clear glass's own coat.
+            bool solid = GlassSettings.Surface is DockSurface.Graphite;
+            byte top = solid ? (byte)0xEC : (byte)Math.Round(0x50 * GlassSettings.DockTint);
+            byte bottom = solid ? (byte)0xF2 : (byte)Math.Round(0x60 * GlassSettings.DockTint);
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(top, tint.R, tint.G, tint.B), 0.0));
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(bottom, tint.R, tint.G, tint.B), 1.0));
             brush.Freeze();
             return brush;
         }
@@ -258,11 +264,13 @@ public partial class DockWindow
 
     private void ApplyGlassSettings()
     {
-        if (_appliedTheme != GlassSettings.Theme || _appliedSurface != GlassSettings.Surface || _appliedDockColor != GlassSettings.DockColor || _appliedCyberLook != CyberLook.Current || _appliedCut != GlassSettings.CyberCut)
+        if (_appliedTheme != GlassSettings.Theme || _appliedSurface != GlassSettings.Surface || _appliedDockColor != GlassSettings.DockColor
+            || !_appliedDockTint.Equals(GlassSettings.DockTint) || _appliedCyberLook != CyberLook.Current || _appliedCut != GlassSettings.CyberCut)
         {
             _appliedTheme = GlassSettings.Theme;
             _appliedSurface = GlassSettings.Surface;
             _appliedDockColor = GlassSettings.DockColor;
+            _appliedDockTint = GlassSettings.DockTint;
             _appliedCyberLook = CyberLook.Current;
             _appliedCut = GlassSettings.CyberCut;
             // the Cyber themes need room for the decals, and only a rebuild sizes the window
@@ -534,6 +542,8 @@ public partial class DockWindow
         return effect;
     }
 
+    private double _appliedDockTint = double.NaN;
+
     // What the surface does to the layers under the icons: how much of the blurred desktop shows, whether the
     // sheen catches light, and how far the shadow reaches. The brushes themselves come from Build*Brush.
     private void ApplySurface()
@@ -564,6 +574,10 @@ public partial class DockWindow
                 _ => (0.0, 0.0),
             };
             _liquidMirror = double.NaN;
+            // the picked colour stains the glass itself, so the desktop stays seen through it (BuildGlassBrush only washes)
+            _liquid.Tint = GlassSettings.DockColor is { } tint && !GlassSettings.Cyber
+                ? new Point4D(tint.R / 255.0, tint.G / 255.0, tint.B / 255.0, GlassSettings.DockTint)
+                : new Point4D(0, 0, 0, 0);
             UpdateLiquidGlass();
         }
         _sheen.Opacity = surface switch

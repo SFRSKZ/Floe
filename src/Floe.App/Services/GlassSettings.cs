@@ -147,6 +147,9 @@ public enum VisualizerStyle
     CyberBrScanColumns,
     // the Quadra Turbo-R's tail light as a brake light for the music
     CyberQuadra,
+    // the amber stage screen of the 2026 Game Awards seen through reeded glass: a neon scribble and twisting ribbons
+    CyberNeonGlass,
+    CyberRibbonGlass,
     // retired (5.12.2026); the name stays so an old settings file still reads
     CyberAldecaldos,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
@@ -307,6 +310,11 @@ public static class GlassSettings
     /// <summary>The dock's own colour, or null for what the surface gives it.</summary>
     public static Color? DockColor { get; private set; }
 
+    /// <summary>How much of <see cref="DockColor"/> the glass takes, 0.1 .. 1: low is clear glass with a hint of the colour.</summary>
+    public static double DockTint { get; private set; } = DefaultDockTint;
+
+    private const double DefaultDockTint = 0.35;
+
     /// <summary>The studio's colours beside <see cref="DockColor"/>; null keeps Yellow HUD's own.</summary>
     public static Color? CyberAccent { get; private set; }
 
@@ -417,6 +425,7 @@ public static class GlassSettings
             DustColors = Enum.TryParse<DustPalette>(model.DustColors, true, out var dust) ? dust : DustPalette.Tint;
             if (TryParseColor(model.CustomTint, out var custom)) CustomTint = custom;
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
+            DockTint = model.DockTint <= 0 ? DefaultDockTint : Math.Clamp(model.DockTint, 0.1, 1);
             if (TryParseColor(model.CyberAccent, out var cyberAccent)) CyberAccent = cyberAccent;
             if (TryParseColor(model.CyberStrip, out var cyberStrip)) CyberStrip = cyberStrip;
             if (TryParseColor(model.CyberInk, out var cyberInk)) CyberInk = cyberInk;
@@ -484,7 +493,8 @@ public static class GlassSettings
             }
 
             if (Theme == DockTheme.CyberHud) Theme = DockTheme.None;
-            if (IsCyberLook(VisualizerLook) || IsRetiredLook(VisualizerLook)) VisualizerLook = VisualizerStyle.Stardust;
+            // the CP77 looks play here too; only the ones taken off the pickers fall back
+            if (IsDroppedCyberLook(VisualizerLook) || IsRetiredLook(VisualizerLook)) VisualizerLook = VisualizerStyle.Stardust;
             // the visualizer draws on the GPU only; the CPU fallback and the LED screen glass left the settings
             GpuVisualizer = true;
             LedOverlay = false;
@@ -514,7 +524,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass;
 
     internal static void PreviewTheme(DockTheme theme)
     {
@@ -774,6 +784,15 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetDockTint(double tint)
+    {
+        tint = Math.Clamp(tint, 0.1, 1);
+        if (Math.Abs(DockTint - tint) < 0.005) return;
+        DockTint = tint;
+        SaveSoon();
+        RaiseChanged();
+    }
+
     public static void SetAutoCycle(bool on)
     {
         if (AutoCycle == on) return;
@@ -1025,6 +1044,7 @@ public static class GlassSettings
                 DustColors = DustColors.ToString(),
                 CustomTint = Hex(CustomTint),
                 DockColor = DockColor is { } dockColor ? Hex(dockColor) : null,
+                DockTint = DockTint,
                 CyberAccent = CyberAccent is { } cyberAccent ? Hex(cyberAccent) : null,
                 CyberStrip = CyberStrip is { } cyberStrip ? Hex(cyberStrip) : null,
                 CyberInk = CyberInk is { } cyberInk ? Hex(cyberInk) : null,
@@ -1136,6 +1156,8 @@ public static class GlassSettings
         public string? CustomTint { get; set; }
 
         public string? DockColor { get; set; }
+
+        public double DockTint { get; set; }
 
         public string? CyberAccent { get; set; }
 

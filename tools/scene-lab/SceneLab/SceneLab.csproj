@@ -22,7 +22,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <NoWarn>$(NoWarn);NU1900</NoWarn>
     <!-- two layouts: the workspace lab has the source snapshot next to it, the copy inside the project does not -->
-    <FloeBuild Condition="'$(FloeBuild)' == '' and Exists('..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0\Floe.dll')">..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0</FloeBuild>
+    <FloeBuild Condition="'$(FloeBuild)' == '' and (Exists('..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0\Floe.dll') or Exists('..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0\FloeOne.dll'))">..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0</FloeBuild>
     <FloeBuild Condition="'$(FloeBuild)' == ''">..\..\..\src\Floe.App\bin\Release\net8.0-windows10.0.22621.0</FloeBuild>
   </PropertyGroup>
 
@@ -38,7 +38,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Floe">
+    <!-- the app assembly was renamed FloeOne.dll with Floe One; older snapshots still have Floe.dll -->
+    <Reference Include="FloeOne" Condition="Exists('$(FloeBuild)\FloeOne.dll')">
+      <HintPath>$(FloeBuild)\FloeOne.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Floe" Condition="!Exists('$(FloeBuild)\FloeOne.dll')">
       <HintPath>$(FloeBuild)\Floe.dll</HintPath>
       <Private>true</Private>
     </Reference>

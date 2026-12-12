@@ -136,8 +136,8 @@ public static class AuraSettings
     /// <summary>The click's glass shows the icon as an LED screen of light dots instead of clear glass.</summary>
     public static bool ClickScreen { get; private set; }
 
-    /// <summary>Every icon at rest sits in the glass a click leaves behind, held still.</summary>
-    public static bool RestGlass { get; private set; } = true;
+    /// <summary>Every icon at rest sits in the glass a click leaves behind, held still. Left the settings: always off.</summary>
+    public static bool RestGlass { get; private set; }
 
     /// <summary>The click as Van Gogh's brush: swirling impasto strokes of the icon's own colours.</summary>
     public static bool ClickPaint { get; private set; }
@@ -156,6 +156,9 @@ public static class AuraSettings
     };
 
     public static CyberClickStyle CyberClick { get; private set; } = CyberClickStyle.Glitch;
+
+    /// <summary>The glass profile plays the picked CP77 click (<see cref="CyberClick"/>) instead of its glass drop.</summary>
+    public static bool GlassCyberClick { get; private set; }
 
     public static CyberActiveStyle CyberActive { get; private set; } = CyberActiveStyle.GlitchLines;
 
@@ -195,12 +198,14 @@ public static class AuraSettings
             ClickEffect = model.ClickEffect;
             ClickSound = model.ClickSound;
             ClickScreen = model.ClickScreen;
-            RestGlass = model.RestGlass;
             ClickPaint = model.ClickPaint;
-            // the cube shatter and the click tone left the settings: an old file must not keep them on with no switch
+            // the cube shatter, the glass plate on the icons and the click tone left the settings: an old file must not
+            // keep them on with no switch
             ClickCubes = false;
+            RestGlass = false;
             ClickTone = ClickTone.Dark;
             CyberClick = Enum.TryParse<CyberClickStyle>(model.CyberClick, true, out var cc) && Enum.IsDefined(cc) ? cc : CyberClickStyle.Glitch;
+            GlassCyberClick = model.GlassCyberClick;
             CyberActive = Enum.TryParse<CyberActiveStyle>(model.CyberActive, true, out var ca) && Enum.IsDefined(ca) ? ca : CyberActiveStyle.GlitchLines;
             ClickPalette = Enum.TryParse<ClickPalette>(model.ClickPalette, true, out var palette) && Enum.IsDefined(palette) ? palette : ClickPalette.Clear;
             ClickSpeed = model.ClickSpeed <= 0 ? 1.0 : Math.Clamp(model.ClickSpeed, 0.5, 2.0);
@@ -282,6 +287,14 @@ public static class AuraSettings
     {
         if (CyberClick == style) return;
         CyberClick = style;
+        Save();
+        Changed?.Invoke();
+    }
+
+    public static void SetGlassCyberClick(bool enabled)
+    {
+        if (GlassCyberClick == enabled) return;
+        GlassCyberClick = enabled;
         Save();
         Changed?.Invoke();
     }
@@ -431,6 +444,7 @@ public static class AuraSettings
                 ClickCubes = ClickCubes,
                 ClickTone = ClickTone.ToString(),
                 CyberClick = CyberClick.ToString(),
+                GlassCyberClick = GlassCyberClick,
                 CyberActive = CyberActive.ToString(),
                 ClickPalette = ClickPalette.ToString(),
                 ClickSpeed = ClickSpeed,
@@ -469,6 +483,8 @@ public static class AuraSettings
         public string ClickTone { get; set; } = nameof(global::Floe.App.Services.ClickTone.Dark);
 
         public string? CyberClick { get; set; }
+
+        public bool GlassCyberClick { get; set; }
 
         public string? CyberActive { get; set; }
 

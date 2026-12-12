@@ -17,6 +17,8 @@ float Bevel : register(c9);
 float Mirror : register(c10);
 // the light's strength: rim light, inner shading, top reflection, caustic (0: plain refracting glass)
 float Light : register(c11);
+// the dock colour picked in the settings (rgb 0..1) and how much of it the glass takes (a; 0: clear glass)
+float4 Tint : register(c12);
 
 // The look is Liquid Glass UI's (github.com/bilalgursen/liquid-glass, MIT, (c) 2026 Bilal Abdullah Gursen):
 // its clear glass's bevel height field, inward bend, inner shading, rim light, top reflection, rim mirror and
@@ -63,6 +65,17 @@ float3 Vibrant(float3 color)
     return saturate(0.06 + luminance * 0.88 + (color - luminance) * 1.5);
 }
 
+// Coloured glass: the desktop comes through filtered by the glass's hue, so it stays seen through the colour, and a
+// little of the colour's own light is scattered in, so a dark desktop still reads as the colour. A darker colour lets
+// less through.
+float3 Stain(float3 color)
+{
+    float v = max(max(Tint.r, Tint.g), Tint.b);
+    float3 filter = Tint.rgb / max(v, 0.001);
+    float3 stained = color * filter * (0.5 + 0.8 * v) + Tint.rgb * 0.32;
+    return lerp(color, saturate(stained), Tint.a);
+}
+
 float4 main(float2 uv : TEXCOORD0) : COLOR0
 {
     float2 p = uv * Size;
@@ -87,8 +100,9 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float2 bend = -dir * 44 * U * Refraction * pow(saturate(edge), 1.6);
     float split = Dispersion * 0.35;
     float3 glass = float3(Back(p + bend * (1 + split)).r, Back(p + bend).g, Back(p + bend * (1 - split)).b);
-    glass = Vibrant(glass / max(alpha, 0.0001));
-    float3 plain = Vibrant(Back(p) / max(alpha, 0.0001));
+    // the colour goes into what the glass lets through; the rim light and reflections on top stay white
+    glass = Stain(Vibrant(glass / max(alpha, 0.0001)));
+    float3 plain = Stain(Vibrant(Back(p) / max(alpha, 0.0001)));
 
     // Top reflection: the upper half a touch dimmer and cooler.
     float2 middle = Capsule.xy + Capsule.zw * 0.5;

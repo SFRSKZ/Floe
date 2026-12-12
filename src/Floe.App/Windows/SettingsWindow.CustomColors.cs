@@ -68,6 +68,7 @@ public partial class SettingsWindow
         DockHue.Value = h;
         DockSaturation.Value = s;
         DockValue.Value = Math.Max(DockValue.Minimum, v);
+        DockTint.Value = GlassSettings.DockTint;
         DockColorToggle.IsChecked = GlassSettings.DockColor is not null;
         _syncingDockColor = false;
         DockColorPicker.Visibility = GlassSettings.DockColor is null ? Visibility.Collapsed : Visibility.Visible;
@@ -76,6 +77,7 @@ public partial class SettingsWindow
         DockHue.ValueChanged += (_, _) => DockColorChanged();
         DockSaturation.ValueChanged += (_, _) => DockColorChanged();
         DockValue.ValueChanged += (_, _) => DockColorChanged();
+        DockTint.ValueChanged += (_, _) => DockColorChanged();
         DockColorToggle.Checked += (_, _) =>
         {
             DockColorPicker.Visibility = Visibility.Visible;
@@ -99,7 +101,9 @@ public partial class SettingsWindow
             _dockColorTimer.Tick += (_, _) =>
             {
                 _dockColorTimer.Stop();
-                if (DockColorToggle.IsChecked == true) GlassSettings.SetDockColor(FromHsv(DockHue.Value, DockSaturation.Value, DockValue.Value));
+                if (DockColorToggle.IsChecked != true) return;
+                GlassSettings.SetDockTint(DockTint.Value);
+                GlassSettings.SetDockColor(FromHsv(DockHue.Value, DockSaturation.Value, DockValue.Value));
             };
         }
         _dockColorTimer.Start();
@@ -110,6 +114,9 @@ public partial class SettingsWindow
         double h = DockHue.Value, s = DockSaturation.Value, v = DockValue.Value;
         DockSaturation.Background = new LinearGradientBrush(FromHsv(h, 0, v), FromHsv(h, 1, v), 0);
         DockValue.Background = new LinearGradientBrush(FromHsv(h, s, DockValue.Minimum), FromHsv(h, s, 1), 0);
+        // from barely tinted glass to the colour filling it
+        var colour = FromHsv(h, s, v);
+        DockTint.Background = new LinearGradientBrush(Color.FromArgb(0x24, colour.R, colour.G, colour.B), colour, 0);
     }
 
     private static Color SwatchColor(int i) => i == 0 ? GlassSettings.CustomTint : GlassSettings.CustomPalette[i - 1];

@@ -65,8 +65,8 @@ public partial class DockWindow
         _dragY = position.Y;
         var current = _pinnedList.IndexOf(_dragSlot.Item);
         var target = ComputeDropIndex(position.X);
-        // pulled down far enough to unpin: no gap, the others close up
-        _dragGap = position.Y > IconBottom + (IconBox * 0.5) || current < 0 ? -1 : target > current ? target - 1 : target;
+        // out of the dock far enough to unpin: no gap, the others close up
+        _dragGap = OutOfDock(position) || current < 0 ? -1 : target > current ? target - 1 : target;
         Canvas.SetZIndex(_dragSlot.Button, 1000);
         _dragSlot.Button.Opacity = GlassSettings.Cyber ? 0 : _dragGap < 0 ? 0.45 : 0.9; // the cyber themes carry it in the fx layer
         SetFxGhost(_dragSlot, e.GetPosition(Root));
@@ -97,8 +97,9 @@ public partial class DockWindow
         _isDragging = false;
         var position = e.GetPosition(Stage);
 
-        if (position.Y > IconBottom + (IconBox * 0.5))
+        if (OutOfDock(position))
         {
+            Log($"dragged out, unpin {slot.Item.Name}");
             Unpin(slot.Item);
             return;
         }
@@ -120,6 +121,10 @@ public partial class DockWindow
 
         RefreshRunning();
     }
+
+    // A pinned icon let go out of the dock comes off it: pulled down past the icons, or lifted a full icon above the
+    // bar onto the desktop. In the stage's coordinates, so the same on any edge; a running app stays as a running icon.
+    private static bool OutOfDock(Point position) => position.Y > IconBottom + (IconBox * 0.5) || position.Y < RestTop - IconBox;
 
     private int ComputeDropIndex(double x)
     {
@@ -148,6 +153,25 @@ public partial class DockWindow
     {
         base.OnDragOver(e);
 
+        // held over the show-desktop button, any drag puts the windows away so it can land on the desktop;
+        // nothing drops on the button itself
+        if (OverShowDesktop(e))
+        {
+            _desktopDragOvers++;
+            DesktopDragHover(true);
+            e.Effects = DragDropEffects.None;
+            if (_dropIndex >= 0)
+            {
+                _springTimer?.Stop();
+                _dropIndex = -1;
+                UpdateDropRing();
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        DesktopDragHover(false);
         e.Effects = PreferredEffect(e);
         if (e.Effects != DragDropEffects.None)
         {
@@ -173,6 +197,47 @@ public partial class DockWindow
         _springTimer?.Stop();
         _dropIndex = -1;
         UpdateDropRing();
+        // a leave also bubbles up when the drag goes from one part of the button to the next, with a drag over the new
+        // part right behind it: only a leave nothing follows (out of the window, let go, cancelled) ends the hover
+        if (_desktopDragHover)
+        {
+            var seen = _desktopDragOvers;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (_desktopDragOvers == seen) DesktopDragHover(false);
+            });
+        }
+    }
+
+    private const double DesktopDragHoldMs = 500;
+    private DispatcherTimer? _desktopDragTimer;
+    private bool _desktopDragHover;
+    private int _desktopDragOvers;
+
+    private bool OverShowDesktop(DragEventArgs e)
+        => _showDesktop.IsVisible && new Rect(_showDesktop.RenderSize).Contains(e.GetPosition(_showDesktop));
+
+    // the button lights as under the cursor; held there a moment, it does what a click does, once per stay
+    private void DesktopDragHover(bool on)
+    {
+        if (on == _desktopDragHover) return;
+        _desktopDragHover = on;
+        ShowDesktopHover(on);
+        if (_desktopDragTimer is null)
+        {
+            _desktopDragTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(DesktopDragHoldMs) };
+            _desktopDragTimer.Tick += (_, _) =>
+            {
+                _desktopDragTimer.Stop();
+                if (!_desktopDragHover) return;
+                Log("drag held over show desktop");
+                _desktopSlab.Pressed(true);
+                DesktopController.ShowDesktop();
+            };
+        }
+
+        _desktopDragTimer.Stop();
+        if (on) _desktopDragTimer.Start();
     }
 
     // Spring-loading: holding a dragged file over a running app's icon brings its window
@@ -289,6 +354,16 @@ public partial class DockWindow
     {
         base.OnDrop(e);
         e.Handled = true;
+
+        // let go on the show-desktop button: the drag only meant to reach the desktop, nothing is pinned
+        if (OverShowDesktop(e))
+        {
+            DesktopDragHover(false);
+            _springTimer?.Stop();
+            _dropIndex = -1;
+            UpdateDropRing();
+            return;
+        }
 
         var paths = new List<string>();
 

@@ -19,7 +19,8 @@ public partial class DockWindow
             return;
         }
 
-        if (GlassSettings.Cyber)
+        // the glass profile can pick one of the CP77 clicks in place of its drop
+        if (GlassSettings.Cyber || AuraSettings.GlassCyberClick)
         {
             if (AuraSettings.ClickEffect && !NoFx.Contains("click", StringComparison.OrdinalIgnoreCase)) PlayCyberClick(item);
             return;
