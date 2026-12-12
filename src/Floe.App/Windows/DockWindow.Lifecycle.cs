@@ -61,7 +61,11 @@ public partial class DockWindow
         _fullscreenHook = new EventHooks.Hook(
             EventHooks.EventSystemForeground,
             EventHooks.EventSystemForeground,
-            _ => UpdateFullscreenState());
+            _ =>
+            {
+                UpdateFullscreenState();
+                LiftOverDesktop();
+            });
 
         // hwnd exists now: join the shell's appbar list so the work area ends above the bar
         if (ReserveScreenSpace && !AutoHideOn)
