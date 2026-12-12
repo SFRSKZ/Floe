@@ -21,7 +21,7 @@ namespace Floe.App.Effects.Gpu.Cp77;
 /// </summary>
 public sealed class PhosphorGpuScene : FeedbackGpuScene
 {
-    private const int ConstantFloats = 88;
+    private const int ConstantFloats = 92;
     private const int WaveSamples = 32;
     private const float Bloom = .62f;
 
@@ -36,6 +36,23 @@ public sealed class PhosphorGpuScene : FeedbackGpuScene
 
     public PhosphorGpuScene() : base(ConstantFloats, Shared + FieldPs, Shared + ShowPs)
     {
+    }
+
+    // a scanned signal tear for the phosphor's own structure, when the user has one in the local textures folder
+    private readonly LocalTexture _static = new();
+
+    protected override Vortice.Direct3D11.ID3D11ShaderResourceView? Extra => _static.View;
+
+    public override void Initialize(Vortice.Direct3D11.ID3D11Device device)
+    {
+        base.Initialize(device);
+        _static.Load(device, "signal-static");
+    }
+
+    public override void ReleaseDevice()
+    {
+        _static.Dispose();
+        base.ReleaseDevice();
     }
 
     protected override void Advance(GpuFrame frame)
@@ -98,6 +115,7 @@ public sealed class PhosphorGpuScene : FeedbackGpuScene
         Put(76, Ice);
         Put(80, Second(Magenta));
         Put(84, Violet);
+        d[88] = _static.View is null ? 0 : 1;
     }
 
     private const string Shared = """
@@ -124,7 +142,10 @@ public sealed class PhosphorGpuScene : FeedbackGpuScene
             float4 IceCol;
             float4 MagentaCol;
             float4 VioletCol;
+            float4 Scan;     // x: 1 when the signal-static texture is bound at t1
         };
+
+        Texture2D Static : register(t1);
 
         """ + ShaderHelpers + """
 
@@ -210,6 +231,14 @@ public sealed class PhosphorGpuScene : FeedbackGpuScene
             float scanline = 0.38 + 0.62 * Bell(frac(position.y * 0.34) - 0.5, 0.28);
             float grain = Hash12(float2(floor(position.x * 0.5), rowId + tickStep * 7.0));
             float phosphor = lerp(0.55, 1.25, grain);
+            [branch] if (Scan.x > 0)
+            {
+                // the scanned streaks roll down the tube and tear with the rows
+                float2 q = float2((vx + tear) * Size.x / (900.0 * Dip / 1.5), position.y / (520.0 * Dip / 1.5) - Clock * 0.35);
+                q = 1 - abs(frac(q * 0.5) * 2 - 1);
+                float st = Static.SampleLevel(Linear, q, 0).r;
+                phosphor = lerp(phosphor, 0.3 + 1.75 * st, 0.8);
+            }
             float amp = 0.48 + 0.72 * Band(vx) + 0.45 * Level + 0.35 * Kick;
 
             float3 cyan = CyanCol.rgb;
