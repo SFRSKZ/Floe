@@ -101,7 +101,7 @@ internal static class IconLab
 
     /// <summary>
     /// <c>--rendericonlab=folder</c> [<c>--iconlab-only=S01,F03</c>] [<c>--iconlab-seconds=6</c>] [<c>--iconlab-fps=30</c>]
-    /// [<c>--iconlab-pull=0.5</c>]: for every study a frame strip (dock-like row, 2x) and a 4x close-up sheet,
+    /// [<c>--iconlab-pull=0.5</c>] [<c>--iconlab-icon=2</c>]: for every study a frame strip (dock-like row, 2x) and a 4x close-up sheet,
     /// plus a sheet of all of them.
     /// </summary>
     internal static bool TryRender(string[] args)
@@ -119,13 +119,15 @@ internal static class IconLab
             double seconds = double.Parse(Value("--iconlab-seconds=") ?? "6", CultureInfo.InvariantCulture);
             int fps = int.Parse(Value("--iconlab-fps=") ?? "30", CultureInfo.InvariantCulture);
             _previewPull = double.Parse(Value("--iconlab-pull=") ?? "0", CultureInfo.InvariantCulture);
+            int? pick = Value("--iconlab-icon=") is { } n ? int.Parse(n, CultureInfo.InvariantCulture) : null;
 
             var icons = LoadIcons();
             var sheet = new List<(IconLabDesign Design, BitmapSource Close)>();
             int index = 0;
             foreach (var design in Designs)
             {
-                var active = icons[index++ % icons.Count];
+                var active = icons[(pick ?? index) % icons.Count];
+                index++;
                 if (only is not null && !only.Contains(design.Id, StringComparer.OrdinalIgnoreCase)) continue;
                 try
                 {

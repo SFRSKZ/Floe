@@ -42,13 +42,18 @@ float4 Shade(float2 uv, float2 p, float4 icon)
     float brightMask = saturate(max(tuftBright, tuftFine * 0.90)) * tipFade;
     float darkMask = saturate(max(tuftDark, blurHalo)) * tipFade;
 
-    // Sample the icon's own real colors from just inside the nearest edge
-    float2 edgeUv = saturate(uv - g * (max(0.0, d) + 2.5) / TOTAL);
-    float3 iconCol = Unpremul(ICON(edgeUv));
+    // The wisps wear the icon's own outer colour: two samples just inside the nearest edge, weighted by
+    // coverage so a soft anti-aliased rim does not turn them black, then pushed a little more vivid.
+    float2 inward = g / TOTAL;
+    float4 s1 = ICON(saturate(uv - inward * (max(0.0, d) + 2.5)));
+    float4 s2 = ICON(saturate(uv - inward * (max(0.0, d) + 5.0)));
+    float3 iconCol = (s1.rgb + s2.rgb) / max(s1.a + s2.a, 1e-3);
+    float luma = dot(iconCol, float3(0.299, 0.587, 0.114));
+    iconCol = saturate(lerp(luma.xxx, iconCol, 1.35));
 
-    float3 darkCharcoal = float3(0.08, 0.09, 0.11);
-    float3 brightCore = lerp(iconCol * 1.15 + 0.18, float3(0.96, 0.98, 1.0), 0.48);
-    float3 coolTip = lerp(iconCol * 0.75, float3(0.58, 0.62, 0.68), 0.50);
+    float3 darkCharcoal = iconCol * 0.22 + 0.03;                    // the icon's colour in deep shadow
+    float3 brightCore = saturate(iconCol * 1.20 + 0.08);            // the icon's colour, lit
+    float3 coolTip = iconCol * 0.80;                                // dimming toward the tips
     float3 filamentCol = lerp(brightCore, coolTip, saturate(rn * 1.15));
 
     // Luminous root bloom right along the outer rim
