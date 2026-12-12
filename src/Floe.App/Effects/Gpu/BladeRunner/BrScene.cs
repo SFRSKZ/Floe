@@ -105,6 +105,23 @@ public abstract class BrScene : FeedbackGpuScene
 
         """;
 
+    // scanned film dirt over the emulsion, when the user has one in the local textures folder
+    private readonly LocalTexture _dirt = new();
+
+    protected override Vortice.Direct3D11.ID3D11ShaderResourceView? Extra => _dirt.View;
+
+    public override void Initialize(Vortice.Direct3D11.ID3D11Device device)
+    {
+        base.Initialize(device);
+        _dirt.Load(device, "film-dirt");
+    }
+
+    public override void ReleaseDevice()
+    {
+        _dirt.Dispose();
+        base.ReleaseDevice();
+    }
+
     protected override void Advance(GpuFrame frame)
     {
         float dt = Math.Clamp(frame.Dt, 0f, .1f);
@@ -164,7 +181,7 @@ public abstract class BrScene : FeedbackGpuScene
         d[72] = m2.Slip; d[73] = m2.Mesh; d[74] = m2.Burn; d[75] = m2.Pitch;
         d[76] = MilkMode ? 1 : 0;   // the shader's MilkDrop switch
         d[77] = LensWarp;
-        d[78] = 0;
+        d[78] = _dirt.View is null ? 0 : 1;
         d[79] = _step;
         var (viewLeft, viewRight) = View(frame.Clear);
         d[80] = viewLeft;
@@ -306,6 +323,22 @@ public abstract class BrScene : FeedbackGpuScene
 
     private const string ShowMain = """
 
+        Texture2D Dirt : register(t1);
+
+        // the scan's banding, scratches and dust; it jumps a few times a second, as frames of film do
+        float3 Scanned(float2 p, float3 c)
+        {
+            float tick = floor(Clock * 6.0);
+            float2 jump = float2(Hash(float2(tick, 3.1)), Hash(float2(7.7, tick)));
+            float2 q = p / (float2(1400.0, 420.0) * (Dip / 1.5)) + jump;
+            q = 1 - abs(frac(q * .5) * 2 - 1);                       // mirrored tiles, so there is no seam
+            float d = Dirt.SampleLevel(Linear, q, 0).r;
+            float lit = saturate(max(c.r, max(c.g, c.b)) * 2.5);
+            c *= lerp(1.0, .55 + saturate(d * 7.0), .75);            // the light is uneven where the scan is
+            float speck = smoothstep(.07, .45, d);
+            return c + speck * float3(.85, .9, 1.0) * lerp(.02, .36, lit);
+        }
+
         float3 Emulsion(float2 p, float3 c)
         {
             // mottle: the light is uneven inside every surface, in two sizes
@@ -366,6 +399,7 @@ public abstract class BrScene : FeedbackGpuScene
             h = max(h, 0);
             // the film the light is printed on: mottle, burns, hue drift and dust, fixed to the screen
             h = Emulsion(pos.xy, h);
+            [branch] if (Drift.z > 0) h = Scanned(pos.xy, h);
 
             // bloom: only the light above the knee spills, in rings of growing radius; the streak is the same spill
             // stretched along x, the anamorphic flare of the title cards
