@@ -18,6 +18,8 @@ public static partial class Loc
         ["Müziğe akan piksel yağmuru, vuruşta kırmızı-beyaz yanma"] = "Pixel rain that follows the music, red and white burn on the beat",
         ["Yatay ekolayzer"] = "Horizontal equalizer",
         ["Tel Perde"] = "Strand Curtain",
+        ["Fosfor"] = "Phosphor",
+        ["Sinyali kaçan tüplü ekran: her biri bir frekans bandı olan camgöbeği fosfor sütunları; trampet satırları yana yırtar, tiz renkleri ayırır, kick ışığı yükseltir"] = "A CRT losing its signal: cyan phosphor columns, one per frequency band; the snare tears rows sideways, the treble splits the colours, the kick lifts the light",
         ["Quadra Turbo-R arka lambası: piyano siyahı çıtalar arasında beş kalın kırmızı lamba sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar"] = "Quadra Turbo-R tail light: five thick red lamps between piano black slats grow from the middle with the sound, flare like a brake on the snare, and an amber signal runs in when the song changes",
         ["Noktalı tellerden kızıl perde: müzikle dalgalanan, vuruşta saçılan hatlar ve mavi gölge"] = "A red curtain of dotted strands: lines that ripple with the music, scatter on the beat, with a blue ghost",
         ["Masaüstünde tel perde"] = "Strand curtain on the desktop",

@@ -17,7 +17,7 @@ public static class GpuSceneCatalog
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass or VisualizerStyle.CyberPhosphor;
 
     /// <summary>The looks the automatic round moves through: the GPU looks the settings offer, the CP77 profile's own
     /// in that profile, every look (the CP77 ones too) in the glass profile.</summary>
@@ -66,6 +66,7 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberQuadra => new Cp77.QuadraTaillightGpuScene(),
         VisualizerStyle.CyberNeonGlass => new NeonGlassGpuScene(),
         VisualizerStyle.CyberRibbonGlass => new RibbonGlassGpuScene(),
+        VisualizerStyle.CyberPhosphor => new PhosphorGpuScene(),
         VisualizerStyle.CyberBrHorizon => new BrHorizon(),
         VisualizerStyle.CyberBrLightBands => new BrLightBands(),
         VisualizerStyle.CyberBrHangingFlames => new BrHangingFlames(),

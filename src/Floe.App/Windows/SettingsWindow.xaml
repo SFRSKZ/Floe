@@ -996,6 +996,8 @@
                                  ToolTip="Ödül töreni sahnesindeki amber ekran: yivli camın ardında neon karalama ve kayan yankıları; kick yeni çizgi atar, trampet beyaz ısı verir, bas camı büker, tiz yiv kenarlarında parlar" />
                     <RadioButton x:Name="VisualizerLookCyberRibbonGlass" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Kurdele Cam"
                                  ToolTip="Yivli camın ardında ince tellerden örülmüş altın kurdeleler: kick&apos;te dışa doğru takla atar, yan dönünce teller parlak bir kıvrımda sıkışır, bas camı büker" />
+                    <RadioButton x:Name="VisualizerLookCyberPhosphor" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Fosfor"
+                                 ToolTip="Sinyali kaçan tüplü ekran: her biri bir frekans bandı olan camgöbeği fosfor sütunları; trampet satırları yana yırtar, tiz renkleri ayırır, kick ışığı yükseltir" />
                     <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
                                  ToolTip="Bladerunner: noktalardan oluşan yeşil-turkuaz cam şişeler, sesle dolup boşalır, şekilleri sürekli akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrLightBands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Işık bantları"

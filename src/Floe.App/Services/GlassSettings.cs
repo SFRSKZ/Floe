@@ -150,6 +150,8 @@ public enum VisualizerStyle
     // the amber stage screen of the 2026 Game Awards seen through reeded glass: a neon scribble and twisting ribbons
     CyberNeonGlass,
     CyberRibbonGlass,
+    // a CRT losing its signal: phosphor columns that tear, split and bloom (the "Signal Loss" WebGL look, ported)
+    CyberPhosphor,
     // retired (5.12.2026); the name stays so an old settings file still reads
     CyberAldecaldos,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
@@ -524,7 +526,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass or VisualizerStyle.CyberPhosphor;
 
     internal static void PreviewTheme(DockTheme theme)
     {
