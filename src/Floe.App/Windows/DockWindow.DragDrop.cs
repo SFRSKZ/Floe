@@ -25,13 +25,10 @@ namespace Floe.App.Windows;
 public partial class DockWindow
 {
 
+    // Any icon can be carried: a pinned one to a new place or off the dock (unpinned), a running one off the dock to
+    // close the app. A plain click on either still opens or switches to it (see DragEnd).
     private void DragStart(IconSlot slot, MouseButtonEventArgs e)
     {
-        if (!slot.Item.IsPinned)
-        {
-            return;
-        }
-
         _dragSlot = slot;
         _dragStart = e.GetPosition(Stage); // the stage's own coordinates: the bottom dock's, on any edge
         _isDragging = false;
@@ -63,14 +60,62 @@ public partial class DockWindow
         e.Handled = true;
         _dragX = position.X;
         _dragY = position.Y;
+        _dragOut = OutOfDock(position);
         var current = _pinnedList.IndexOf(_dragSlot.Item);
         var target = ComputeDropIndex(position.X);
-        // out of the dock far enough to unpin: no gap, the others close up
-        _dragGap = OutOfDock(position) || current < 0 ? -1 : target > current ? target - 1 : target;
+        // out of the dock far enough to let go of it: no gap, the others close up. A running icon has no place among
+        // the pinned ones, so it opens no gap either and stays where it is until it leaves
+        _dragGap = _dragOut || current < 0 ? -1 : target > current ? target - 1 : target;
         Canvas.SetZIndex(_dragSlot.Button, 1000);
-        _dragSlot.Button.Opacity = GlassSettings.Cyber ? 0 : _dragGap < 0 ? 0.45 : 0.9; // the cyber themes carry it in the fx layer
-        SetFxGhost(_dragSlot, e.GetPosition(Root));
+        // off the dock it travels in its own window, as the dock's window ends at its frame; on it, in the dock (the
+        // cyber themes carry it in the fx layer)
+        _dragSlot.Button.Opacity = GlassSettings.Cyber || _dragOut ? 0 : 0.9;
+        SetFxGhost(_dragOut ? null : _dragSlot, e.GetPosition(Root));
+        CarryOffDock(_dragOut ? _dragSlot : null);
         EnsureAnimation();
+    }
+
+    // The icon off the dock: shown on the cursor with what letting go will do, hidden again once it is back on.
+    private void CarryOffDock(IconSlot? slot)
+    {
+        if (slot is null)
+        {
+            _dragGhost?.Hide();
+            return;
+        }
+
+        _dragGhost ??= new DragGhostWindow();
+        if (_dragGhost.IsVisible)
+        {
+            _dragGhost.Follow();
+            return;
+        }
+
+        // the icon as large as the dock draws it on this screen, whichever edge it stands on
+        var a = slot.Button.PointToScreen(new Point(0, 0));
+        var b = slot.Button.PointToScreen(new Point(IconBox, IconBox));
+        var size = Math.Max(Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y));
+        var label = Loc.T(slot.Item.IsPinned ? "Kaldır" : "Kapat");
+        _dragGhost.Present(CardIcon(slot.Item) ?? slot.Item.Icon, size, label);
+    }
+
+    // The mouse taken away mid-drag (a window that grabs it, a lock screen): the icon goes back, nothing is done.
+    private void DragLost(IconSlot slot)
+    {
+        if (!ReferenceEquals(_dragSlot, slot))
+        {
+            return;
+        }
+
+        _dragSlot = null;
+        _isDragging = false;
+        _dragOut = false;
+        _dragGap = -1;
+        SetFxGhost(null, default);
+        CarryOffDock(null);
+        Canvas.SetZIndex(slot.Button, 0);
+        slot.Button.Opacity = 1;
+        RefreshRunning();
     }
 
     private void DragEnd(MouseButtonEventArgs e)
@@ -83,6 +128,8 @@ public partial class DockWindow
         var slot = _dragSlot;
         _dragSlot = null;
         SetFxGhost(null, default);
+        CarryOffDock(null);
+        _dragOut = false;
         slot.Button.ReleaseMouseCapture();
         Canvas.SetZIndex(slot.Button, 0);
         slot.Button.Opacity = 1;
@@ -99,8 +146,20 @@ public partial class DockWindow
 
         if (OutOfDock(position))
         {
-            Log($"dragged out, unpin {slot.Item.Name}");
-            Unpin(slot.Item);
+            // pinned: off the dock (a running app stays as its running icon, a closed one is gone); running only:
+            // the app is asked to close, as the menu's Close does, so it can still ask to save
+            if (slot.Item.IsPinned)
+            {
+                Log($"dragged out, unpin {slot.Item.Name}");
+                Unpin(slot.Item);
+            }
+            else
+            {
+                Log($"dragged out, close {slot.Item.Name}");
+                CloseApp(slot.Item);
+                RefreshRunning();
+            }
+
             return;
         }
 
@@ -122,8 +181,8 @@ public partial class DockWindow
         RefreshRunning();
     }
 
-    // A pinned icon let go out of the dock comes off it: pulled down past the icons, or lifted a full icon above the
-    // bar onto the desktop. In the stage's coordinates, so the same on any edge; a running app stays as a running icon.
+    // An icon let go out of the dock comes off it: pulled down past the icons, or lifted a full icon above the bar
+    // onto the desktop. In the stage's coordinates, so the same on any edge.
     private static bool OutOfDock(Point position) => position.Y > IconBottom + (IconBox * 0.5) || position.Y < RestTop - IconBox;
 
     private int ComputeDropIndex(double x)

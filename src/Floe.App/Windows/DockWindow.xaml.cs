@@ -65,6 +65,8 @@ public partial class DockWindow : Window
     private IconSlot? _dragSlot;
     private Point _dragStart;
     private bool _isDragging;
+    private bool _dragOut;
+    private DragGhostWindow? _dragGhost;
     // while an icon is held: the cursor x it follows, and where the others open a gap for it (-1: none)
     private double _dragX;
     private double _dragY;

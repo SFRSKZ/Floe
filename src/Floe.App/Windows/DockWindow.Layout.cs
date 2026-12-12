@@ -147,16 +147,11 @@ public partial class DockWindow
             ApplyCyberIcon(slot);
             ApplyRestGlass(slot);
 
-            if (item.IsPinned)
-            {
-                button.PreviewMouseLeftButtonDown += (_, e) => DragStart(slot, e);
-                button.PreviewMouseMove += (_, e) => DragMove(e);
-                button.PreviewMouseLeftButtonUp += (_, e) => DragEnd(e);
-            }
-            else
-            {
-                button.Click += DockIcon_Click;
-            }
+            // pinned or running, every icon is clicked and carried the same way (DragStart .. DragEnd)
+            button.PreviewMouseLeftButtonDown += (_, e) => DragStart(slot, e);
+            button.PreviewMouseMove += (_, e) => DragMove(e);
+            button.PreviewMouseLeftButtonUp += (_, e) => DragEnd(e);
+            button.LostMouseCapture += (_, _) => DragLost(slot);
         }
 
         var scales = ComputeScales(_currentHoverX);
@@ -240,7 +235,7 @@ public partial class DockWindow
         // a held icon leaves its place and the rest slide over to open a gap where it would land
         var held = _isDragging ? _dragSlot : null;
         var heldIndex = held is null ? -1 : _slots.IndexOf(held);
-        var gapWidth = heldIndex < 0 ? 0 : (IconBox * scales[heldIndex]) + Spacing;
+        var gapWidth = heldIndex < 0 || (!held!.Item.IsPinned && !_dragOut) ? 0 : (IconBox * scales[heldIndex]) + Spacing;
         var ease = Math.Min(1.0, _frameDt * 16);
         var order = 0;
         for (var i = 0; i < count; i++)
@@ -331,17 +326,6 @@ public partial class DockWindow
 
         _capsuleWidth = LeadX + total + TrailWidth(_mediaReveal);
         _capsuleLeft = (_windowWidth - _capsuleWidth) / 2;
-    }
-
-    private void DockIcon_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not DockItemViewModel item)
-        {
-            Log("click (no item)");
-            return;
-        }
-
-        ActivateItem(item);
     }
 
     private void ActivateItem(DockItemViewModel item)

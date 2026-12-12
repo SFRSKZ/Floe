@@ -558,7 +558,7 @@ public partial class DockWindow
         var box = new Rect(at.X - (IconBox / 2), at.Y - (IconBox / 2), IconBox, IconBox);
         var frame = Rect.Inflate(box, 6, 6);
         var middle = RestTop + (RestBarHeight / 2);
-        dc.PushOpacity(_isDragging && _dragGap < 0 ? .45 : 1); // pulled off the dock: it is on its way out
+        dc.PushOpacity(_isDragging && _dragOut ? .45 : 1); // pulled off the dock: it is on its way out
         if (frame.Bottom < middle)
         {
             var dash = new Pen(CyberFxLayer.Solid(FxCyan), 1) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
