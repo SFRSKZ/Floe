@@ -49,6 +49,23 @@ float Height(float d, float bevel)
     return sqrt(1 - (1 - t) * (1 - t));
 }
 
+// how far the glass shifts what is seen through it, in bevel widths, at x bevel widths in from the rim
+float Bend(float x)
+{
+    float u = 1 - x;
+    float u3 = u * u * u;
+    // the squircle's height, (1 - u^4)^(1/4), and its slope (also the tangent of the ray's angle to the surface)
+    float inside = max(1 - u3 * u, 0.0001);
+    float height = sqrt(sqrt(inside));
+    float slope = u3 * height / inside;
+    // Snell: sin in the glass is sin outside over 1.5; the ray leaves the straight line by the difference
+    float sine = slope / sqrt(1 + slope * slope) / 1.5;
+    float inGlass = sine / sqrt(1 - sine * sine);
+    float turned = (slope - inGlass) / (1 + slope * inGlass);
+    // the glass is a bevel thick at the face, on a slab of 0.6 more
+    return (height + 0.6) * turned;
+}
+
 float3 Dim(float3 k) { return pow(saturate(k), 1 / 2.2); }
 
 float3 Back(float2 p) { return tex2D(Input, saturate(p / Size)).rgb; }
@@ -96,11 +113,14 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float3 normal = normalize(float3(-grad * 42, 1));
     float depth = saturate(1 - h);
 
-    // Refraction: the rim bends inwards, over the outer 0.7 of the bevel (Liquid Glass UI: 0.35, ~8 px here: unseen), the colours split slightly.
-    float edge = 1 - smoothstep(0, bevel * 0.7, -d);
-    float2 bend = -dir * 44 * U * Refraction * pow(saturate(edge), 1.6);
-    // the square bar's wide bend would fringe white text into a rainbow: it splits the colours a quarter as much
-    float split = Dispersion * (Radius < 0.5 ? 0.09 : 0.35);
+    // Refraction: the bend of a real slab of glass with a convex squircle bezel (the profile Apple's Liquid Glass
+    // recreations use, kube.io/blog/liquid-glass-css-svg), traced with Snell's law into glass of index 1.5. The
+    // face is flat, so the middle stays true; the bezel pulls in what lies further inside, steeply at the very rim,
+    // where the picture turns over, easing to nothing a bevel's width in.
+    float bend_ = Bend(saturate(-d / bevel)) * bevel * Refraction;
+    float2 bend = -dir * bend_;
+    // a little colour split: more would fringe white text into a rainbow
+    float split = Dispersion * 0.12;
     float3 glass = float3(Back(p + bend * (1 + split)).r, Back(p + bend).g, Back(p + bend * (1 - split)).b);
     // the colour goes into what the glass lets through; the rim light and reflections on top stay white
     glass = Stain(Vibrant(glass / max(alpha, 0.0001)));
