@@ -122,11 +122,11 @@ public partial class DockWindow
         // a theme change paints the divider again; take it back
         if (!ReferenceEquals(_clockDivider.Fill, _secondsFill)) _clockDivider.Fill = _secondsFill;
 
+        // one step a second, under a pixel: an animated sweep would redraw the whole layered window on every monitor
+        // frame, all day; the turn of the minute drops it back to empty
         double to = (now.Second + 1) / 60.0;
-        double from = now.Second / 60.0;
-        // one second's sweep, so it climbs smoothly; the turn of the minute drops it back to empty
-        foreach (var stop in new[] { _secondsFill.GradientStops[1], _secondsFill.GradientStops[2] })
-            stop.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(from, to, TimeSpan.FromSeconds(1)));
+        _secondsFill.GradientStops[1].Offset = to;
+        _secondsFill.GradientStops[2].Offset = to;
     }
 
     // the cyber themes paint their own divider, so only the brush is let go
