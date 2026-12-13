@@ -940,6 +940,8 @@
                                  ToolTip="OLED şovu renkli RGB LED noktalarda, vuruşlarda cam damlalarla" />
                     <RadioButton x:Name="VisualizerLookClouds" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Bulutlar"
                                  ToolTip="Arkadan güneş alan, kendi içinde kabaran kümülüsler: her küme kendi frekansıyla büyür, vuruşta içinden sıcak ışık yanar" />
+                    <RadioButton x:Name="VisualizerLookIonStorm" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İyon fırtınası"
+                                 ToolTip="Çatırdayan mor-turuncu yük şeritleri: bas kıvranmayı büyütür, tiz parlatır" />
                     <RadioButton x:Name="VisualizerLookPlugin" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="WebGL (eklenti)" />
                     <RadioButton x:Name="VisualizerLookCyberSignal" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Sinyal kaybı"
                                  ToolTip="Kopan bir görüntü sinyali: vuruşta sıçrayan testere şeritler, kırmızı-mavi kıvılcımlar" />

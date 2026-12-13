@@ -93,6 +93,8 @@ public enum VisualizerStyle
     WraithWorld,
     // drifting cumulus lit from behind, a GPU scene
     Clouds,
+    // crackling ribbons of charge, the old "glass.ion" WebGL plugin built in
+    IonStorm,
     // retired; the name stays so an old settings file still reads, and lands on the default look
     Swirl,
     // the cyber themes' own hard edged strips (see Effects/Visualizer/CyberVisualizer)
