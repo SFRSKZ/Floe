@@ -37,10 +37,9 @@ public abstract class FeedbackGpuScene : IGpuScene, IThemedGpuScene
 
     private readonly ID3D11Buffer[] _cb = new ID3D11Buffer[2];
     private readonly ID3D11SamplerState[] _sampler = new ID3D11SamplerState[1];
-    private readonly ID3D11ShaderResourceView[] _oneSrv = new ID3D11ShaderResourceView[1];
     private readonly ID3D11ShaderResourceView[] _twoSrv = new ID3D11ShaderResourceView[2];
 
-    /// <summary>An optional picture the field pass reads at t1 (a scene that plays footage); null for none.</summary>
+    /// <summary>An optional picture both passes read at t1 (a scene that plays footage); null for none.</summary>
     protected virtual ID3D11ShaderResourceView? Extra => null;
     private Viewport[] _viewports = Array.Empty<Viewport>();
 
@@ -166,12 +165,14 @@ public abstract class FeedbackGpuScene : IGpuScene, IThemedGpuScene
         // b) that result as the picture
         context.OMSetRenderTargets(target, null);
         context.PSSetShader(_showPs);
-        _oneSrv[0] = shown;
-        context.PSSetShaderResources(0, _oneSrv);
+        _twoSrv[0] = shown;
+        _twoSrv[1] = Extra!;
+        context.PSSetShaderResources(0, _twoSrv);
         context.Draw(3, 0);
 
-        _oneSrv[0] = null!;
-        context.PSSetShaderResources(0, _oneSrv);
+        _twoSrv[0] = null!;
+        _twoSrv[1] = null!;
+        context.PSSetShaderResources(0, _twoSrv);
     }
 
     /// <summary>The theme's main colour that shows on the dark field, or the look's own.</summary>

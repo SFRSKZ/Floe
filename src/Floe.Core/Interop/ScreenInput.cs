@@ -210,6 +210,10 @@ public static class ScreenInput
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
 
+    /// <summary>True when the desktop itself has the foreground, as after "Show desktop".</summary>
+    public static bool IsDesktopForeground()
+        => GetForegroundWindow() is var hwnd && hwnd != IntPtr.Zero && GetWindowClassName(hwnd) is "Progman" or "WorkerW";
+
     public static bool IsForegroundFullscreen() => IsForegroundFullscreen(IntPtr.Zero);
 
     /// <summary>

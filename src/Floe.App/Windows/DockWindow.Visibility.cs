@@ -528,17 +528,36 @@ public partial class DockWindow
 
 
     /// <summary>
+    /// "Show desktop" (Win+D) raises the desktop window over the topmost band: the dock keeps its topmost bit but lies
+    /// under the wallpaper. When the desktop takes the foreground, lift the dock again, and once more a moment later in
+    /// case the shell raises the desktop after it has announced it.
+    /// </summary>
+    private void LiftOverDesktop()
+    {
+        if (!ScreenInput.IsDesktopForeground()) return;
+        KeepTopmost(overDesktop: true);
+
+        var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        again.Tick += (_, _) =>
+        {
+            again.Stop();
+            if (ScreenInput.IsDesktopForeground()) KeepTopmost(overDesktop: true);
+        };
+        again.Start();
+    }
+
+    /// <summary>
     /// Puts the dock back in the topmost band if it fell out. Placing a window under one that is not topmost takes it
     /// out of the band too, so a single misplaced z-order call left the dock behind every window until a restart.
     /// Checked on the fullscreen poll (once a second and on every foreground change); it costs one GetWindowLong.
     /// </summary>
-    private void KeepTopmost()
+    private void KeepTopmost(bool overDesktop = false)
     {
-        if (_hwnd == IntPtr.Zero || !IsVisible || _fullscreenHidden || WindowStyling.IsTopmost(_hwnd)) return;
+        if (_hwnd == IntPtr.Zero || !IsVisible || _fullscreenHidden || (!overDesktop && WindowStyling.IsTopmost(_hwnd))) return;
 
         var foreground = ScreenInput.GetForegroundInfo();
         var top = _visualizerWindow is { Showing: true } visualizer ? visualizer.TopHandle : IntPtr.Zero;
-        Log($"topmost lost, restoring fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
+        Log($"{(overDesktop ? "desktop shown, lifting" : "topmost lost, restoring")} fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
         WindowStyling.BringToTop(_hwnd);
         _visualizerWindow?.PlaceBelowDock(_hwnd);
         if (TaskbarOn && top != IntPtr.Zero)
