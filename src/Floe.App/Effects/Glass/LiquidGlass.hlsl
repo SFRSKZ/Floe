@@ -88,8 +88,9 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // outwards, across the rim
     float2 dir = normalize(float2(dx - d, dy - d) + 0.000001);
 
-    // a rounded box's bevel stays within its corner; square (the taskbar) leaves only a sliver
-    float bevel = max(min(50.4 * U, Radius * 1.2), 2 * U) * Bevel;
+    // a rounded box's bevel stays within its corner; square (the taskbar) has no corner to keep to, so it takes
+    // the whole of it, or the glass shows no bend at all
+    float bevel = (Radius < 0.5 ? 50.4 * U : max(min(50.4 * U, Radius * 1.2), 2 * U)) * Bevel;
     float h = Height(d, bevel);
     float2 grad = float2(Height(dx, bevel) - h, Height(dy, bevel) - h) / 1.25;
     float3 normal = normalize(float3(-grad * 42, 1));
@@ -98,7 +99,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // Refraction: the rim bends inwards, over the outer 0.7 of the bevel (Liquid Glass UI: 0.35, ~8 px here: unseen), the colours split slightly.
     float edge = 1 - smoothstep(0, bevel * 0.7, -d);
     float2 bend = -dir * 44 * U * Refraction * pow(saturate(edge), 1.6);
-    float split = Dispersion * 0.35;
+    // the square bar's wide bend would fringe white text into a rainbow: it splits the colours a quarter as much
+    float split = Dispersion * (Radius < 0.5 ? 0.09 : 0.35);
     float3 glass = float3(Back(p + bend * (1 + split)).r, Back(p + bend).g, Back(p + bend * (1 - split)).b);
     // the colour goes into what the glass lets through; the rim light and reflections on top stay white
     glass = Stain(Vibrant(glass / max(alpha, 0.0001)));

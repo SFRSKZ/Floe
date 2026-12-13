@@ -9,7 +9,7 @@ namespace Floe.App.Effects.Glass;
 
 /// <summary>
 /// Hidden diagnostic: runs the dock's liquid glass HLSL through D3D11 WARP over a backdrop picture and saves the
-/// raw pass. --renderliquid=out.png;backdrop.png;hover;bulge;mirror;light[;capsuleLeft;capsuleWidth;dispersion;refraction;bevel]
+/// raw pass. --renderliquid=out.png;backdrop.png;hover;bulge;mirror;light[;capsuleLeft;capsuleWidth;dispersion;refraction;bevel;radius]
 /// The backdrop is the window's picture at any pixel size; the shader works in the window's 1280x144 DIPs.
 /// </summary>
 internal static class LiquidGlassPreview
@@ -34,7 +34,7 @@ internal static class LiquidGlassPreview
             {
                 1280, 144, 0, 0,
                 left, 52, width, 68,
-                22, 0, 0, 0,
+                Arg(11, 22), 0, 0, 0,
                 hover, 0, 0, 0,
                 bulge, 0, 0, 0,
                 0, 0, 0, 0,
