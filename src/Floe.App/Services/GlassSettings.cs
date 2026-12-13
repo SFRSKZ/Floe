@@ -91,6 +91,8 @@ public enum VisualizerStyle
     DwarvesArkenstone,
     Mithril,
     WraithWorld,
+    // drifting cumulus lit from behind, a GPU scene
+    Clouds,
     // retired; the name stays so an old settings file still reads, and lands on the default look
     Swirl,
     // the cyber themes' own hard edged strips (see Effects/Visualizer/CyberVisualizer)

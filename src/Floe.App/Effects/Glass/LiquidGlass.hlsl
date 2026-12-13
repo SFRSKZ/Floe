@@ -95,8 +95,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float3 normal = normalize(float3(-grad * 42, 1));
     float depth = saturate(1 - h);
 
-    // Refraction: the rim bends inwards, over the outer 0.35 of the bevel, the colours split slightly.
-    float edge = 1 - smoothstep(0, bevel * 0.35, -d);
+    // Refraction: the rim bends inwards, over the outer 0.7 of the bevel (Liquid Glass UI: 0.35, ~8 px here: unseen), the colours split slightly.
+    float edge = 1 - smoothstep(0, bevel * 0.7, -d);
     float2 bend = -dir * 44 * U * Refraction * pow(saturate(edge), 1.6);
     float split = Dispersion * 0.35;
     float3 glass = float3(Back(p + bend * (1 + split)).r, Back(p + bend).g, Back(p + bend * (1 - split)).b);
