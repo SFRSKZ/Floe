@@ -148,9 +148,6 @@ internal sealed class VisualizerWindow : Window
         base.OnSourceInitialized(e);
         _hwnd = new WindowInteropHelper(this).Handle;
         WindowStyling.MakeClickThrough(_hwnd);
-
-        // keep the dock's backdrop capture from picking the light up
-        CaptureReveal.Exclude(_hwnd);
     }
 
     /// <summary>dockRect: the dock's capsule on screen, in DIPs.</summary>
@@ -805,7 +802,7 @@ internal sealed class VisualizerWindow : Window
         effect.Pitch = 3 * dpi.DpiScaleX; // 3 DIP, as the GPU layers draw it
     }
 
-    private bool Layer(ref GpuLayerWindow? layer, Func<IGpuScene> scene, bool capturable = false, bool needAudio = true)
+    private bool Layer(ref GpuLayerWindow? layer, Func<IGpuScene> scene, bool capturable = true, bool needAudio = true)
     {
         if (_gpuFailed)
         {
