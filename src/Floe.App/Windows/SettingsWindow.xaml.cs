@@ -752,6 +752,19 @@ public partial class SettingsWindow : Window
             DockScaleValue.Text = $"{DockSettings.Scale * 100:0}%";
         };
 
+        void ShowFrost() => FrostRow.Visibility =
+            GlassSettings.Surface == DockSurface.Classic && !GlassSettings.Cyber ? Visibility.Visible : Visibility.Collapsed;
+        ShowFrost();
+        GlassSettings.Changed += ShowFrost;
+        Closed += (_, _) => GlassSettings.Changed -= ShowFrost;
+        FrostSlider.Value = GlassSettings.Frost;
+        FrostValue.Text = $"{GlassSettings.Frost:0.#}";
+        FrostSlider.ValueChanged += (_, e) =>
+        {
+            GlassSettings.SetFrost(e.NewValue);
+            FrostValue.Text = $"{GlassSettings.Frost:0.#}";
+        };
+
         HideOnFullscreenToggle.IsChecked = DockSettings.HideOnFullscreen;
         HideOnFullscreenToggle.Checked += (_, _) => DockSettings.SetHideOnFullscreen(true);
         HideOnFullscreenToggle.Unchecked += (_, _) => DockSettings.SetHideOnFullscreen(false);

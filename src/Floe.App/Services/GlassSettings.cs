@@ -321,6 +321,11 @@ public static class GlassSettings
 
     private const double DefaultDockTint = 0.35;
 
+    /// <summary>How much the clear glass blurs what lies under it (DIP), 0 .. 30: 0 is sharp, clear glass.</summary>
+    public static double Frost { get; private set; } = DefaultFrost;
+
+    private const double DefaultFrost = 4.5;
+
     /// <summary>The studio's colours beside <see cref="DockColor"/>; null keeps Yellow HUD's own.</summary>
     public static Color? CyberAccent { get; private set; }
 
@@ -432,6 +437,7 @@ public static class GlassSettings
             if (TryParseColor(model.CustomTint, out var custom)) CustomTint = custom;
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
             DockTint = model.DockTint <= 0 ? DefaultDockTint : Math.Clamp(model.DockTint, 0.1, 1);
+            Frost = Math.Clamp(model.Frost ?? DefaultFrost, 0, 30);
             if (TryParseColor(model.CyberAccent, out var cyberAccent)) CyberAccent = cyberAccent;
             if (TryParseColor(model.CyberStrip, out var cyberStrip)) CyberStrip = cyberStrip;
             if (TryParseColor(model.CyberInk, out var cyberInk)) CyberInk = cyberInk;
@@ -799,6 +805,15 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetFrost(double frost)
+    {
+        frost = Math.Clamp(frost, 0, 30);
+        if (Math.Abs(Frost - frost) < 0.05) return;
+        Frost = frost;
+        SaveSoon();
+        RaiseChanged();
+    }
+
     public static void SetAutoCycle(bool on)
     {
         if (AutoCycle == on) return;
@@ -1051,6 +1066,7 @@ public static class GlassSettings
                 CustomTint = Hex(CustomTint),
                 DockColor = DockColor is { } dockColor ? Hex(dockColor) : null,
                 DockTint = DockTint,
+                Frost = Frost,
                 CyberAccent = CyberAccent is { } cyberAccent ? Hex(cyberAccent) : null,
                 CyberStrip = CyberStrip is { } cyberStrip ? Hex(cyberStrip) : null,
                 CyberInk = CyberInk is { } cyberInk ? Hex(cyberInk) : null,
@@ -1164,6 +1180,8 @@ public static class GlassSettings
         public string? DockColor { get; set; }
 
         public double DockTint { get; set; }
+
+        public double? Frost { get; set; }
 
         public string? CyberAccent { get; set; }
 

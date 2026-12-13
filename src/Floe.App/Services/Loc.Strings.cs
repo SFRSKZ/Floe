@@ -158,6 +158,8 @@ public static partial class Loc
         ["Yönetici olarak çalıştır"] = "Run as administrator",
         ["Doygunluk"] = "Saturation",
         ["Yoğunluk"] = "Strength",
+        ["Cam buzu"] = "Glass frost",
+        ["Camın arkasını ne kadar bulanıklaştıracağı; 0: berrak cam"] = "How much the glass blurs what is behind it; 0: clear glass",
         ["Az: şeffaf cam, rengin sadece tonu; çok: camı renk doldurur"] = "Low: clear glass with a hint of the colour; high: the colour fills the glass",
         ["Duman"] = "Smoke",
         ["Düşen ince noktalar spektrumun sırtında toplanır, aşağı doğru seyrelir"] = "Falling fine dots gather on the spectrum's ridge and thin out downward",

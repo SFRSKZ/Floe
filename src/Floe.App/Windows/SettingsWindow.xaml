@@ -1212,6 +1212,20 @@
                             TickFrequency="0.05" IsSnapToTickEnabled="True" Value="1" />
                     <TextBlock x:Name="DockScaleValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                 </Grid>
+                <!-- only the clear glass takes it: the calm surfaces bring their own blur -->
+                <StackPanel x:Name="FrostRow">
+                    <TextBlock Text="Cam buzu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Camın arkasını ne kadar bulanıklaştıracağı; 0: berrak cam" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="FrostSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="30" SmallChange="0.5" LargeChange="3"
+                                TickFrequency="0.5" IsSnapToTickEnabled="True" />
+                        <TextBlock x:Name="FrostValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
+                    </Grid>
+                </StackPanel>
                 <!-- a size behaviour, not a way of hiding: it sits with the size -->
                 <CheckBox x:Name="ShrinkToggle"
                           Style="{StaticResource GlassToggle}"
