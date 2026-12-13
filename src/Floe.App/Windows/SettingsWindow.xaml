@@ -928,16 +928,11 @@
                     <RadioButton x:Name="VisualizerLookDustWave" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Toz dalgası" />
                     <RadioButton x:Name="VisualizerLookDustMilk" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Toz girdabı"
                                  ToolTip="Toz dalgası MilkDrop akışında: tanecikler ve izleri birlikte döner, bas vuruşta dışa açılır" />
-                    <RadioButton x:Name="VisualizerLookChladni" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Chladni kumu"
-                                 ToolTip="Titreşen levhadaki kum: tanecikler baskın notanın düğüm çizgilerine dizilir, nota değişince yeni desene akar" />
                     <RadioButton x:Name="VisualizerLookFireflies" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ateşböcekleri"
                                  ToolTip="Rastgele yanıp sönen ateşböcekleri şarkı ilerledikçe ritme kilitlenip birlikte yanar" />
                     <RadioButton x:Name="VisualizerLookFerrofluid" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ferrosıvı"
                                  ToolTip="Manyetik sıvı şerit: her frekans bandı sıvıdan diken çıkarır, bas vuruşta dikenler fışkırır" />
                     <RadioButton x:Name="VisualizerLookSilkContour" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İpek kontur" />
-                    <RadioButton x:Name="VisualizerLookOled" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="OLED ekran" />
-                    <RadioButton x:Name="VisualizerLookLed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="LED ekran"
-                                 ToolTip="OLED şovu renkli RGB LED noktalarda, vuruşlarda cam damlalarla" />
                     <RadioButton x:Name="VisualizerLookClouds" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Bulutlar"
                                  ToolTip="Arkadan güneş alan, kendi içinde kabaran kümülüsler: her küme kendi frekansıyla büyür, vuruşta içinden sıcak ışık yanar" />
                     <RadioButton x:Name="VisualizerLookIonStorm" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İyon fırtınası"
@@ -953,15 +948,10 @@
                                  ToolTip="Nokta dumanının solunda, basla toplanan, alevleri müzikle oynayan Samurai maskesi" />
                     <RadioButton x:Name="VisualizerLookCyberBlackwall" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Blackwall"
                                  ToolTip="Parmaklığın ardında yaşayan kırmızı-mavi sıvı, vuruşta dalgalanır" />
-                    <RadioButton x:Name="VisualizerLookCyberCircuit" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Devre" ToolTip="Müzik devreden akım olarak geçer: ısınır, yanar, yeniden bağlanır" />
                     <RadioButton x:Name="VisualizerLookCyberSandevistan" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Sandevistan"
                                  ToolTip="Zaman bükülmesi: dışa akan ışık izleri, vuruşta donan hayalet kareler ve asılı kıvılcımlar" />
                     <RadioButton x:Name="VisualizerLookCyberBreach" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Breach"
                                  ToolTip="ICE kırma: hex kod matrisi, satır-sütun seçim yolu, kilitlenen hücreler ve buffer" />
-                    <RadioButton x:Name="VisualizerLookCyberCollar" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Samurai yaka"
-                                 ToolTip="Ceketin neon yakası: yumuşak COB tüplerde ışık iki uçtan yukarı, dock'un arkasına tırmanır" />
-                    <RadioButton x:Name="VisualizerLookCyberPulse" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Nabız"
-                                 ToolTip="Kalp monitörü: dock'un iki yanında düz bir çizgi, her vuruşta dışarı koşan bir kalp atışı" />
                     <RadioButton x:Name="VisualizerLookCyberRift" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Yarık"
                                  ToolTip="Ufuk yarılır: bas çizgiyi ikiye ayırır, vuruşta kıvılcım sıçrar, snare'de ışık sütunları yanar" />
                     <RadioButton x:Name="VisualizerLookCyberZiggurat" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Veri ovası"
@@ -972,12 +962,8 @@
                                  ToolTip="Arasaka devre kartı: sabit hatlar ve via&apos;lar, beyaz başlı paketler; kick kartı kızıla boğar, snare via&apos;ları kıvılcımlandırır" />
                     <RadioButton x:Name="VisualizerLookCyberJaws" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Krom çene"
                                  ToolTip="Krom çene: dock&apos;un iki yanından dışarı uzanan iki sıra metal diş; her diş kendi bandıyla iner, kick çeneyi bir an kapatıp dikişi akkor yakar, snare uçlarda kıvılcım saçar" />
-                    <RadioButton x:Name="VisualizerLookCyberBlackwallCinder" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Kara Duvar Külü"
-                                 ToolTip="Blackwall VFX: kızıl kriptografik kırık hatları ve yukarı yükselen dijital kül parçacıkları; kick yatay glitch yırtılması açar" />
                     <RadioButton x:Name="VisualizerLookCyberArasakaOs" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Arasaka OS"
                                  ToolTip="Arasaka kurumsal telemetri: mat obsidyen şasi üzerinde beyaz/kızıl basamaklı RAM blokları ve lazer kilit taraması" />
-                    <RadioButton x:Name="VisualizerLookCyberBraindanceSuite" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Braindance"
-                                 ToolTip="3 katmanlı Braindance düzenleyici: termal FLIR, ses dalgası, görsel zaman çizgisi ve hareketli oynatma iğnesi" />
                     <RadioButton x:Name="VisualizerLookCyberApogee" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Apogee"
                                  ToolTip="Militech Apogee Sandevistan: cyan-limon-amber-kızıl zaman bükülmesi ardıl görüntü okları" />
                     <RadioButton x:Name="VisualizerLookCyberCantoDaemon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Canto Daemon"
@@ -996,10 +982,6 @@
                                  ToolTip="Noktalı tellerden kızıl perde: müzikle dalgalanan, vuruşta saçılan hatlar ve mavi gölge" />
                     <RadioButton x:Name="VisualizerLookCyberQuadra" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Quadra"
                                  ToolTip="Quadra Turbo-R arka lambası: piyano siyahı çıtalar arasında beş kalın kırmızı lamba sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
-                    <RadioButton x:Name="VisualizerLookCyberNeonGlass" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Neon Cam"
-                                 ToolTip="Ödül töreni sahnesindeki amber ekran: yivli camın ardında neon karalama ve kayan yankıları; kick yeni çizgi atar, trampet beyaz ısı verir, bas camı büker, tiz yiv kenarlarında parlar" />
-                    <RadioButton x:Name="VisualizerLookCyberRibbonGlass" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Kurdele Cam"
-                                 ToolTip="Yivli camın ardında ince tellerden örülmüş altın kurdeleler: kick&apos;te dışa doğru takla atar, yan dönünce teller parlak bir kıvrımda sıkışır, bas camı büker" />
                     <RadioButton x:Name="VisualizerLookCyberPhosphor" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Fosfor"
                                  ToolTip="Sinyali kaçan tüplü ekran: her biri bir frekans bandı olan camgöbeği fosfor sütunları; trampet satırları yana yırtar, tiz renkleri ayırır, kick ışığı yükseltir" />
                     <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
@@ -1046,26 +1028,6 @@
                     <TextBlock x:Name="PluginHint" Foreground="#66FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="2,4,0,0" />
                     <Button x:Name="PluginFolderButton" Style="{StaticResource GlassButton}" Content="Eklenti klasörünü aç"
                             HorizontalAlignment="Left" Margin="2,6,0,0" />
-                </StackPanel>
-
-                <StackPanel x:Name="OledOptions">
-                    <CheckBox x:Name="OledColourToggle" Style="{StaticResource GlassToggle}" Content="Renkli noktalar ve cam damla" Margin="0,8,0,0"
-                              ToolTip="OLED noktaları efekt renginde yanar, vuruşlarda üstünde cam damlalar şişer" />
-                    <TextBlock Text="OLED efekti" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
-                    <WrapPanel>
-                        <RadioButton x:Name="OledEffectCycle" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Sırayla" ToolTip="Efektler 20 saniyede bir değişir" />
-                        <RadioButton x:Name="OledEffectSpectrum" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Spektrum" />
-                        <RadioButton x:Name="OledEffectSonar" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Sonar" />
-                        <RadioButton x:Name="OledEffectStars" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Yıldızlar" />
-                        <RadioButton x:Name="OledEffectRain" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Yağmur" />
-                        <RadioButton x:Name="OledEffectPlasma" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Plazma" />
-                        <RadioButton x:Name="OledEffectTunnel" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Tünel" />
-                        <RadioButton x:Name="OledEffectRiver" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Nehir" />
-                        <RadioButton x:Name="OledEffectWhirl" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Girdap" />
-                        <RadioButton x:Name="OledEffectSmoke" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Duman" />
-                        <RadioButton x:Name="OledEffectEcho" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Yankı" />
-                        <RadioButton x:Name="OledEffectGrid" GroupName="OledEffect" Style="{StaticResource ModeToggle}" Content="Izgara" ToolTip="Izgara zemini" />
-                    </WrapPanel>
                 </StackPanel>
 
                 <StackPanel x:Name="LookOptions">

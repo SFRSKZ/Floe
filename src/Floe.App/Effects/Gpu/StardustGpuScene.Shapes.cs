@@ -6,8 +6,6 @@ namespace Floe.App.Effects.Gpu;
 public enum DustShape
 {
     Wave,
-    // sand on a vibrating plate, gathering on the nodal lines of the note that sounds
-    Chladni,
     // fireflies that drift apart and slowly fall into step with the beat
     Fireflies,
     // a magnetic liquid at the bottom, raising a spike field from the spectrum
@@ -30,7 +28,6 @@ public sealed partial class StardustGpuScene
         float lite = performance == PerformanceLevel.Lite ? .5f : 1;
         return Shape switch
         {
-            DustShape.Chladni => Math.Clamp((int)(_width * 2.3f * lite), 400, 4600),
             DustShape.Fireflies => (int)(130 * lite),
             _ => Math.Clamp((int)(_width * 1.9f * lite), 400, 4200),
         };
@@ -60,7 +57,6 @@ public sealed partial class StardustGpuScene
     {
         switch (Shape)
         {
-            case DustShape.Chladni: MoveChladni(dt); break;
             case DustShape.Fireflies: MoveFireflies(dt); break;
             case DustShape.Ferro: MoveFerro(dt); break;
         }
@@ -70,14 +66,6 @@ public sealed partial class StardustGpuScene
     {
         switch (Shape)
         {
-            case DustShape.Chladni:
-                // the plate jumps: the sand hops off its lines and finds them again
-                for (int i = 0; i < _waveCount; i++)
-                {
-                    _wvx[i] += (float)(Gaussian() * 60 * kick);
-                    _wvy[i] += (float)(Gaussian() * 45 * kick);
-                }
-                break;
             case DustShape.Fireflies:
                 Beat(kick);
                 break;
@@ -88,75 +76,9 @@ public sealed partial class StardustGpuScene
     }
 
     // trails and how much aurora shows behind each shape
-    private float ShapeDecayTau => Shape switch { DustShape.Chladni => .22f, DustShape.Fireflies => .08f, _ => .12f };
+    private float ShapeDecayTau => Shape switch { DustShape.Fireflies => .08f, _ => .12f };
 
-    private float ShapeAura => Shape switch { DustShape.Chladni => .45f, DustShape.Fireflies => .22f, DustShape.Ferro => .5f, _ => 1 };
-
-    // ---- Chladni sand -----------------------------------------------------------------------------
-
-    // plate modes (n, m), from the deepest note to the highest: more lines the higher it sounds
-    private static readonly (int N, int M)[] Modes =
-    {
-        (1, 2), (1, 3), (2, 3), (1, 4), (2, 5), (3, 4), (1, 5), (3, 5), (2, 7), (4, 5), (3, 7), (5, 6),
-    };
-
-    private int _mode = 2, _modeCandidate = 2;
-    private double _modeHeld, _candidateHeld;
-
-    private void MoveChladni(float dt)
-    {
-        PickMode(dt);
-        var (n, m) = Modes[_mode];
-        float cell = _height * 1.6f, height = _height;
-        float pn = MathF.PI * n, pm = MathF.PI * m;
-        // overdamped: the sand slides down the slope of the vibration's square into the still lines
-        float mobility = 7f / ((pn * pn) + (pm * pm)) * 2;
-        float vib = .35f + (1.8f * (float)_level) + (2.2f * (float)_pulse);
-        float follow = 1 - MathF.Exp(-dt * 10);
-        float jitter = 22 * vib * MathF.Sqrt(dt) / dt;
-        for (int i = 0; i < _waveCount; i++)
-        {
-            float px = _wx[i] / cell, py = _wy[i] / height;
-            float cnx = MathF.Cos(pn * px), snx = MathF.Sin(pn * px), cmx = MathF.Cos(pm * px), smx = MathF.Sin(pm * px);
-            float cny = MathF.Cos(pn * py), sny = MathF.Sin(pn * py), cmy = MathF.Cos(pm * py), smy = MathF.Sin(pm * py);
-            float f = (cnx * cmy) - (cmx * cny);
-            float gx = (-pn * snx * cmy) + (pm * smx * cny);
-            float gy = (-pm * cnx * smy) + (pn * cmx * sny);
-            float tx = -mobility * f * gx * cell, ty = -mobility * f * gy * height;
-            _wvx[i] += (tx - _wvx[i]) * follow;
-            _wvy[i] += (ty - _wvy[i]) * follow;
-            // grains on a loud part of the plate bounce, the ones on a line stay put
-            float shake = jitter * (.08f + MathF.Abs(f));
-            _wx[i] += (_wvx[i] + ((float)Gaussian() * shake * .6f)) * dt;
-            _wy[i] += (_wvy[i] + ((float)Gaussian() * shake * .35f)) * dt;
-            if (_wx[i] < 0) _wx[i] += _width;
-            else if (_wx[i] > _width) _wx[i] -= _width;
-            _wy[i] = Math.Clamp(_wy[i], 2, height - 2);
-        }
-    }
-
-    // the loudest band picks the mode, once it has held a moment, and the plate keeps a mode a while
-    private void PickMode(float dt)
-    {
-        int best = 0;
-        for (int b = 1; b < Bands; b++)
-            if (_band[b] * (1 + (b * .04f)) > _band[best] * (1 + (best * .04f))) best = b;
-        int candidate = _level < .03 ? 2 : Math.Min(Modes.Length - 1, best * Modes.Length / Bands);
-        if (candidate != _modeCandidate)
-        {
-            _modeCandidate = candidate;
-            _candidateHeld = 0;
-        }
-
-        _candidateHeld += dt;
-        _modeHeld += dt;
-        if (_modeCandidate != _mode && _candidateHeld > .45 && _modeHeld > 1.6)
-        {
-            _mode = _modeCandidate;
-            _modeHeld = 0;
-            ShapeKick(.5f);
-        }
-    }
+    private float ShapeAura => Shape switch { DustShape.Fireflies => .22f, DustShape.Ferro => .5f, _ => 1 };
 
     // ---- fireflies --------------------------------------------------------------------------------
 
@@ -322,22 +244,6 @@ public sealed partial class StardustGpuScene
         float trail = Math.Min(1, fade * 1.5f);
         switch (Shape)
         {
-            case DustShape.Chladni:
-            {
-                float energy = (.5f + (.5f * level)) * trail;
-                for (int i = 0; i < _waveCount; i++)
-                {
-                    float speed = MathF.Min(1, (MathF.Abs(_wvx[i]) + MathF.Abs(_wvy[i])) / 220);
-                    float twinkle = .8f + (.2f * MathF.Sin((_gu[i] * 90) + (t * (2 + (_gv[i] * 3)))));
-                    float b = .75f * energy * twinkle * (1 + (1.2f * speed));
-                    float xn = MathF.Abs((_wx[i] / _width) - .5f) * 2;
-                    int hue = Math.Clamp((int)(xn * (PaletteSize - 1)), 0, PaletteSize - 1);
-                    _instanceCount = n;
-                    n = Add(_wx[i] * ppd, _wy[i] * ppd, 0, _palR[hue] * b * _norm[0], _palG[hue] * b * _norm[0], _palB[hue] * b * _norm[0]);
-                }
-                break;
-            }
-
             case DustShape.Fireflies:
             {
                 for (int i = 0; i < _waveCount; i++)

@@ -44,6 +44,8 @@ internal static class LiquidGlassPreview
                 Arg(10, 1), 0, 0, 0,
                 mirror, 0, 0, 0,
                 light, 0, 0, 0,
+                0, 0, 0, 0,
+                Arg(12, 0), Arg(12, 0), 0, 0,
             });
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             using var stream = File.Create(output);

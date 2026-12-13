@@ -4,6 +4,7 @@ using Floe.Core.Services;
 namespace Floe.Tests;
 
 /// <summary>The first start of Floe One copies the two old docks' settings into its profiles, and only copies.</summary>
+[Collection("SettingsProfile")]
 public sealed class OneMigrationTests : IDisposable
 {
     private readonly string _appData = Path.Combine(Path.GetTempPath(), "floe-one-tests-" + Guid.NewGuid().ToString("N"));

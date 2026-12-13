@@ -572,7 +572,7 @@ public partial class DockWindow : Window
 
             if (BlurBackdrop && !NoFx.Contains("capture"))
             {
-                Func<bool> active = () => _renderingHooked || _menuOpen || _visualizerWindow is { PanelBehindDock: true };
+                Func<bool> active = () => _renderingHooked || _menuOpen;
                 // WPF's radius is about three sigmas, the GPU pass takes two, at half the physical resolution
                 var gpu = NoFx.Contains("gpubackdrop") ? null : GpuBackdropCapture.TryCreate(this, PresentBackdrop, active, () => BackdropBlurRadius * _dpi / 3);
                 _gpuBackdrop = gpu is not null;

@@ -19,6 +19,8 @@ float Mirror : register(c10);
 float Light : register(c11);
 // the dock colour picked in the settings (rgb 0..1) and how much of it the glass takes (a; 0: clear glass)
 float4 Tint : register(c12);
+// how far the left (x) and right (y) sides reach out at the top while the cursor is near that end
+float2 Stretch : register(c13);
 
 // The look is Liquid Glass UI's (github.com/bilalgursen/liquid-glass, MIT, (c) 2026 Bilal Abdullah Gursen):
 // its clear glass's bevel height field, inward bend, inner shading, rim light, top reflection, rim mirror and
@@ -36,8 +38,13 @@ float Distance(float2 p)
 {
     float top = Top(p.x);
     float bottom = Capsule.y + Capsule.w;
-    float2 centre = float2(Capsule.x + Capsule.z * 0.5, (top + bottom) * 0.5);
-    float2 extent = float2(Capsule.z * 0.5, (bottom - top) * 0.5);
+    // the sides stretch as the drawn outline does (DockWindow.ApplySideStretch): nothing at the foot, all at the top;
+    // without it the rim light stayed at the resting end, a second line inside the stretched one
+    float2 reach = Stretch * smoothstep(0, 1, (bottom - p.y) / Capsule.w);
+    float left = Capsule.x - reach.x;
+    float right = Capsule.x + Capsule.z + reach.y;
+    float2 centre = float2((left + right) * 0.5, (top + bottom) * 0.5);
+    float2 extent = float2((right - left) * 0.5, (bottom - top) * 0.5);
     float2 q = abs(p - centre) - extent + Radius;
     return length(max(q, 0)) + min(max(q.x, q.y), 0) - Radius;
 }

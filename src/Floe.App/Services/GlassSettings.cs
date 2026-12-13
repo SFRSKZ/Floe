@@ -67,15 +67,17 @@ public enum VisualizerStyle
     Stardust,
     DustWave,
     SilkContour,
+    // retired (13.12.2026); the name stays so an old settings file still reads, and it lands on the default look
     Oled,
     Prism,
     Wheat,
     Ribbon,
-    // the OLED panel's show on a colour LED wall: RGB triads, the user's colours, glass drops on the beat
+    // retired (13.12.2026); the name stays so an old settings file still reads, and it lands on the default look
     Led,
     // the dust wave on the GPU, its grains and trails swept by a MilkDrop flow
     DustMilk,
     // particle looks of their own, each a GPU scene (see Effects/Gpu/GpuSceneCatalog)
+    // retired (13.12.2026); the name stays so an old settings file still reads, and it lands on the default look
     Chladni,
     Fireflies,
     CoverDust,
@@ -100,6 +102,7 @@ public enum VisualizerStyle
     // the cyber themes' own hard edged strips (see Effects/Visualizer/CyberVisualizer)
     CyberSignal,
     CyberBlackwall,
+    // retired (13.12.2026); the name stays so an old settings file still reads, and it lands on Blackwall
     CyberCircuit,
     CyberGlyph,
     CyberRain,
@@ -108,8 +111,8 @@ public enum VisualizerStyle
     CyberBraindance,
     CyberSandevistan,
     CyberBreach,
+    // retired (13.12.2026); the names stay so an old settings file still reads, and they land on Blackwall
     CyberCollar,
-    // from the Phantom Liberty video: a heart monitor and a splitting horizon
     CyberPulse,
     CyberRift,
     // Braindance audio layer: Trauma Team's ECG driven by the real 24-band analyser
@@ -125,6 +128,7 @@ public enum VisualizerStyle
     // the chrome jaw: two rows of metal teeth out of the dock's edges, one band per tooth
     CyberJaws,
     // 10 curated CP77 diegetic & VFX visualizers (GDC Blackwall, Arasaka OS, Braindance, Apogee, Canto, Night City, Trauma, Chrome, FLIR, Monowire)
+    // retired (13.12.2026); the names stay so an old settings file still reads, and they land on Blackwall
     CyberBlackwallCinder,
     CyberArasakaOs,
     CyberBraindanceSuite,
@@ -151,7 +155,7 @@ public enum VisualizerStyle
     CyberBrScanColumns,
     // the Quadra Turbo-R's tail light as a brake light for the music
     CyberQuadra,
-    // the amber stage screen of the 2026 Game Awards seen through reeded glass: a neon scribble and twisting ribbons
+    // retired (13.12.2026); the names stay so an old settings file still reads, and they land on Blackwall
     CyberNeonGlass,
     CyberRibbonGlass,
     // a CRT losing its signal: phosphor columns that tear, split and bloom (the "Signal Loss" WebGL look, ported)
@@ -260,9 +264,6 @@ public static class GlassSettings
 
     public static event Action? WeatherCityChanged;
 
-    /// <summary>The OLED panel lights in the user's colours, and glass drops swell on it with the beat.</summary>
-    public static bool OledColour { get; private set; }
-
     /// <summary>What the strip shows while no music plays: the look's own slow screensaver, the Kiroshi standby HUD (cyber), or nothing.</summary>
     public static IdleShow IdleShow { get; private set; } = IdleShow.Animation;
 
@@ -357,12 +358,6 @@ public static class GlassSettings
 
     public static NowPlayingIntro Intro { get; private set; } = NowPlayingIntro.Drop;
 
-    /// <summary>
-    /// The OLED panel's one preset, or -1 to take turns: 0 tunnel, 1 river, 2 whirlpools, 3 smoke, 4 echo, 5 the grid
-    /// floor, 6 spectrum, 7 sonar, 8 starfield, 9 rain, 10 plasma.
-    /// </summary>
-    public static int OledEffect { get; private set; } = -1;
-
     public static DustPalette DustColors { get; private set; } = DustPalette.Tint;
 
     /// <summary>The colour the <see cref="HologramColor.Custom"/> tint takes its hue from.</summary>
@@ -401,7 +396,6 @@ public static class GlassSettings
             WeatherCity = model.WeatherCity;
             WeatherLatitude = model.WeatherLatitude;
             WeatherLongitude = model.WeatherLongitude;
-            OledColour = model.OledColour;
             IdleShow = Enum.TryParse<IdleShow>(model.IdleShow, true, out var idleShow) ? idleShow : IdleShow.Animation;
             AutoCycle = model.AutoCycle;
             AutoCycleSeconds = Math.Clamp(model.AutoCycleSeconds, 10, 3600);
@@ -432,7 +426,6 @@ public static class GlassSettings
             HologramTint = Enum.TryParse<HologramColor>(model.HologramTint, true, out var tint) ? tint : HologramColor.Blue;
             if (!string.IsNullOrWhiteSpace(model.PluginId)) PluginId = model.PluginId!;
             Intro = Enum.TryParse<NowPlayingIntro>(model.Intro, true, out var intro) ? intro : NowPlayingIntro.Drop;
-            OledEffect = Math.Clamp(model.OledEffect, -1, 10);
             DustColors = Enum.TryParse<DustPalette>(model.DustColors, true, out var dust) ? dust : DustPalette.Tint;
             if (TryParseColor(model.CustomTint, out var custom)) CustomTint = custom;
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
@@ -519,24 +512,30 @@ public static class GlassSettings
         or VisualizerStyle.CyberJaws or VisualizerStyle.CyberNightCity or VisualizerStyle.CyberApogee
         or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberTraumaTeam
         or VisualizerStyle.CyberBreach or VisualizerStyle.CyberNetdive or VisualizerStyle.CyberArasakaOs
-        or VisualizerStyle.CyberDogtownFlir or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberAldecaldos;
+        or VisualizerStyle.CyberDogtownFlir or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberAldecaldos
+        // taken out on 13.12.2026
+        or VisualizerStyle.CyberCircuit or VisualizerStyle.CyberCollar or VisualizerStyle.CyberPulse
+        or VisualizerStyle.CyberBlackwallCinder or VisualizerStyle.CyberBraindanceSuite
+        or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass;
 
     public static bool IsRetiredLook(VisualizerStyle look) =>
         look is VisualizerStyle.Swirl or VisualizerStyle.CyberBraindance or VisualizerStyle.CyberBiometric
             or VisualizerStyle.CyberMercury or VisualizerStyle.CyberEngram or VisualizerStyle.CyberKiroshi
-            or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld;
+            or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
+            // taken out on 13.12.2026
+            or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni;
 
-    public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberCircuit or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
-        or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach or VisualizerStyle.CyberCollar
-        or VisualizerStyle.CyberPulse or VisualizerStyle.CyberRift
+    public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
+        or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach
+        or VisualizerStyle.CyberRift
         or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
         or VisualizerStyle.CyberRedline
         or VisualizerStyle.CyberJaws
-        or VisualizerStyle.CyberBlackwallCinder or VisualizerStyle.CyberArasakaOs or VisualizerStyle.CyberBraindanceSuite
+        or VisualizerStyle.CyberArasakaOs
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberNeonGlass or VisualizerStyle.CyberRibbonGlass or VisualizerStyle.CyberPhosphor;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor;
 
     internal static void PreviewTheme(DockTheme theme)
     {
@@ -839,14 +838,6 @@ public static class GlassSettings
         RaiseChanged();
     }
 
-    public static void SetOledColour(bool enabled)
-    {
-        if (OledColour == enabled) return;
-        OledColour = enabled;
-        Save();
-        RaiseChanged();
-    }
-
     public static void SetLedOverlay(bool enabled)
     {
         if (LedOverlay == enabled) return;
@@ -944,19 +935,6 @@ public static class GlassSettings
         RaiseChanged();
     }
 
-    public static void SetOledEffect(int effect)
-    {
-        effect = Math.Clamp(effect, -1, 10);
-        if (OledEffect == effect)
-        {
-            return;
-        }
-
-        OledEffect = effect;
-        Save();
-        RaiseChanged();
-    }
-
     public static void SetDustColors(DustPalette palette)
     {
         if (DustColors == palette)
@@ -1036,7 +1014,6 @@ public static class GlassSettings
                 WeatherCity = WeatherCity,
                 WeatherLatitude = WeatherLatitude,
                 WeatherLongitude = WeatherLongitude,
-                OledColour = OledColour,
                 IdleShow = IdleShow.ToString(),
                 AutoCycle = AutoCycle,
                 AutoCycleSeconds = AutoCycleSeconds,
@@ -1060,7 +1037,6 @@ public static class GlassSettings
                 PluginId = PluginId,
                 HologramTint = HologramTint.ToString(),
                 Intro = Intro.ToString(),
-                OledEffect = OledEffect,
                 CubeSize = CubeSize,
                 DustColors = DustColors.ToString(),
                 CustomTint = Hex(CustomTint),
@@ -1117,8 +1093,6 @@ public static class GlassSettings
 
         public double WeatherLongitude { get; set; }
 
-        public bool OledColour { get; set; }
-
         public string IdleShow { get; set; } = nameof(Services.IdleShow.Animation);
 
         public bool AutoCycle { get; set; }
@@ -1170,8 +1144,6 @@ public static class GlassSettings
         public string HologramTint { get; set; } = nameof(HologramColor.Blue);
 
         public string Intro { get; set; } = nameof(NowPlayingIntro.Drop);
-
-        public int OledEffect { get; set; } = -1;
 
         public string DustColors { get; set; } = nameof(DustPalette.Tint);
 

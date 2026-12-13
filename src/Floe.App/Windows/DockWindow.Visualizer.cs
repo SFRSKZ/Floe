@@ -50,18 +50,17 @@ public partial class DockWindow
             try
             {
                 var playing = await VisualizerGlow.ShouldRunAsync();
-                // the OLED panel stays on without music: its robot comes out when nothing plays; the other looks
-                // play on as a screensaver (or the cyber theme's Kiroshi standby HUD), unless that is turned off
+                // the other looks play on as a screensaver (or the cyber theme's Kiroshi standby HUD), unless that is turned off
                 _musicPlaying = playing;
-                _visualizerRunning = GlassSettings.Visualizer && IsVisible && _shown && !_fullscreenHidden && (playing || PanelLook || IdleShows);
+                _visualizerRunning = GlassSettings.Visualizer && IsVisible && _shown && !_fullscreenHidden && (playing || IdleShows);
                 LogVisualizerState($"visualizer run={_visualizerRunning} playing={playing} visible={IsVisible} shown={_shown} fullscreen={_fullscreenHidden} look={GlassSettings.VisualizerLook} taskbar={DockSettings.Taskbar}");
                 ApplyVisualizerState();
                 // the catalog's looks read the cover and where the player sits in the dock
                 bool novel = Effects.Gpu.GpuSceneCatalog.Has(GlassSettings.VisualizerLook) && _visualizerRunning;
-                if ((PanelLook || novel) && _visualizerWindow is not null)
+                if (novel && _visualizerWindow is not null)
                 {
                     var media = await MediaService.GetAsync();
-                    _visualizerWindow.SetMusic(playing, media, PlayerIconX(media?.Source));
+                    _visualizerWindow.SetMusic(media, PlayerIconX(media?.Source));
                 }
             }
             finally
@@ -94,13 +93,11 @@ public partial class DockWindow
         Dispatcher.BeginInvoke(() =>
         {
             if (!GlassSettings.Visualizer) _visualizerRunning = false;
-            else if (IsVisible && _shown && !_fullscreenHidden && (_musicPlaying || PanelLook || IdleShows)) _visualizerRunning = true;
+            else if (IsVisible && _shown && !_fullscreenHidden && (_musicPlaying || IdleShows)) _visualizerRunning = true;
             else if (!_musicPlaying) _visualizerRunning = false;
             ApplyVisualizerState();
         });
     }
-
-    private static bool PanelLook => !GlassSettings.Cyber && GlassSettings.VisualizerLook is (VisualizerStyle.Oled or VisualizerStyle.Led);
 
     /// <summary>Whether the strip has something to show while no music plays.</summary>
     private static bool IdleShows => GlassSettings.IdleShow switch
@@ -116,8 +113,8 @@ public partial class DockWindow
     private void ApplyVisualizerState()
     {
         HangWatch.Mark("visualizer state");
-        // without music the looks play on a calm made-up spectrum (the OLED panel has its own robot for that)
-        IdleDream.Active = _visualizerRunning && !_musicPlaying && GlassSettings.IdleShow == IdleShow.Animation && !PanelLook;
+        // without music the looks play on a calm made-up spectrum
+        IdleDream.Active = _visualizerRunning && !_musicPlaying && GlassSettings.IdleShow == IdleShow.Animation;
         if (!_visualizerRunning && _visualizerWindow is null)
         {
             return;

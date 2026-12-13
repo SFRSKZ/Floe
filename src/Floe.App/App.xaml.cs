@@ -138,7 +138,6 @@ public partial class App : Application
         if (Effects.Visualizer.StardustPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.StardustGpuPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.MeltGpuPreview.TryRender(e.Args)) { Shutdown(); return; }
-        if (Effects.Gpu.OledGpuPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.LedPassPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.HologramGpuPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.CubeGpuPreview.TryRender(e.Args)) { Shutdown(); return; }

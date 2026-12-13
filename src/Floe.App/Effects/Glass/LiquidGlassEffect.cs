@@ -48,11 +48,15 @@ internal sealed class LiquidGlassEffect : ShaderEffect
     public static readonly DependencyProperty TintProperty = Register(nameof(Tint), new Point4D(0, 0, 0, 0), 12);
     public Point4D Tint { get => (Point4D)GetValue(TintProperty); set => SetValue(TintProperty, value); }
 
+    /// <summary>How far the left and right sides reach out at the top, as the drawn outline does on hover.</summary>
+    public static readonly DependencyProperty StretchProperty = Register(nameof(Stretch), new Point(0, 0), 13);
+    public Point Stretch { get => (Point)GetValue(StretchProperty); set => SetValue(StretchProperty, value); }
+
     internal LiquidGlassEffect()
     {
         PixelShader = Shader.Value;
         foreach (var property in new[] { InputProperty, SizeProperty, CapsuleProperty, RadiusProperty, HoverProperty, BulgeProperty,
-                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, MirrorProperty, LightProperty, TintProperty })
+                     PlateauProperty, SigmaProperty, RefractionProperty, DispersionProperty, BevelProperty, MirrorProperty, LightProperty, TintProperty, StretchProperty })
             UpdateShaderValue(property);
     }
 

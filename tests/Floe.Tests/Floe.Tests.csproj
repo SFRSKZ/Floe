@@ -1,9 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -19,9 +20,13 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- the WPF target's implicit usings leave these two out; the tests and the setup helper use them -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Floe.App\Floe.App.csproj" />
     <ProjectReference Include="..\..\src\Floe.Core\Floe.Core.csproj" />
     <ProjectReference Include="..\..\src\Floe.Plugins\Floe.Plugins.csproj" />
   </ItemGroup>

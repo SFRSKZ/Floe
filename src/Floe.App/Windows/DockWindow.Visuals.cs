@@ -157,6 +157,7 @@ public partial class DockWindow
     private LiquidGlassEffect? _liquid;
     private Point4D _liquidCapsule;
     private Point _liquidSize;
+    private Point _liquidStretch;
     private double _liquidHover = double.NaN, _liquidBulge = double.NaN, _liquidPlateau = double.NaN, _liquidSigma = double.NaN, _liquidRadius = double.NaN;
     // the surface's rim mirror; the taskbar turns it off (UpdateLiquidGlass)
     private double _surfaceMirror = 1, _liquidMirror = double.NaN;
@@ -379,6 +380,11 @@ public partial class DockWindow
         if (Changed(ref _liquidPlateau, BulgeShape.Plateau * scale)) _liquid.Plateau = _liquidPlateau;
         if (Changed(ref _liquidSigma, BulgeShape.Sigma * scale)) _liquid.Sigma = _liquidSigma;
         if (Changed(ref _liquidRadius, (TaskbarOn ? 0 : CornerRadius) * scale)) _liquid.Radius = _liquidRadius;
+        // the sides reach out on hover (ApplySideStretch); the taskbar's ends are off the screen
+        var reach = MaxSideStretch * Math.Clamp(EffectiveBulge / MaxBulge, 0, 1) * scale;
+        var local = _currentHoverX - _capsuleLeft;
+        var stretch = new Point(reach * Gaussian(0, local), reach * Gaussian(_capsuleWidth, local));
+        if (_liquidStretch != stretch) { _liquidStretch = stretch; _liquid.Stretch = stretch; }
         // The taskbar's top edge sits flush on the work area's end, right under a maximized window: the rim mirror
         // would copy that window's last rows into the bar's top band, so the window looked to run under the dock.
         if (Changed(ref _liquidMirror, TaskbarOn ? 0 : _surfaceMirror)) _liquid.Mirror = _liquidMirror;

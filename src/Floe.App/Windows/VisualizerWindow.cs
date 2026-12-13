@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -40,12 +40,10 @@ internal sealed class VisualizerWindow : Window
     private IThemedGpuScene? _themed;
     private GpuLayerWindow? _idleLayer;
     private FeedbackGpuScene? _idleScene;
-    private GpuLayerWindow? _oled;
     private WebVisualizerHost? _web;
     private bool _webFailed;
     private string? _failedPluginId;
     private double _webClock;
-    private OledGpuScene? _panel;
     private CubeGpuScene? _cubeScene;
     private ImageSource? _coverSource;
     private byte[]? _cover;
@@ -102,13 +100,10 @@ internal sealed class VisualizerWindow : Window
     public IntPtr Handle => _hwnd;
 
     /// <summary>The window the light is drawn in right now: the GPU layer when it carries the look.</summary>
-    public IntPtr TopHandle => _web is { IsRunning: true } web ? web.Handle : _oled is { IsRunning: true } oled ? oled.Handle : _gpu is { IsRunning: true } gpu ? gpu.Handle : _holo is { IsRunning: true } holo ? holo.Handle
+    public IntPtr TopHandle => _web is { IsRunning: true } web ? web.Handle : _gpu is { IsRunning: true } gpu ? gpu.Handle : _holo is { IsRunning: true } holo ? holo.Handle
         : _cubeLayer is { IsRunning: true } cubes ? cubes.Handle : _novelLayer is { IsRunning: true } novel ? novel.Handle : _idleLayer is { IsRunning: true } idle ? idle.Handle : _hwnd;
 
-    /// <summary>The OLED panel runs under the dock: its glass has to keep up with what moves behind it.</summary>
-    public bool PanelBehindDock => _oled is { IsRunning: true };
-
-    public bool Showing => IsVisible || _gpu is { IsRunning: true } || _holo is { IsRunning: true } || _oled is { IsRunning: true } || _cubeLayer is { IsRunning: true } || _novelLayer is { IsRunning: true } || _idleLayer is { IsRunning: true };
+    public bool Showing => IsVisible || _gpu is { IsRunning: true } || _holo is { IsRunning: true } || _cubeLayer is { IsRunning: true } || _novelLayer is { IsRunning: true } || _idleLayer is { IsRunning: true };
 
     /// <summary>Whether the cyber feedback look is on the GPU layer now; the dock reserves the extra strip height only then.</summary>
     public bool CyberGpuPlaying => (_novelLayer is { IsRunning: true } && GlassSettings.IsCyberLook(_novelLook)) || _idleLayer is { IsRunning: true };
@@ -136,8 +131,6 @@ internal sealed class VisualizerWindow : Window
         _idleLayer?.Dispose();
         _idleLayer = null;
         _idleScene = null;
-        _oled?.Dispose();
-        _oled = null;
         _web?.Dispose();
         _web = null;
         base.OnClosed(e);
@@ -156,7 +149,7 @@ internal sealed class VisualizerWindow : Window
         ApplyEdge();
         _scale = scale;
         _dockRect = dockRect;
-        PlacePanel(bounds);
+        PlaceGpuDock(bounds);
         // The dock re-places the strip on every poll; touching the window (and
         // the z-order) only when something changed keeps that poll cheap.
         if (!_placed || bounds != _bounds)
@@ -187,7 +180,7 @@ internal sealed class VisualizerWindow : Window
     {
         if (dockRect == _dockRect) return;
         _dockRect = dockRect;
-        PlacePanel(_bounds);
+        PlaceGpuDock(_bounds);
         PlaceWeb();
     }
 
@@ -215,12 +208,11 @@ internal sealed class VisualizerWindow : Window
         _cubeLayer?.SetClear(spans, top, strength);
         _novelLayer?.SetClear(spans, top, strength);
         _idleLayer?.SetClear(spans, top, strength);
-        _oled?.SetClear(spans, top, strength);
     }
 
     // whether a GPU layer carries the strip's look right now: it runs ClearFeatherPass over its own gap
     private bool GpuCarryingClear => _gpu is { IsRunning: true } || _holo is { IsRunning: true } || _cubeLayer is { IsRunning: true }
-        || _novelLayer is { IsRunning: true } || _idleLayer is { IsRunning: true } || _oled is { IsRunning: true };
+        || _novelLayer is { IsRunning: true } || _idleLayer is { IsRunning: true };
 
     private float _clearTop;
     private float _clearStrength = 1f;
@@ -372,16 +364,16 @@ internal sealed class VisualizerWindow : Window
     /// would paint the glass over, and nothing that needs the dock strip's height.
     /// </summary>
     internal static bool FitsTaskbar(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall
-        or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai or VisualizerStyle.CyberPulse
+        or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberRift or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
         or VisualizerStyle.CyberRedline
         or VisualizerStyle.CyberJaws
-        or VisualizerStyle.CyberBlackwallCinder or VisualizerStyle.CyberArasakaOs or VisualizerStyle.CyberBraindanceSuite
+        or VisualizerStyle.CyberArasakaOs
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands or VisualizerStyle.CyberPhosphor
         or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra
-        or VisualizerStyle.Chladni or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
+        or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
         or VisualizerStyle.Stardust or VisualizerStyle.DustWave or VisualizerStyle.DustMilk or VisualizerStyle.Clouds or VisualizerStyle.IonStorm;
 
     public void PlaceBelowDock(IntPtr dock)
@@ -393,7 +385,6 @@ internal sealed class VisualizerWindow : Window
         _cubeLayer?.PlaceBelowDock(dock);
         _novelLayer?.PlaceBelowDock(dock);
         _idleLayer?.PlaceBelowDock(dock);
-        _oled?.PlaceBelowDock(dock);
         _web?.PlaceBelowDock(dock);
     }
 
@@ -460,9 +451,6 @@ internal sealed class VisualizerWindow : Window
         if (GlassSettings.Cyber && !GlassSettings.IsCyberLook(look)) look = VisualizerStyle.CyberBlackwall;
         // on the taskbar a look that does not fit gives way to one that does
         if (DockSettings.TaskbarOn && !FitsTaskbar(look)) look = GlassSettings.Cyber ? VisualizerStyle.CyberSignal : VisualizerStyle.Stardust;
-        // the OLED panel only exists on the GPU; the dust looks move there when the setting asks for it
-        // the LED look is the OLED panel's show on a colour LED wall: the same layer, other flags
-        if (look == VisualizerStyle.Led) look = VisualizerStyle.Oled;
         bool web = running && look == VisualizerStyle.Plugin && WebLayer();
         if (web)
         {
@@ -470,12 +458,8 @@ internal sealed class VisualizerWindow : Window
             ApplyWebAppearance();
         }
 
-        bool oled = running && look == VisualizerStyle.Oled && Layer(ref _oled, () => _panel = new OledGpuScene { Theme = GlassSettings.Theme }, capturable: true);
-        PlacePanel(_bounds);
-        ApplyPanelSettings();
         // without the GPU the MilkDrop dust plays as the plain dust wave
-        bool milk = look == VisualizerStyle.DustMilk;
-        if (milk && !GlassSettings.GpuVisualizer) look = VisualizerStyle.DustWave;
+        bool milk = look == VisualizerStyle.DustMilk;        if (milk && !GlassSettings.GpuVisualizer) look = VisualizerStyle.DustWave;
         bool dust = running && GlassSettings.GpuVisualizer && look is VisualizerStyle.Stardust or VisualizerStyle.DustWave or VisualizerStyle.DustMilk
             && Layer(ref _gpu, () => _dust = new StardustGpuScene());
         if (_dust is not null) _dust.Milk = milk;
@@ -506,7 +490,7 @@ internal sealed class VisualizerWindow : Window
         {
             if (idleOn) _idleLayer.Fps = 24;
             _idleLayer.SetRunning(idleOn);
-            if (idleOn) PlacePanel(_bounds);
+            if (idleOn) PlaceGpuDock(_bounds);
         }
 
         bool novel = running && !wantIdle && GlassSettings.GpuVisualizer && GpuSceneCatalog.Has(look);
@@ -546,14 +530,13 @@ internal sealed class VisualizerWindow : Window
         // without the GPU these looks play as stardust; the cyber looks have nothing to fall back on
         if (GpuSceneCatalog.Has(look) && !novel && !wantIdle && !GlassSettings.Cyber) look = VisualizerStyle.Stardust;
 
-        _oled?.SetRunning(oled);
         _web?.SetRunning(web);
 
-        // without a GPU (or a working plugin) the OLED panel and the plugin fall back to stardust
-        if ((look == VisualizerStyle.Oled && !oled) || (look == VisualizerStyle.Plugin && !web)) look = VisualizerStyle.Stardust;
+        // without a working plugin the WebGL look falls back to stardust
+        if (look == VisualizerStyle.Plugin && !web) look = VisualizerStyle.Stardust;
 
         // a GPU layer carries its look by itself; this window only fades out what it drew before
-        running &= !(dust || oled || holo || cubes || novel || idleOn || web);
+        running &= !(dust || holo || cubes || novel || idleOn || web);
         _running = running;
         // the mask is skipped while a GPU layer clears the gap itself: a WPF look taking over needs it now, the
         // dock only hands the spans over again once they move
@@ -599,8 +582,8 @@ internal sealed class VisualizerWindow : Window
         }
     }
 
-    /// <summary>What plays, for the OLED panel: whether it plays, and the song for its left wing.</summary>
-    public void SetMusic(bool playing, MediaInfo? media, double sourceX = 0.5)
+    /// <summary>What plays, for the catalog looks that read the cover and where the player sits: the song.</summary>
+    public void SetMusic(MediaInfo? media, double sourceX = 0.5)
     {
         if (media is not null && !ReferenceEquals(media.Artwork, _coverSource))
         {
@@ -613,19 +596,9 @@ internal sealed class VisualizerWindow : Window
             _novelLayer.SetCover(media is null ? null : _cover, OledOverlay.CoverPixels);
             _novelLayer.SourceX = (float)Math.Clamp(sourceX, 0, 1);
         }
-
-        if (_panel is null) return;
-        _panel.MusicPlaying = playing;
-        if (media is null || string.IsNullOrWhiteSpace(media.Title))
-        {
-            _panel.SetMedia(string.Empty, string.Empty, 0, 0, false, null);
-            return;
-        }
-
-        _panel.SetMedia(media.Title, media.Artist, media.Position, media.Duration, media.Playing, _cover);
     }
 
-    // the cover, squared and scaled down to what the panel converts it from, as BGRA bytes
+    // the cover, squared and scaled down to the size the GPU layers take it as, in BGRA bytes
     private static byte[]? CoverPixels(BitmapSource? source)
     {
         if (source is null || source.PixelWidth <= 0 || source.PixelHeight <= 0) return null;
@@ -664,7 +637,7 @@ internal sealed class VisualizerWindow : Window
         _gpuLeft = left;
         _gpuRight = right;
         _gpuDock = null;
-        PlacePanel(_bounds);
+        PlaceGpuDock(_bounds);
     }
 
     /// <summary>
@@ -676,10 +649,10 @@ internal sealed class VisualizerWindow : Window
         if (dock == _gpuDock && _gpuLeft is null) return;
         _gpuDock = dock;
         _gpuLeft = _gpuRight = null;
-        PlacePanel(_bounds);
+        PlaceGpuDock(_bounds);
     }
 
-    private void PlacePanel(Rect bounds)
+    private void PlaceGpuDock(Rect bounds)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
         // a span handed over straight (the taskbar) is already where the looks draw it
@@ -687,7 +660,6 @@ internal sealed class VisualizerWindow : Window
         {
             _novelLayer?.SetDock(spanLeft, spanRight);
             _idleLayer?.SetDock(spanLeft, spanRight);
-            _panel?.SetDock(spanLeft, spanRight);
             return;
         }
 
@@ -695,7 +667,6 @@ internal sealed class VisualizerWindow : Window
         if (dock.IsEmpty) return;
         var (left, right) = AlongStrip(bounds, dock);
         _novelLayer?.SetDock(left, right);
-        _panel?.SetDock(left, right);
         if (_idleLayer is null) return;
         // the standby HUD's right wing starts past the cyber decal beside the dock, not under it
         if (_idleReserve > 0) (left, right) = AlongStrip(bounds, new Rect(dock.X, dock.Y, dock.Width + _idleReserve, dock.Height));
@@ -709,7 +680,7 @@ internal sealed class VisualizerWindow : Window
     {
         if (dips == _idleReserve) return;
         _idleReserve = dips;
-        PlacePanel(_bounds);
+        PlaceGpuDock(_bounds);
     }
 
     /// <summary>Where <paramref name="rect"/> stands along the strip, 0..1 as the looks draw it (foot down, left to right).</summary>
@@ -741,7 +712,6 @@ internal sealed class VisualizerWindow : Window
         _cubeLayer?.SetEdge(edge);
         _novelLayer?.SetEdge(edge);
         _idleLayer?.SetEdge(edge);
-        _oled?.SetEdge(edge);
     }
 
     // The GPU scenes read their own copy of the theme on the render thread; a settings change hands them the new one.
@@ -754,7 +724,6 @@ internal sealed class VisualizerWindow : Window
         }
 
         HangWatch.Mark("visualizer glass");
-        ApplyPanelSettings();
         ApplySceneColours();
         ApplyLedScreen();
         HangWatch.Mark("visualizer glass done");
@@ -767,17 +736,6 @@ internal sealed class VisualizerWindow : Window
         Effects.Gpu.BladeRunner.BrScene.MilkMode = GlassSettings.VisualizerMilkFlow;
         if (_themed is not null) _themed.Theme = theme;
         if (_idleScene is not null) _idleScene.Theme = theme;
-    }
-
-    private void ApplyPanelSettings()
-    {
-        if (_panel is null) return;
-        _panel.Theme = GlassSettings.Theme;
-        _panel.ForcedEffect = GlassSettings.OledEffect >= 0 ? GlassSettings.OledEffect : null;
-        bool led = GlassSettings.VisualizerLook == VisualizerStyle.Led;
-        _panel.Colour = led || GlassSettings.OledColour;
-        _panel.Lens = led || GlassSettings.OledColour;
-        _panel.Subpixels = led;
     }
 
     // The LED screen glass over every other look: the GPU layers run it as a last pass, the WPF looks as an effect.
@@ -895,7 +853,6 @@ internal sealed class VisualizerWindow : Window
         _cubeLayer?.Place(pixels, _scale, _dock);
         _novelLayer?.Place(pixels, _scale, _dock);
         _idleLayer?.Place(pixels, _scale, _dock);
-        _oled?.Place(pixels, _scale, _dock);
     }
 
     /// <summary>Creates the plugin host on first use; a failure falls back to a built-in look.</summary>
