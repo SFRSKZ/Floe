@@ -464,8 +464,11 @@ public partial class DockWindow
         _metalHost.Effect = warped ? _rimWarp : null;
     }
 
-    // Clear glass bends the desktop as it is; the calm surfaces keep the soft backdrop blur.
-    private double BackdropBlurRadius => GlassSettings.Surface == DockSurface.Classic && !GlassSettings.Cyber ? 0 : BlurSettings.Radius;
+    // Clear glass bends the desktop under the lightest frost (about 1.5 DIP of blur, so the bend still shows but sharp
+    // stripes don't shimmer in the rim); the calm surfaces keep the soft backdrop blur. Free: the capture's blur pass
+    // runs either way.
+    private const double ClearGlassBlur = 4.5;
+    private double BackdropBlurRadius => GlassSettings.Surface == DockSurface.Classic && !GlassSettings.Cyber ? ClearGlassBlur : BlurSettings.Radius;
 
     private void PresentBackdrop(byte[] pixels, int width, int height, int stride)
     {

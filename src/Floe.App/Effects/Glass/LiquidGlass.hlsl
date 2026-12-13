@@ -107,7 +107,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // a rounded box's bevel stays within its corner; square (the taskbar) has no corner to keep to, so it takes
     // the whole of it, or the glass shows no bend at all
-    float bevel = (Radius < 0.5 ? 50.4 * U : max(min(50.4 * U, Radius * 1.2), 2 * U)) * Bevel;
+    // Apple's bars bend in a band a little over a quarter of their height; the face between stays flat and true
+    float bevel = (Radius < 0.5 ? 50.4 * U : max(min(34 * U, Radius), 2 * U)) * Bevel;
     float h = Height(d, bevel);
     float2 grad = float2(Height(dx, bevel) - h, Height(dy, bevel) - h) / 1.25;
     float3 normal = normalize(float3(-grad * 42, 1));
@@ -126,60 +127,30 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     glass = Stain(Vibrant(glass / max(alpha, 0.0001)));
     float3 plain = Stain(Vibrant(Back(p) / max(alpha, 0.0001)));
 
-    // Top reflection: the upper half a touch dimmer and cooler.
-    float2 middle = Capsule.xy + Capsule.zw * 0.5;
-    float ny = (p.y - middle.y) / (Capsule.w * 0.5);
-    float nx = (p.x - middle.x) / (Capsule.z * 0.5);
-    float top = ((1 - smoothstep(-0.05, 0.75, ny)) * (1 - nx * 0.12) * 0.18 + 0.02) * Light;
-    glass *= Dim(1 - float3(1, 1, 0.72) * top);
-
-    // Inner shading: just inside the rim, a wide band on the left, a deep ring.
-    float up = saturate(-dir.y);
-    float right = saturate(dir.x);
-    float left = saturate(-dir.x);
-    float down = saturate(dir.y);
-    float inner = 0.1 * Light;
-    float innerBand = smoothstep(bevel * -0.19, bevel * -0.024, d);
-    glass *= Dim(1 - innerBand * (up + left * 0.6 + right * 0.3 + down * 0.15) * inner * 2.2);
-    float deepBand = smoothstep(bevel * -0.73, bevel * -0.13, d);
-    glass *= Dim(1 - deepBand * left * inner * 2);
-    float hx = (d + bevel * 0.45) / (bevel * 0.26);
-    glass *= Dim(1 - exp(-hx * hx) * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * inner * 1.5);
-
-    // The rim mirrors what lies around the dock, where it differs from what the glass lies on: the edge looks
-    // 0.55 of the glass's height out, the look shortening to nothing 0.58 of the shorter half in.
+    // Light, the way Apple's bars carry it: no shading across the face, only the rim. A hairline specular where a
+    // light from the upper left lands (the top-left arc brightest, the straight top edge a little) and its echo
+    // from inside the glass on the opposite arc; a soft glow a few pixels wide under it; and a faint darker edge
+    // just inside, where the glass is thickest, so the rim reads as a lens and not as a drawn outline.
     float rimW = max(U, 0.8);
-    float rimLine = 1 - smoothstep(0, rimW * 1.6, abs(d + rimW * 1.8));
-    float reach = clamp(Capsule.w * 0.55, 24, 96);
-    float into = saturate(-d / (0.58 * min(min(Capsule.z, Capsule.w) * 0.5, reach)));
-    float look = reach * (1 - into);
-    float2 rimAt = p - dir * d;
-    // each point gathers a soft patch (as wide as the look reaches): the mirror shows colour, not shapes
-    float2 across = float2(-dir.y, dir.x) * reach * 0.7;
-    float3 seen = Patch(rimAt + dir * look * 0.55, across) * 0.45 + Patch(rimAt + dir * look, across) * 0.55;
-    float3 under = Patch(rimAt - dir * min(look * 0.55, Capsule.w * 0.5), across) * 0.45 + Patch(rimAt - dir * min(look, Capsule.w * 0.5), across) * 0.55;
+    float2 lightDir = normalize(float2(-1, -1.15));
+    float facing = dot(dir, lightDir);
+    float lit = pow(saturate(facing), 3) + pow(saturate(-facing), 3) * 0.55;
+    float hair = 1 - smoothstep(0, rimW * 1.3, abs(d + rimW * 0.9));
+    float glow = exp(-(d + rimW) * (d + rimW) / (36 * rimW * rimW)) * step(d, 0);
+    float edgeDark = smoothstep(-bevel * 0.45, -rimW * 2.5, d) * (1 - smoothstep(-rimW * 2.5, 0, d));
 
-    // Rim light + fresnel: white where the light lands (right, then left, a little below), the far sides lit
-    // by what bounces back from the surroundings, in their colour.
-    float fresnel = pow(saturate(1 - normal.z), 6);
-    float ly = (p.y - middle.y) / (30 * U);
-    float studio = right * right * exp(-ly * ly) * 0.9 + down * down * 0.2 + left * left * 0.55;
+    // The rim takes the colour of what lies just outside it, a thin band only (the bend already shows what lies
+    // under it): at the dock's top over a bright window the rim catches that light, over the dark it stays dark.
+    float2 rimAt = p - dir * d;
+    float2 across = float2(-dir.y, dir.x) * 12 * U;
+    float3 seen = Patch(rimAt + dir * 10 * U, across);
     float seenMax = max(max(seen.r, seen.g), seen.b);
     float3 bounce = lerp(1, seen / max(seenMax, 0.001), smoothstep(0.08, 0.5, seenMax));
-    float3 rimCol = lerp(1, bounce, down * 0.6);
-    rimCol = lerp(rimCol, bounce * 0.6, left * 0.85);
-    glass += rimCol * (rimLine * studio * 0.55 * Light + fresnel * right * 0.02 * step(0.001, Light));
+    float near = 1 - smoothstep(0, bevel * 0.3, -d);
 
-    float3 differs = (seen - under) * 1.8;
-    float much = max(max(abs(differs.r), abs(differs.g)), abs(differs.b));
-    float3 hue = differs / max(much, 0.0001);
-    float band = (1 - into) * 0.7 * smoothstep(0, rimW * 1.8, -d);
-    float mirror = min(max(rimLine, band), 1) * min(much, 1) * Mirror;
-    glass *= 1 - max(-hue, 0) * mirror * 0.65;
-    glass += max(saturate(under + hue) - glass, 0) * mirror;
-
-    // Caustic: warm light gathering inside the bottom edge.
-    glass += float3(1, 0.92, 0.86) * smoothstep(0.72, 0.98, depth) * down * 0.08 * Light;
+    glass *= 1 - edgeDark * 0.18 * Light;
+    glass += seen * near * 0.28 * Mirror;
+    glass += lerp(1, bounce, 0.5 * saturate(Mirror)) * (hair * (0.12 + lit * 0.75) + glow * (0.03 + lit * 0.10)) * Light;
 
     // outside the capsule nothing is bent or lit: the clip may lag the shape by a frame
     float3 color = lerp(plain, saturate(glass), saturate(0.5 - d));
