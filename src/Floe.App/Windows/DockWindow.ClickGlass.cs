@@ -26,6 +26,17 @@ public partial class DockWindow
             return;
         }
 
+        // Gölge Dünya and Işık Motoru bring their own click; while the shader is still compiling the glass drop plays
+        if (ClickStudyFor(AuraSettings.ActiveEffect) is { } clickStudy && Performance.RichClick && AuraSettings.ClickEffect
+            && !NoFx.Contains("click", StringComparison.OrdinalIgnoreCase)
+            && _slots.FirstOrDefault(s => ReferenceEquals(s.Item, item)) is { } wraith
+            && PlayStudyClick(wraith, clickStudy, WraithSeconds))
+        {
+            Log($"click {clickStudy} {item.Name}");
+            BlendStudyClick(wraith, item);
+            return;
+        }
+
         if (!Performance.RichClick || !AuraSettings.ClickEffect || NoFx.Contains("click", StringComparison.OrdinalIgnoreCase)
             || !ClickGlassEffect.IsAvailable
             || _slots.FirstOrDefault(s => ReferenceEquals(s.Item, item)) is not { } slot

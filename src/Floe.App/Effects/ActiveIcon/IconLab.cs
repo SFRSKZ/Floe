@@ -22,7 +22,7 @@ internal static class IconLab
     internal static readonly IconLabDesign[] Designs =
     {
         new("S01", "Blade Runner", "Yağmurda Neon", "İki renkli neon tüp, ışığı yakalayan eğik yağmur, ikonda mercek damlalar, ıslak zeminde yansıma"),
-        new("S02", "Tron", "Işık Motoru", "İki ışık motoru ikonun çevresinde kovalaşıyor, arkalarında yükselen ışık duvarı kuyrukta piksele dağılıyor"),
+        new("S02", "Tron", "Kimlik Diski", "İkon kendi Tron kimlik diskinin önünde durur: arkasında koyu bir plaka, ince beyaz-camgöbeği kenar ışığı ve içinde 16 parçalı bir iz; iki yük diskin etrafında karşılıklı döner, geçtikleri parçalar beyaza parlayıp sönerek bir ışık izi bırakır"),
         new("S03", "Interstellar", "Gargantua", "Eğik toplanma diski ikonun önünden geçiyor, arka yüzü bükülüp üstten taşıyor, Doppler parlaklığı"),
         new("S04", "Dune", "Holtzman Kalkanı", "İnce film yanardönerli kalkan kabuğu, darbe dalgaları, ara sıra kırmızı yavaş bıçak delişi"),
         new("S05", "2001: A Space Odyssey", "Yıldız Kapısı", "Slit-scan ışık koridoru, renk çizgileri ikondan dışarı, izleyiciye doğru akıyor"),
@@ -31,6 +31,8 @@ internal static class IconLab
         new("S08", "The Matrix", "Derin Kod Yağmuru", "Üç derinlik katmanında düşen glif sütunları, öndeki katman ikonun önünden geçiyor"),
         new("S09", "Iron Man", "JARVIS HUD", "3B eğilip salınan HUD halkaları, tik çizgileri, radar taraması, köşe nişan braketleri"),
         new("S10", "Prometheus", "Yıldız Haritası", "Üç eğik yörüngede gölgeli gezegenler, ikon yıldız gibi ışık veriyor, önden ve arkadan geçiyorlar"),
+        new("S12", "The Peripheral", "Çoklu evren", "İkon birkaç dünyada birden: turuncu, camgöbeği ve eflatun yankılar ikondan ayrılıp nefes alır, arada dünyalar kayar, turuncu ışık noktaları yukarı süzülür; aktif olunca yankılar ikonun üstünde başlar ve 0.9 sn'de ayrılır"),
+        new("S11", "Blade Runner", "Esper", "İkon fotoğraf analiz makinesinin altında: kehribar fosfor tonu, ince tarama çizgileri ve ızgara, hedefte gezinen seçim kutusu içini 2x büyütür, soluk tarama çizgisi ve cetvel çentikleri; aktif olunca kutu ikonun tamamından hedefe yaklaşır"),
         new("F01", "Yüzüklerin Efendisi", "Tek Yüzük", "İkonun etrafında yuvarlanan 3B altın halka, ısınınca beliren ateş yazısı ve kıvılcımlar"),
         new("F02", "Doctor Strange", "Sihir Mandalası", "Kıvılcımdan çizgilerle dönen eğik mandala, rün kuşağı, teğet fırlayan kıvılcımlar"),
         new("F03", "Harry Potter", "Patronus", "İkonu saran üç gümüş ışık sarmalı, önden ve arkadan geçiyor, yukarı süzülen kıvılcımlar"),
@@ -48,6 +50,8 @@ internal static class IconLab
         new("F16", "Cyberpunk 2077", "Blackwall Tıklaması", "Tek atış 0.8 sn: vuruşta satırlar kayar, kırmızı-mavi ayrılır; ızgara içeriden veri ateşiyle yanar, kıvılcım ve kırmızı izler fırlar, ikon kömürleşip geri gelir"),
         new("F15", "Cyberpunk 2077", "Barkod", "İkonun içinde kayan sarı barkod çubukları, yanıp sönen gruplar, kırmızı okuyucu çizgisi, 1 px sarı kenar"),
         new("F11", "Yüzüklerin Efendisi", "Gölge Dünya", "İkonun ortası net kalırken kenarlarından fırtınalı kül-yeşili hayalet sis ve ışık kuyrukları yayılır"),
+        new("F18", "Yüzüklerin Efendisi", "Gölge Dünya Tıklaması", "Tek atış 0.9 sn: sis kenara çekilir, ikonun renginde yırtık bir çığlık dalgası patlar, ikon soluk hayalete döner, sis yükselip dağılır"),
+        new("F19", "Tron", "Devre Çözülmesi", "Tek atış 0.9 sn: beyaz bir ışık darbesi ikonun kenarında iki yöne koşar, ikon koyu cama dönüp yalnızca kendi kenarlarından ince camgöbeği devre çizgileri kalır, sonra bir lazer düzlemi alttan yükselip ikonu yeniden kurar"),
     };
 
     /// <summary>The study shader an aura effect runs on the active icon, or null for the older effects.</summary>
@@ -63,6 +67,8 @@ internal static class IconLab
         AuraEffect.CodeRain => "S08",
         AuraEffect.OneRing => "F01",
         AuraEffect.Wraith => "F11",
+        AuraEffect.Esper => "S11",
+        AuraEffect.Multiverse => "S12",
         AuraEffect.WhiteTree => "F12",
         AuraEffect.Dawn => "F13",
         AuraEffect.Erebor => "F17",

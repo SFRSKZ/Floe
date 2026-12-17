@@ -51,6 +51,47 @@ public static class CardIcons
     /// <summary>The empty Cyberpunk data-card border used while live original-logo animations render inside the aperture.</summary>
     public static ImageSource FrameOnly => Set.Load("card-frame");
 
+    private static readonly ConditionalWeakTable<ImageSource, ImageSource> Emptied = new();
+
+    /// <summary>
+    /// The same card with its logo's square emptied, so a live animation can play in the aperture while the card keeps its own
+    /// frame and colours. The empty aperture is taken from the plain frame.
+    /// </summary>
+    public static ImageSource WithoutLogo(ImageSource card)
+    {
+        if (card is not BitmapSource bmp || bmp.PixelWidth < 32 || bmp.PixelHeight < 32) return FrameOnly;
+        if (Emptied.TryGetValue(card, out var known)) return known;
+
+        var own = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
+        var plain = new FormatConvertedBitmap((BitmapSource)FrameOnly, PixelFormats.Bgra32, null, 0);
+        int w = own.PixelWidth, h = own.PixelHeight, stride = w * 4;
+        var pixels = new byte[stride * h];
+        own.CopyPixels(pixels, stride, 0);
+        var empty = new byte[plain.PixelWidth * 4 * plain.PixelHeight];
+        plain.CopyPixels(empty, plain.PixelWidth * 4, 0);
+
+        int x0 = (int)Math.Round(w * (LogoAt / CardPixels)), x1 = Math.Min(w, x0 + (int)Math.Round(w * ((double)LogoPixels / CardPixels)));
+        int y0 = (int)Math.Round(h * (LogoAt / CardPixels)), y1 = Math.Min(h, y0 + (int)Math.Round(h * ((double)LogoPixels / CardPixels)));
+        for (int y = y0; y < y1; y++)
+        {
+            int py = Math.Min(plain.PixelHeight - 1, (int)((long)y * plain.PixelHeight / h));
+            for (int x = x0; x < x1; x++)
+            {
+                int px = Math.Min(plain.PixelWidth - 1, (int)((long)x * plain.PixelWidth / w));
+                int i = (y * stride) + (x * 4), j = (py * plain.PixelWidth * 4) + (px * 4);
+                pixels[i] = empty[j];
+                pixels[i + 1] = empty[j + 1];
+                pixels[i + 2] = empty[j + 2];
+                pixels[i + 3] = empty[j + 3];
+            }
+        }
+
+        var result = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+        result.Freeze();
+        Emptied.Add(card, result);
+        return result;
+    }
+
     /// <summary>Extracts and caches the exact <c>106×106</c> logo bitmap inside a <c>192×192</c> Cyberpunk card.</summary>
     public static ImageSource? ExtractLogo(ImageSource card)
     {
@@ -327,6 +368,8 @@ public static class CardIcons
 
         return CustomLoaded[cacheKey] = null;
     }
+
+    internal static IEnumerable<string> Candidates(string name, string? process) => CustomCardCandidates(name, process);
 
     private static IEnumerable<string> CustomCardCandidates(string name, string? process)
     {

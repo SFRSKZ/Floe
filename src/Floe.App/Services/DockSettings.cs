@@ -41,6 +41,9 @@ public static class DockSettings
     /// <summary>The dock steps aside while a full-screen app is in front; off, it always stays.</summary>
     public static bool HideOnFullscreen { get; private set; } = true;
 
+    /// <summary>Messages from the PC's AI apps come up as a card over the dock.</summary>
+    public static bool AiMessages { get; private set; } = true;
+
     /// <summary>The dock slides off the screen edge until the pointer reaches that edge.</summary>
     public static bool AutoHide { get; private set; }
 
@@ -58,6 +61,7 @@ public static class DockSettings
             if (model is null) return;
             HideWindowsTaskbar = model.HideWindowsTaskbar;
             HideOnFullscreen = model.HideOnFullscreen;
+            AiMessages = model.AiMessages;
             AutoHide = model.AutoHide;
             Scale = Math.Clamp(model.Scale, MinScale, 1);
             Taskbar = Enum.IsDefined(model.Taskbar) ? model.Taskbar : TaskbarLayout.Off;
@@ -73,6 +77,14 @@ public static class DockSettings
     {
         if (HideWindowsTaskbar == hide) return;
         HideWindowsTaskbar = hide;
+        Save();
+        Changed?.Invoke();
+    }
+
+    public static void SetAiMessages(bool on)
+    {
+        if (AiMessages == on) return;
+        AiMessages = on;
         Save();
         Changed?.Invoke();
     }
@@ -132,6 +144,7 @@ public static class DockSettings
             {
                 HideWindowsTaskbar = HideWindowsTaskbar,
                 HideOnFullscreen = HideOnFullscreen,
+                AiMessages = AiMessages,
                 AutoHide = AutoHide,
                 Scale = Scale,
                 Taskbar = Taskbar,
@@ -149,6 +162,8 @@ public static class DockSettings
         public bool HideWindowsTaskbar { get; set; }
 
         public bool HideOnFullscreen { get; set; } = true;
+
+        public bool AiMessages { get; set; } = true;
 
         public bool AutoHide { get; set; }
 

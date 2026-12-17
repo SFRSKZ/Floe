@@ -12,7 +12,7 @@ public static class WeatherService
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
 
     /// <summary>The name the dock shows: the CP77 dock always lives in Night City, the weather stays the real city's.</summary>
-    public static string Place => Floe.Core.Services.Product.Cp77 ? "Night City" : GlassSettings.WeatherCity ?? Loc.T("Şehir seç");
+    public static string Place => Floe.Core.Services.Product.Br ? "LA 2019" : Floe.Core.Services.Product.Cp77 ? "Night City" : GlassSettings.WeatherCity ?? Loc.T("Şehir seç");
 
     /// <summary>The best match for a typed city, or null when there is none or the search failed.</summary>
     public static async Task<WeatherCity?> FindCityAsync(string name)

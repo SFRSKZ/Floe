@@ -128,6 +128,27 @@ public partial class DockWindow
         return (new Point(center.X / DpiScale, center.Y / DpiScale), (edge - center).Length / DpiScale / 10);
     }
 
+    private static readonly TimeSpan EffectHandover = TimeSpan.FromMilliseconds(320);
+
+    /// <summary>Lets an effect that is leaving an icon thin out over its own last third of a second, then takes it off.</summary>
+    private static void FadeOutIconEffect(Image image, ActiveIconEffect? effect)
+    {
+        if (effect is null)
+        {
+            image.Effect = null;
+            return;
+        }
+
+        var fade = new DoubleAnimation(0, EffectHandover) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
+        fade.Completed += (_, _) =>
+        {
+            // only if the icon still wears this one: it may have been given a newer effect meanwhile
+            if (ReferenceEquals(image.Effect, effect)) image.Effect = null;
+            effect.Stop();
+        };
+        effect.BeginAnimation(ActiveIconEffect.StrengthProperty, fade);
+    }
+
     /// <summary>Puts the neon / liquid glass effect on one icon image, or takes it off (null).</summary>
     private void SetIconEffect(Image? image, DockItemViewModel? item)
     {
@@ -138,8 +159,9 @@ public partial class DockWindow
         _fxKind = kind;
         if (!ReferenceEquals(image, _fxImage) && _fxImage is not null)
         {
-            _fxImage.Effect = null;
-            _activeFx?.Stop();
+            // the old icon's effect fades out while the next one fades in, so the light hands over with no gap
+            FadeOutIconEffect(_fxImage, _activeFx);
+            _activeFx = null;
             StopGlassLoop();
             var left = _fxImage.Parent as Grid;
             _fxImage = null;
@@ -216,7 +238,12 @@ public partial class DockWindow
 
     private void UpdateAura()
     {
+        // its click is a study of its own: asked for here so the first click already has it
+        if (ClickStudyFor(AuraSettings.ActiveEffect) is { } clickStudy) ActiveIconEffect.IsStudyAvailable(clickStudy);
+
         ApplyAura();
+        UpdatePlateTags();
+        UpdateLitPlate();
         // UpdateAura also runs while hidden (settings, foreground changes): keep the animations off then
         if (_auraPaused)
         {
@@ -238,6 +265,21 @@ public partial class DockWindow
                     _activeIndex = i;
                     break;
                 }
+            }
+        }
+
+        // a Gölge Dünya click has already put the effect on the clicked icon: it stays there until that app is in front
+        if (_wraithHold is { } held)
+        {
+            var at = _slots.IndexOf(held);
+            if (at < 0 || at == _activeIndex || ClickStudyFor(AuraSettings.ActiveEffect) is null)
+            {
+                _wraithHold = null;
+                _wraithHoldTimer?.Stop();
+            }
+            else
+            {
+                _activeIndex = at;
             }
         }
 

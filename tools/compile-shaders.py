@@ -7,6 +7,7 @@ import ctypes
 import glob
 import hashlib
 import os
+import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "Floe.App", "Effects")
 OUT = os.path.join(ROOT, "ShaderCache")
@@ -39,11 +40,18 @@ def key(source, target):
 
 
 os.makedirs(OUT, exist_ok=True)
-for old in glob.glob(os.path.join(OUT, "*.cso")):
-    os.remove(old)
+# the key is a hash of the source and profile, so a blob already on disk is still right; only what changed is
+# compiled, and whatever nothing asked for is removed at the end. --all compiles everything again.
+FORCE = "--all" in sys.argv
+wanted = set()
 
 def compile_one(source, target, label):
     """Writes the blob for one source and profile; False when this profile can't hold the shader."""
+    name = key(source, target) + ".cso"
+    path = os.path.join(OUT, name)
+    wanted.add(name)
+    if not FORCE and os.path.exists(path):
+        return True
     code, errors = ctypes.c_void_p(), ctypes.c_void_p()
     # same call as ShaderCompiler.CompileBytes: entry main, optimization level 3
     hr = compile_(source, len(source), b"MetalRim.hlsl", None, None, b"main", target, 1 << 15, 0,
@@ -56,7 +64,7 @@ def compile_one(source, target, label):
             print(f"WARNING {label} {target.decode()}: pow of a possibly negative base (X3571)")
     if hr < 0 or not code.value:
         return False  # this profile can't hold the shader; the dock never asks for it there
-    with open(os.path.join(OUT, key(source, target) + ".cso"), "wb") as f:
+    with open(path, "wb") as f:
         f.write(blob_bytes(code))
     method(code, 2, release)(code)
     print(f"{label:40s} {target.decode()}")
@@ -93,4 +101,7 @@ for path in sorted(glob.glob(os.path.join(LAB, "*.hlsl"))):
     else:
         print(f"study {name} does not fit ps_3_0; the dock falls back to neon for it")
 
+for old in glob.glob(os.path.join(OUT, "*.cso")):
+    if os.path.basename(old) not in wanted:
+        os.remove(old)
 print(f"{written} shaders ({studies} studies)")

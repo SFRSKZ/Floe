@@ -141,7 +141,24 @@ public partial class DockWindow
             var flyer = new Rectangle { Visibility = Visibility.Collapsed, IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5) };
             Panel.SetZIndex(flyer, 5);
             grid.Children.Add(flyer);
-            var slot = new IconSlot(button, dot, item, centerLocal, pressScale, scale, translate, shake) { Stack = stack, Flyer = flyer };
+            // the Technical plate: an orange tile behind the active icon (behind the artwork, so the click effects still find it first) and a mono tag under each
+            var plate = new Rectangle { Margin = new Thickness(1), RadiusX = 9, RadiusY = 9, Visibility = Visibility.Collapsed, IsHitTestVisible = false, Fill = TechnicalOrange };
+            Panel.SetZIndex(plate, -20);
+            grid.Children.Add(plate);
+            var tag = new TextBlock
+            {
+                Text = $"A{i + 1}",
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 8,
+                Foreground = TechnicalTagBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 0, -9),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+            };
+            grid.Children.Add(tag);
+            var slot = new IconSlot(button, dot, item, centerLocal, pressScale, scale, translate, shake) { Stack = stack, Flyer = flyer, Plate = plate, Tag = tag };
             _slots.Add(slot);
             IconLayer.Children.Add(button);
             ApplyCyberIcon(slot);
@@ -158,6 +175,7 @@ public partial class DockWindow
         UpdateCapsule(scales);
         ApplyLayout(scales);
         UpdateShape();
+        UpdateLitPlate();
         UpdateAura();
     }
 

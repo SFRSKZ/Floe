@@ -57,6 +57,16 @@ public partial class DockWindow
         };
         if (GlassSettings.Cyber)
         {
+            if (Floe.Core.Services.Product.Br && GlassSettings.DockColor is null)
+            {
+                // matte black that warms a little towards the foot
+                var top = CyberLook.Current.Body;
+                var foot = Color.FromRgb((byte)(top.R + 5), (byte)(top.G + 7), (byte)(top.B + 8));
+                var slab = new LinearGradientBrush(top, foot, 90);
+                slab.Freeze();
+                return slab;
+            }
+
             var body = new SolidColorBrush(CyberLook.Current.Body);
             body.Freeze();
             return body;
@@ -68,7 +78,7 @@ public partial class DockWindow
             // coat hid the desktop and took the glass away. Without the glass shader (a side edge, a menu) the wash
             // alone still reads as the colour. The opaque surfaces keep their solid plate.
             // How much of it follows the strength picked beside the colour: at the lowest about the clear glass's own coat.
-            bool solid = GlassSettings.Surface is DockSurface.Graphite;
+            bool solid = GlassSettings.Surface is DockSurface.Graphite or DockSurface.Technical or DockSurface.HiFi or DockSurface.Foil;
             byte top = solid ? (byte)0xEC : (byte)Math.Round(0x50 * GlassSettings.DockTint);
             byte bottom = solid ? (byte)0xF2 : (byte)Math.Round(0x60 * GlassSettings.DockTint);
             brush.GradientStops.Add(new GradientStop(Color.FromArgb(top, tint.R, tint.G, tint.B), 0.0));
@@ -93,6 +103,19 @@ public partial class DockWindow
             case DockSurface.Graphite:
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0x1D, 0x1E, 0x23), 0.0));
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF4, 0x19, 0x1A, 0x1F), 1.0));
+                brush.Freeze();
+                return brush;
+            case DockSurface.HiFi:
+            case DockSurface.Foil:
+                // the lit plate paints its own material over this; the base is just the fallback without pixel shaders
+                brush.GradientStops.Add(new GradientStop(GlassSettings.Surface == DockSurface.HiFi ? Color.FromRgb(0xC9, 0xCB, 0xD1) : Color.FromRgb(0xE8, 0xDF, 0xF4), 0.0));
+                brush.GradientStops.Add(new GradientStop(GlassSettings.Surface == DockSurface.HiFi ? Color.FromRgb(0x9A, 0x9E, 0xA6) : Color.FromRgb(0xC9, 0xD8, 0xF0), 1.0));
+                brush.Freeze();
+                return brush;
+            case DockSurface.Technical:
+                // anodised slab: a cool blue-black, flatter than graphite
+                brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF4, 0x1C, 0x22, 0x29), 0.0));
+                brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF6, 0x12, 0x16, 0x1B), 1.0));
                 brush.Freeze();
                 return brush;
             case DockSurface.Floating:
@@ -133,7 +156,7 @@ public partial class DockWindow
         {
             DockSurface.Mica => ((byte)0x22, (byte)0x14, (byte)0x0A),
             DockSurface.Frost => ((byte)0x40, (byte)0x2A, (byte)0x1C),
-            DockSurface.Graphite => ((byte)0x16, (byte)0x0E, (byte)0x08),
+            DockSurface.Graphite or DockSurface.Technical or DockSurface.HiFi or DockSurface.Foil => ((byte)0x16, (byte)0x0E, (byte)0x08),
             DockSurface.Floating => ((byte)0x00, (byte)0x00, (byte)0x00),
             _ => ((byte)0x40, (byte)0x22, (byte)0x14),
         };
@@ -306,7 +329,7 @@ public partial class DockWindow
             RimStyle.MetalGold => MetalRimEffect.ApplyPreset("gold", true),
             RimStyle.MetalChromatic => MetalRimEffect.ApplyPreset("chromatic", true),
             // the newer surfaces always wear a metal outline; "plain" picks the one that suits the surface
-            _ when GlassSettings.Surface == DockSurface.Graphite => GunmetalPreset(),
+            _ when GlassSettings.Surface is DockSurface.Graphite or DockSurface.Technical => GunmetalPreset(),
             _ when GlassSettings.Surface != DockSurface.Classic => MetalRimEffect.ApplyPreset("silver", true),
             _ => null,
         };
@@ -328,7 +351,7 @@ public partial class DockWindow
                 {
                     DockSurface.Mica => (.62, .08, 1.4),
                     DockSurface.Frost => (.85, .12, 1.4),
-                    DockSurface.Graphite => (.7, .05, 1.3),
+                    DockSurface.Graphite or DockSurface.Technical => (.7, .05, 1.3),
                     _ => (.42, .04, 1.2),
                 };
                 _metalEffect.ShaderOpacity *= fade;
@@ -561,7 +584,7 @@ public partial class DockWindow
         {
             DockSurface.Mica => .75,
             DockSurface.Frost => .8,
-            DockSurface.Graphite or DockSurface.Floating => 0,
+            DockSurface.Graphite or DockSurface.Technical or DockSurface.HiFi or DockSurface.Foil or DockSurface.Floating => 0,
             _ => 1,
         };
         // the clock's white halo is part of the shiny look
@@ -586,6 +609,9 @@ public partial class DockWindow
                 : new Point4D(0, 0, 0, 0);
             UpdateLiquidGlass();
         }
+        UpdatePlateMarks();
+        UpdatePlateTags();
+        UpdateLitPlate();
         _sheen.Opacity = surface switch
         {
             DockSurface.Classic => 1,
@@ -599,7 +625,8 @@ public partial class DockWindow
             {
                 DockSurface.Mica => (40.0, 10.0, .28),
                 DockSurface.Frost => (32.0, 8.0, .18),
-                DockSurface.Graphite => (36.0, 12.0, .42),
+                DockSurface.Graphite or DockSurface.Technical or DockSurface.HiFi => (36.0, 12.0, .42),
+                DockSurface.Foil => (40.0, 12.0, .30),
                 _ => (24.0, 6.0, .35),
             };
         }

@@ -35,6 +35,17 @@ public sealed class DesktopSlabGlyph : HairlineGlyph
         double hover = Hover, press = Press;
         var dim = Mix(Ink, Color.FromArgb(Ink.A, 0x80, 0x70, 0xA0), .45);
 
+        if (Floe.Core.Services.Product.Br)
+        {
+            // a monitor: square screen, scanlines inside, one bright line sweeping down it on hover
+            p.Box(Left, Top, Right, Bottom, Mix(Ink, Accent, press), 0);
+            foreach (var y in new[] { 13.0, 17, 21, 25 }) p.H(Left + 3, Right - 3, y, dim);
+            var sweep = Top + 3 + (Smooth(hover) * (Bottom - Top - 6));
+            if (hover > 0.01) p.H(Left + 3, Right - 3, sweep, Fade(Accent, hover));
+            p.V(RailX, RailTop, RailBottom, Mix(Fade(Accent, .8), Accent, hover));
+            return;
+        }
+
         p.Box(Left, Top, Right, Bottom, Mix(Ink, Accent, press), Cut);
 
         // the desktop's icons, behind the windows

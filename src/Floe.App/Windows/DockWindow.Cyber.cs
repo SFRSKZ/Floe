@@ -152,7 +152,8 @@ public partial class DockWindow
         double left = _capsuleLeft, right = _capsuleLeft + _capsuleWidth, top = RestTop, bottom = Bottom;
         var accent = new PathGeometry();
         _shapeGeometry.Figures.Clear();
-        AddPlate(_shapeGeometry, left, top, right, bottom, CyberChamfer);
+        // the 2049 dock draws its own stepped slab; the rest take the chamfered plate
+        if (!BuildBrShape(left, top, right, bottom)) AddPlate(_shapeGeometry, left, top, right, bottom, CyberChamfer);
         AddPlate(accent, left + 20, bottom + 4, left + 110, bottom + 8, 0);
         _cyberAccent.Data = accent;
         Canvas.SetLeft(_cyberDecal, right + CyberDecalGap);
@@ -202,13 +203,15 @@ public partial class DockWindow
                 {
                     if (artwork.Opacity != 1) artwork.Opacity = 1;
                     ImageSource face;
+                    // a colour card keeps its own frame and colours while the live logo plays in its aperture
+                    bool colour = GlassSettings.IconSet == DockIconSet.ColorCards;
                     if (isHovered && CardIcons.ExtractLogo(card.OnFrame) is not null)
                     {
-                        face = CardIcons.FrameOnly;
+                        face = colour ? CardIcons.WithoutLogo(card.OnFrame) : CardIcons.FrameOnly;
                     }
                     else if (isSettling && CardIcons.ExtractLogo(card.OnDock) is not null)
                     {
-                        face = CardIcons.OnBody(CardIcons.FrameOnly, look.Body, dockInk);
+                        face = colour ? CardIcons.WithoutLogo(card.OnDock) : CardIcons.OnBody(CardIcons.FrameOnly, look.Body, dockInk);
                     }
                     else
                     {
@@ -252,13 +255,19 @@ public partial class DockWindow
         bool cyber = GlassSettings.Cyber;
         UpdateCyberGrain();
         var look = CyberLook.Current;
-        var ink = cyber ? look.Ink : Colors.White;
+        var ink = cyber ? look.Ink : LitPlateInk() ?? Colors.White;
         var brush = new SolidColorBrush(ink);
         brush.Freeze();
         var soft = new SolidColorBrush(Color.FromArgb(0xB0, ink.R, ink.G, ink.B));
         soft.Freeze();
         _clockTime.Foreground = _clockDate.Foreground = _weatherTemp.Foreground = brush;
         _weatherPlace.Foreground = soft;
+        if (DialInk() is { } dial)
+        {
+            var amber = new SolidColorBrush(dial);
+            amber.Freeze();
+            _clockTime.Foreground = _clockDate.Foreground = amber;
+        }
 
         _clockTime.FontFamily = _clockDate.FontFamily = cyber ? CyberLook.Font : _clockFont;
         _clockTime.FontSize = ClockTimeSize(cyber);
@@ -281,13 +290,13 @@ public partial class DockWindow
 
         byte line = !cyber ? (byte)0x2E : (byte)0x66;
         _lineBrush.Color = Color.FromArgb(line, ink.R, ink.G, ink.B);
-        ((SolidColorBrush)_separator.Fill).Color = cyber ? Color.FromArgb(0x66, ink.R, ink.G, ink.B) : Color.FromArgb(0x6E, 0xFF, 0xFF, 0xFF);
-        _runningDotBrush.Color = cyber ? CyberLook.Readable(look.Accent, look.Body) : Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF);
+        ((SolidColorBrush)_separator.Fill).Color = cyber || LitPlateInk() is not null ? Color.FromArgb(0x66, ink.R, ink.G, ink.B) : Color.FromArgb(0x6E, 0xFF, 0xFF, 0xFF);
+        _runningDotBrush.Color = cyber ? CyberLook.Readable(look.Accent, look.Body) : LitPlateInk() is { } plateInk ? Color.FromArgb(0xCC, plateInk.R, plateInk.G, plateInk.B) : Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF);
 
         var accent = new SolidColorBrush(look.Accent);
         accent.Freeze();
         _cyberAccent.Fill = accent;
-        _cyberAccent.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
+        _cyberAccent.Visibility = cyber && !Floe.Core.Services.Product.Br ? Visibility.Visible : Visibility.Collapsed;
         _cyberDecal.Visibility = _cyberAccent.Visibility;
         if (cyber)
         {
@@ -312,8 +321,9 @@ public partial class DockWindow
         _barcodeTag.Paint(look.Ink);
 
         // the clock's divider is a warning light on the HUD
-        _clockDivider.Width = barcode ? ClockLight : 1;
-        _clockDivider.Height = barcode ? ClockLight : 34;
+        bool br = Floe.Core.Services.Product.Br;
+        _clockDivider.Width = barcode ? (br ? 2 : ClockLight) : 1;
+        _clockDivider.Height = barcode ? (br ? 15 : ClockLight) : 34;
         _clockDivider.RadiusX = _clockDivider.RadiusY = barcode ? 0 : .5;
         _clockDivider.Fill = barcode ? CyberFxLayer.Solid(look.Accent) : _lineBrush;
         _clockDivider.Opacity = 1;
@@ -347,6 +357,20 @@ public partial class DockWindow
         if (ReferenceEquals(slot, _fxSettleSlot)) CancelFxSettle(restoreArtwork: false);
         if (slot.Button.Content is not Grid { Children: [Image artwork, Rectangle line, ..] }) return;
         var mask = ContourMask(slot.Item);
+        // the 1982 dock's hand-drawn icons are shown as drawn, in the icon's own square
+        if (BrIcons.Image(slot.Item.Name, slot.Item.ProcessName) is { } drawn)
+        {
+            slot.Card = null;
+            artwork.Source = drawn;
+            artwork.Opacity = 1;
+            artwork.Width = artwork.Height = IconBox;
+            artwork.Margin = new Thickness(0);
+            artwork.Visibility = Visibility.Visible;
+            line.Visibility = Visibility.Collapsed;
+            UpdateStack(slot);
+            return;
+        }
+
         var card = CardIcon(slot.Item, out bool preserveLogoColors);
         var look = CyberLook.Current;
         var onDock = card is null ? null : CardIcons.OnBody(card, look.Body, CyberLook.Readable(look.Ink, look.Body), preserveLogoColors);

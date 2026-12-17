@@ -153,7 +153,6 @@ public partial class DockWindow
     private readonly HashSet<string> _attention = new(StringComparer.OrdinalIgnoreCase);
     private int _shellHookMessage;
     private const int ShellFlash = 0x8006; // HSHELL_FLASH
-    private static readonly Color AttentionAmber = Color.FromRgb(0xFF, 0xA9, 0x3A);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterShellHookWindow(IntPtr hwnd);
@@ -206,55 +205,28 @@ public partial class DockWindow
         }
     }
 
-    /// <summary>
-    /// The mark itself: an amber plate behind the icon that blinks a few times and then stays, and the running dot
-    /// grown into an amber bar, like a flashing taskbar button.
-    /// </summary>
+    private static readonly Lazy<System.Windows.Media.Effects.PixelShader?> AttentionShader =
+        new(() => Effects.MetalRim.ShaderCompiler.LoadShader("Floe.AttentionBead.hlsl"));
+
+    /// <summary>The mark itself (<see cref="AttentionGlass"/>), over the icon's corner; the running dot is left alone.</summary>
     private void ShowAttention(IconSlot slot, bool on)
     {
-        var tint = GlassSettings.Cyber ? CyberLook.Current.Strip : AttentionAmber;
         if (!on)
         {
-            if (slot.Attention is { } plate)
+            if (slot.Attention is { } shown)
             {
-                plate.BeginAnimation(OpacityProperty, null);
-                plate.Visibility = Visibility.Collapsed;
+                // taken out rather than hidden: its light would go on circling
+                (shown.Parent as Panel)?.Children.Remove(shown);
+                slot.Attention = null;
             }
 
-            slot.Dot.Width = 4;
-            slot.Dot.Fill = _runningDotBrush;
             return;
         }
 
-        slot.Dot.Width = 14;
-        slot.Dot.Fill = new SolidColorBrush(tint);
-        if (slot.Attention is null && slot.Button.Content is Grid grid)
-        {
-            slot.Attention = new Border
-            {
-                Margin = new Thickness(-4),
-                CornerRadius = new CornerRadius(10),
-                IsHitTestVisible = false,
-                Visibility = Visibility.Collapsed,
-            };
-            Panel.SetZIndex(slot.Attention, -10);
-            grid.Children.Add(slot.Attention);
-        }
-
-        if (slot.Attention is not { } mark || mark.Visibility == Visibility.Visible) return;
-        mark.Background = new SolidColorBrush(Color.FromArgb(0x4D, tint.R, tint.G, tint.B));
-        mark.BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, tint.R, tint.G, tint.B));
-        mark.BorderThickness = new Thickness(1);
-        mark.Visibility = Visibility.Visible;
-        var blink = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.HoldEnd };
-        for (var i = 0; i < 3; i++)
-        {
-            blink.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds((i * 900) + 300))));
-            blink.KeyFrames.Add(new LinearDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds((i * 900) + 750))));
-        }
-
-        blink.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(3000))));
-        mark.Opacity = 0;
-        mark.BeginAnimation(OpacityProperty, blink);
+        if (slot.Attention is not null || slot.Button.Content is not Grid { Children: [Image { Source: { } source }, ..] } grid
+            || AttentionShader.Value is not { } shader) return;
+        slot.Attention = AttentionGlass.Create(source, IconBox, shader, moving: true);
+        Panel.SetZIndex(slot.Attention, 20);
+        grid.Children.Add(slot.Attention);
     }
 }

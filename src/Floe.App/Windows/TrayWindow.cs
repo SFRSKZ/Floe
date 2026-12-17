@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 using Floe.App.Effects.Cyber;
 using Floe.Core.Models;
 using Floe.App.Services;
@@ -69,7 +70,28 @@ internal sealed class TrayWindow : Window
         };
 
         // the plate clips, its parent casts the shadow, so the shadow follows the cut corners
-        if (cyber) panel.SizeChanged += (_, e) => panel.Clip = CyberFxLayer.Plate(new Rect(e.NewSize), CyberChamfer);
+        bool br = cyber && Floe.Core.Services.Product.Br;
+        if (cyber) panel.SizeChanged += (_, e) => panel.Clip = CyberFxLayer.Plate(new Rect(e.NewSize), br ? 0 : CyberChamfer);
+        if (br)
+        {
+            // the same slab as the dock: dust and scratches over the black, an amber line at the foot, all seen through the Trinitron
+            panel.Child = null; // stack moves into the slab below
+            var slab = new Grid { Children = { stack } };
+            slab.Children.Add(new Rectangle { IsHitTestVisible = false, Fill = DockWindow.BrTexture("BrDust.png", 640, 160, true), Opacity = .4 });
+            slab.Children.Add(new Rectangle { IsHitTestVisible = false, Fill = DockWindow.BrTexture("BrScratch.png", 800, 200, true), Opacity = .2 });
+            panel.Child = slab;
+            panel.BorderBrush = new SolidColorBrush(CyberLook.Current.Accent);
+            panel.BorderThickness = new Thickness(0, 0, 0, 1);
+            if (Effects.Glass.CrtEffect.IsAvailable)
+            {
+                var crt = new Effects.Glass.CrtEffect();
+                panel.SizeChanged += (_, e) => crt.Size(e.NewSize.Width, e.NewSize.Height);
+                panel.Effect = crt;
+                crt.Run(true);
+                Closed += (_, _) => crt.Run(false);
+            }
+        }
+
         Content = new Decorator
         {
             Margin = new Thickness(14),

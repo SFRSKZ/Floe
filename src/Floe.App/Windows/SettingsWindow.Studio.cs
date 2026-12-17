@@ -22,7 +22,18 @@ public partial class SettingsWindow
 
     private static Color Rgb(uint hex) => Color.FromRgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
 
-    private static readonly (string Name, Color? Body, Color? Accent, Color? Strip, Color? Ink)[] StudioPacks =
+    private static (string Name, Color? Body, Color? Accent, Color? Strip, Color? Ink)[] StudioPacks => Floe.Core.Services.Product.Br ? BrPacks : Cp77Packs;
+
+    private static readonly (string Name, Color? Body, Color? Accent, Color? Strip, Color? Ink)[] BrPacks =
+    {
+        ("Varsayılan", null, null, null, null),
+        ("Las Vegas", Rgb(0xC8561A), Rgb(0xFFD28A), Rgb(0x3A1A08), null),
+        ("Spinner", Rgb(0x10181C), Rgb(0x2EC4C4), Rgb(0xFF8A1F), null),
+        ("Wallace", Rgb(0xE8B04A), Rgb(0x1A1208), Rgb(0xE8B04A), null),
+        ("Joi", Rgb(0x2A1840), Rgb(0xFF4FD8), Rgb(0x4FC3FF), null),
+    };
+
+    private static readonly (string Name, Color? Body, Color? Accent, Color? Strip, Color? Ink)[] Cp77Packs =
     {
         ("Varsayılan", null, null, null, null),
         ("Arasaka", Rgb(0xFF003C), Rgb(0xFCEE0A), Rgb(0xFF003C), null),
@@ -167,8 +178,11 @@ public partial class SettingsWindow
             (CyberActiveStyle.PerimeterRunner, "Kenar koşusu"),
             (CyberActiveStyle.BlackwallLattice, "Blackwall ızgarası"),
             (CyberActiveStyle.Barcode, "Barkod"),
+            (CyberActiveStyle.Esper, "Esper"),
+            (CyberActiveStyle.Multiverse, "Çoklu evren"),
         })
         {
+            if (Floe.Core.Services.Product.Br && style is CyberActiveStyle.SideStripe or CyberActiveStyle.FocusPop) continue;
             var option = new RadioButton
             {
                 GroupName = "CyberActive",

@@ -19,5 +19,8 @@ public static class Product
     /// <summary>True when this process runs the CP77 profile (the Cyber theme and its own settings).</summary>
     public static bool Cp77 => Profiles.IsCp77;
 
+    /// <summary>True when this process runs the Blade Runner dock (a cyber dock too: <see cref="Cp77"/> is true as well).</summary>
+    public static bool Br => Profiles.IsBr;
+
     public const string QuitLabel = "Floe One'ı kapat";
 }

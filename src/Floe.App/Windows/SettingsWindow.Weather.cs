@@ -19,7 +19,9 @@ public partial class SettingsWindow
     }
 
     private static string CityNote(string place) =>
-        Product.Cp77
+        Product.Br
+            ? string.Format(Loc.T("{0} havası, dockta LA 2019 yazar."), place)
+            : Product.Cp77
             ? string.Format(Loc.T("{0} havası, dockta Night City yazar."), place)
             : string.Format(Loc.T("{0} seçili. Hava durumu dock'ta görünür."), place);
 

@@ -54,6 +54,12 @@ public partial class DockWindow : Window
     // the shown dock sits this much lower than the reserved strip, its shadow running off the screen's edge;
     // a Cyber dock has no shadow to make room for, so it comes down until its top meets the strip's
     private static double Sink => GlassSettings.Cyber ? 16 : 8;
+    // a bottom dock stands this much lower than that, centred in the visualizer's strip instead of riding its top;
+    // the reservation shrinks by the same amount, so maximised windows come down with it
+    private const double BottomDrop = 12;
+    // (the Cyber dock already stands low, its top meeting the strip's, so it keeps its place)
+    private static double DockDrop => DockSettings.Edge == Floe.Core.Models.DockEdge.Bottom && !DockSettings.TaskbarOn
+        && !GlassSettings.Cyber && !Floe.Core.Services.Product.Cp77 ? BottomDrop : 0;
     private const int TriggerShow = 6;
     private const int TriggerPx = 4;
 
@@ -274,6 +280,10 @@ public partial class DockWindow : Window
         Title = Product.Name;
         // the settings are read again further down; the window kind has to be known before it is shown
         GlassSettings.Load();
+        // the resting size was worked out before the settings were read, from the built-in default (shrunk); take it
+        // again now, or the dock starts small and only grows to its real size when the cursor first visits it
+        _targetDockScale = CompactScale;
+        _appliedShrink = GlassSettings.Shrink;
         DwmDock = WantsDwmDock();
         if (DwmDock) AllowsTransparency = false;
 
@@ -402,6 +412,10 @@ public partial class DockWindow : Window
         ShapeLayer.Children.Add(_glass);
         ShapeLayer.Children.Add(_rim);
         ShapeLayer.Children.Add(_sheen);
+        InitPlateMarks();
+        InitLitPlate();
+        InitRain();
+        InitBr();
         ShapeLayer.Children.Add(_specular);
         // more diagnostics: glass hides the whole surface, combine drops the exterior clips, stroke the hairlines
         if (NoFx.Contains("glass")) ShapeLayer.Visibility = Visibility.Collapsed;
@@ -615,6 +629,11 @@ public partial class DockWindow : Window
 
         public Ellipse Dot { get; }
 
+        /// <summary>The Technical plate's orange tile behind the active icon, and the index tag under each icon.</summary>
+        public Rectangle? Plate { get; init; }
+
+        public TextBlock? Tag { get; init; }
+
         /// <summary>The copies of the icon behind it, one more for each window past the first.</summary>
         public Rectangle[] Stack { get; init; } = Array.Empty<Rectangle>();
 
@@ -639,6 +658,6 @@ public partial class DockWindow : Window
         public double Shift { get; set; }
 
         /// <summary>The plate behind the icon while its app asks for attention; made the first time it does.</summary>
-        public System.Windows.Controls.Border? Attention { get; set; }
+        public FrameworkElement? Attention { get; set; }
     }
 }

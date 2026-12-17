@@ -165,9 +165,9 @@ internal sealed class CubesIntroVisual : FrameworkElement
     private const int StripRows = 7;
     private const int StripCols = 36;
     private const int GlyphCells = 12;
-    private const int DustCols = 60;
-    private const int DustRows = 12;
-    private const int MaxCubes = 900;
+    private const int DustCols = 110;
+    private const int DustRows = 24;
+    private const int MaxCubes = 3000;
 
     // Settled orientation: a touch from above so every cube shows its depth.
     private const double SlotPitch = 0.16;

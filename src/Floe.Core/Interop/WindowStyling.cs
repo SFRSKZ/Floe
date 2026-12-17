@@ -62,6 +62,22 @@ public static class WindowStyling
     public static bool IsTopmost(IntPtr hwnd)
         => hwnd != IntPtr.Zero && (NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GwlExStyle).ToInt64() & 0x8) != 0;
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+
+    /// <summary>True when <paramref name="window"/> lies over <paramref name="other"/> in the z-order.</summary>
+    public static bool IsAbove(IntPtr window, IntPtr other)
+    {
+        const uint previous = 3; // GW_HWNDPREV: the window just over this one
+        for (var i = 0; other != IntPtr.Zero && i < 2000; i++)
+        {
+            other = GetWindow(other, previous);
+            if (other == window) return window != IntPtr.Zero;
+        }
+
+        return false;
+    }
+
     public static void SetNoActivate(IntPtr hwnd, bool enabled)
     {
         if (hwnd == IntPtr.Zero)

@@ -256,7 +256,7 @@ public partial class DockWindow
         if (edge == DockEdge.Bottom)
         {
             var bottom = anchor.Bottom / scale;
-            return shown ? bottom - Height - BottomMargin + Sink : bottom - TriggerShow - RestTop;
+            return shown ? bottom - Height - BottomMargin + Sink + DockDrop : bottom - TriggerShow - RestTop;
         }
 
         return (edge, shown) switch
@@ -418,7 +418,7 @@ public partial class DockWindow
         // monitor rect anyway, and dropping it would re-layout every maximized window.
         // reserve up to the capsule's top as it rests: full size when the dock does not shrink, so maximized
         // windows end above it instead of under it
-        var restTop = ((ShadowRoom + RestBarHeight) * CompactScale) + BottomMargin - Sink + 4;
+        var restTop = ((ShadowRoom + RestBarHeight) * CompactScale) + BottomMargin - Sink + 4 - DockDrop;
         var height = (int)Math.Round((TaskbarOn ? TaskbarHeight : Math.Max((RestBarHeight + BottomMargin) * FullScale, restTop)) * DockScale);
         _appBar.SetPosition(_monitorInfo.Monitor, height, DockSettings.Edge, TaskbarGone);
         if (IsLoaded)
@@ -553,11 +553,15 @@ public partial class DockWindow
     /// </summary>
     private void KeepTopmost(bool overDesktop = false)
     {
-        if (_hwnd == IntPtr.Zero || !IsVisible || _fullscreenHidden || (!overDesktop && WindowStyling.IsTopmost(_hwnd))) return;
+        if (_hwnd == IntPtr.Zero || !IsVisible || _fullscreenHidden) return;
+        // the dock can also keep its topmost bit and still lie under an ordinary window: look at the real order too
+        var active = ScreenInput.GetForegroundHandle();
+        var covered = active != IntPtr.Zero && !WindowStyling.IsTopmost(active) && WindowStyling.IsAbove(active, _hwnd);
+        if (!overDesktop && !covered && WindowStyling.IsTopmost(_hwnd)) return;
 
         var foreground = ScreenInput.GetForegroundInfo();
         var top = _visualizerWindow is { Showing: true } visualizer ? visualizer.TopHandle : IntPtr.Zero;
-        Log($"{(overDesktop ? "desktop shown, lifting" : "topmost lost, restoring")} fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
+        Log($"{(overDesktop ? "desktop shown, lifting" : covered ? "covered by the active window, lifting" : "topmost lost, restoring")} fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
         WindowStyling.BringToTop(_hwnd);
         _visualizerWindow?.PlaceBelowDock(_hwnd);
         if (TaskbarOn && top != IntPtr.Zero)

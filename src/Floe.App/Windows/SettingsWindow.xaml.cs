@@ -67,6 +67,7 @@ public partial class SettingsWindow : Window
             ClickSoundToggle.Visibility = Visibility.Collapsed;
             FilmGrainToggle.Visibility = Visibility.Collapsed;
         }
+        if (Product.Br) DressBr();
         ApplyChrome();
         GlassSettings.Changed += ApplyChromeOnUi;
         Closed += (_, _) => GlassSettings.Changed -= ApplyChromeOnUi;
@@ -158,7 +159,7 @@ public partial class SettingsWindow : Window
         EffectAurora.Checked += (_, _) => AuraSettings.SetEffect(AuraEffect.Aurora);
         foreach (var (button, effect) in new[]
         {
-            (EffectRain, AuraEffect.Rain), (EffectLightCycle, AuraEffect.LightCycle), (EffectWraith, AuraEffect.Wraith),
+            (EffectRain, AuraEffect.Rain), (EffectLightCycle, AuraEffect.LightCycle), (EffectWraith, AuraEffect.Wraith), (EffectEsper, AuraEffect.Esper), (EffectMultiverse, AuraEffect.Multiverse),
         })
         {
             button.IsChecked = AuraSettings.Effect == effect;
@@ -249,12 +250,37 @@ public partial class SettingsWindow : Window
 
     private void ApplyChromeOnUi() => Dispatcher.BeginInvoke(ApplyChrome);
 
+    // the Blade Runner dock's settings: a square slab of black with faint screen pixels and an amber foot, the title in Michroma
+    private void DressBr()
+    {
+        SettingsPanel.CornerRadius = 0;
+        SettingsPanel.ReadingShade = 0.96;
+        SettingsTitle.FontFamily = CyberLook.Title;
+        SettingsTitle.FontSize = 13;
+        SettingsTitle.FontWeight = FontWeights.Normal;
+        SettingsTitle.Foreground = new SolidColorBrush(CyberLook.Current.Accent);
+        // no dust here, which is hard to read over: only the dock's faint scanlines and a pale phosphor grille, a screen's pixels
+        SettingsPanel.Children.Add(new System.Windows.Shapes.Rectangle { IsHitTestVisible = false, Fill = DockWindow.BrScanBrush() });
+        var grille = new DrawingGroup();
+        for (int i = 0; i < 3; i++)
+        {
+            var tint = i == 0 ? Color.FromArgb(0x0C, 0xFF, 0x30, 0x30) : i == 1 ? Color.FromArgb(0x0C, 0x30, 0xFF, 0x30) : Color.FromArgb(0x0C, 0x30, 0x60, 0xFF);
+            grille.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, new RectangleGeometry(new Rect(i, 0, 1, 3))));
+        }
+
+        var grilleBrush = new DrawingBrush(grille) { TileMode = TileMode.Tile, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, 3, 3), ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, 3, 3) };
+        grilleBrush.Freeze();
+        SettingsPanel.Children.Add(new System.Windows.Shapes.Rectangle { IsHitTestVisible = false, Fill = grilleBrush });
+
+        SettingsPanel.Children.Add(new System.Windows.Shapes.Rectangle { IsHitTestVisible = false, Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Fill = new SolidColorBrush(CyberLook.Current.Accent) });
+    }
+
     // the toggles' colour and corners follow the theme, the cyber themes' hard yellow included
     private void ApplyChrome()
     {
         bool cyber = GlassSettings.Cyber;
         var accent = cyber
-            ? CyberLook.Current.Strip
+            ? (Product.Br ? CyberLook.Current.Accent : CyberLook.Current.Strip)
             : Color.FromRgb(0x5B, 0xC8, 0xFF);
         Resources["FloeAccent"] = new SolidColorBrush(accent);
         Resources["FloeAccentDim"] = new SolidColorBrush(Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
@@ -685,6 +711,8 @@ public partial class SettingsWindow : Window
         if (!cyber) Add("Cam damla", !AuraSettings.GlassCyberClick, () => AuraSettings.SetGlassCyberClick(false));
         var styles = new (CyberClickStyle Style, string Label)[]
         {
+            (CyberClickStyle.Degauss, "Degauss"),
+            (CyberClickStyle.Halation, "Parlama"),
             (CyberClickStyle.Glitch, "Relic glitch"),
             (CyberClickStyle.Datamosh, "Sütun akması"),
             (CyberClickStyle.BitCrush, "Bit crush"),
@@ -693,6 +721,7 @@ public partial class SettingsWindow : Window
         };
         foreach (var (style, label) in styles)
         {
+            if (style is CyberClickStyle.Degauss or CyberClickStyle.Halation && !Product.Br) continue;
             Add(label, (cyber || AuraSettings.GlassCyberClick) && AuraSettings.CyberClick == style, () =>
             {
                 AuraSettings.SetCyberClick(style);
@@ -762,6 +791,21 @@ public partial class SettingsWindow : Window
             FrostValue.Text = $"{GlassSettings.Frost:0.#}";
         };
 
+        void ShowRain() => RainRow.Visibility = GlassSettings.Cyber ? Visibility.Collapsed : Visibility.Visible;
+        ShowRain();
+        GlassSettings.Changed += ShowRain;
+        Closed += (_, _) => GlassSettings.Changed -= ShowRain;
+        RainSlider.Value = GlassSettings.Rain;
+        RainValue.Text = GlassSettings.Rain <= 0 ? "kapalı" : $"{GlassSettings.Rain * 100:0}%";
+        RainSlider.ValueChanged += (_, e) =>
+        {
+            GlassSettings.SetRain(e.NewValue);
+            RainValue.Text = GlassSettings.Rain <= 0 ? "kapalı" : $"{GlassSettings.Rain * 100:0}%";
+        };
+
+        AiMessagesToggle.IsChecked = DockSettings.AiMessages;
+        AiMessagesToggle.Checked += (_, _) => DockSettings.SetAiMessages(true);
+        AiMessagesToggle.Unchecked += (_, _) => DockSettings.SetAiMessages(false);
         HideOnFullscreenToggle.IsChecked = DockSettings.HideOnFullscreen;
         HideOnFullscreenToggle.Checked += (_, _) => DockSettings.SetHideOnFullscreen(true);
         HideOnFullscreenToggle.Unchecked += (_, _) => DockSettings.SetHideOnFullscreen(false);
@@ -901,7 +945,7 @@ public partial class SettingsWindow : Window
             {
                 if (Product.Cp77)
                 {
-                    App.SwitchProfile(cp77: false, theme.ToString());
+                    App.SwitchProfile(Floe.Core.Services.Profiles.Cam, theme.ToString());
                     return;
                 }
 
@@ -909,10 +953,15 @@ public partial class SettingsWindow : Window
             };
         }
 
-        ThemeCp77.IsChecked = Product.Cp77;
+        ThemeCp77.IsChecked = Floe.Core.Services.Profiles.Active == Floe.Core.Services.Profiles.Cyber;
         ThemeCp77.Checked += (_, _) =>
         {
-            if (!Product.Cp77) App.SwitchProfile(cp77: true, null);
+            if (Floe.Core.Services.Profiles.Active != Floe.Core.Services.Profiles.Cyber) App.SwitchProfile(Floe.Core.Services.Profiles.Cyber, null);
+        };
+        ThemeBr.IsChecked = Product.Br;
+        ThemeBr.Checked += (_, _) =>
+        {
+            if (!Product.Br) App.SwitchProfile(Floe.Core.Services.Profiles.Br, null);
         };
 
         if (Product.Cp77)
@@ -1046,8 +1095,8 @@ public partial class SettingsWindow : Window
             (VisualizerLookCyberApogee, VisualizerStyle.CyberApogee),
             (VisualizerLookCyberCantoDaemon, VisualizerStyle.CyberCantoDaemon), (VisualizerLookCyberNightCity, VisualizerStyle.CyberNightCity),
             (VisualizerLookCyberTraumaTeam, VisualizerStyle.CyberTraumaTeam), (VisualizerLookCyberLiquidChrome, VisualizerStyle.CyberLiquidChrome),
-            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberPhosphor, VisualizerStyle.CyberPhosphor),
-            (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrHangingFlames, VisualizerStyle.CyberBrHangingFlames), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrGlitchBlocks, VisualizerStyle.CyberBrGlitchBlocks), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns) })
+            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberPhosphor, VisualizerStyle.CyberPhosphor),  (VisualizerLookCyberAirlock, VisualizerStyle.CyberAirlock),
+            (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns) })
         {
             toggle.IsChecked = GlassSettings.VisualizerLook == look;
             toggle.Checked += (_, _) => GlassSettings.SetVisualizerLook(look);
@@ -1076,8 +1125,8 @@ public partial class SettingsWindow : Window
             (VisualizerLookCyberApogee, VisualizerStyle.CyberApogee),
             (VisualizerLookCyberCantoDaemon, VisualizerStyle.CyberCantoDaemon), (VisualizerLookCyberNightCity, VisualizerStyle.CyberNightCity),
             (VisualizerLookCyberTraumaTeam, VisualizerStyle.CyberTraumaTeam), (VisualizerLookCyberLiquidChrome, VisualizerStyle.CyberLiquidChrome),
-            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberPhosphor, VisualizerStyle.CyberPhosphor),
-            (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrHangingFlames, VisualizerStyle.CyberBrHangingFlames), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrGlitchBlocks, VisualizerStyle.CyberBrGlitchBlocks), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns),
+            (VisualizerLookCyberDogtownFlir, VisualizerStyle.CyberDogtownFlir), (VisualizerLookCyberMonowire, VisualizerStyle.CyberMonowire), (VisualizerLookCyberStrands, VisualizerStyle.CyberStrands), (VisualizerLookCyberQuadra, VisualizerStyle.CyberQuadra), (VisualizerLookCyberPhosphor, VisualizerStyle.CyberPhosphor),  (VisualizerLookCyberAirlock, VisualizerStyle.CyberAirlock),
+            (VisualizerLookCyberBrHorizon, VisualizerStyle.CyberBrHorizon), (VisualizerLookCyberBrLightBands, VisualizerStyle.CyberBrLightBands), (VisualizerLookCyberBrWarmColumns, VisualizerStyle.CyberBrWarmColumns), (VisualizerLookCyberBrFrostPanels, VisualizerStyle.CyberBrFrostPanels), (VisualizerLookCyberBrLedColumns, VisualizerStyle.CyberBrLedColumns), (VisualizerLookCyberBrBarcode, VisualizerStyle.CyberBrBarcode), (VisualizerLookCyberBrLances, VisualizerStyle.CyberBrLances), (VisualizerLookCyberBrGreenOrbs, VisualizerStyle.CyberBrGreenOrbs), (VisualizerLookCyberBrSmokeColumns, VisualizerStyle.CyberBrSmokeColumns), (VisualizerLookCyberBrScanColumns, VisualizerStyle.CyberBrScanColumns),
         });
         MarkTaskbarLooks();
 
@@ -1097,14 +1146,15 @@ public partial class SettingsWindow : Window
 
             VisualizerMilkToggle.Visibility = _lookToggles.Any(t => t.Toggle.IsChecked == true && t.Look.ToString().StartsWith("CyberBr", StringComparison.Ordinal))
                 ? Visibility.Visible : Visibility.Collapsed;
+            RefitHeight();
         }
 
         foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookPlugin, VisualizerLookClouds, VisualizerLookIonStorm, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookFireflies, VisualizerLookFerrofluid,
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
             VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,
-            VisualizerLookCyberArasakaOs, VisualizerLookCyberApogee, VisualizerLookCyberCantoDaemon, VisualizerLookCyberNightCity, VisualizerLookCyberTraumaTeam, VisualizerLookCyberLiquidChrome, VisualizerLookCyberDogtownFlir, VisualizerLookCyberMonowire, VisualizerLookCyberStrands, VisualizerLookCyberQuadra, VisualizerLookCyberPhosphor,
-            VisualizerLookCyberBrHorizon, VisualizerLookCyberBrLightBands, VisualizerLookCyberBrHangingFlames, VisualizerLookCyberBrWarmColumns, VisualizerLookCyberBrGlitchBlocks, VisualizerLookCyberBrFrostPanels, VisualizerLookCyberBrLedColumns, VisualizerLookCyberBrBarcode, VisualizerLookCyberBrLances, VisualizerLookCyberBrGreenOrbs, VisualizerLookCyberBrSmokeColumns, VisualizerLookCyberBrScanColumns })
+            VisualizerLookCyberArasakaOs, VisualizerLookCyberApogee, VisualizerLookCyberCantoDaemon, VisualizerLookCyberNightCity, VisualizerLookCyberTraumaTeam, VisualizerLookCyberLiquidChrome, VisualizerLookCyberDogtownFlir, VisualizerLookCyberMonowire, VisualizerLookCyberStrands, VisualizerLookCyberQuadra, VisualizerLookCyberPhosphor, VisualizerLookCyberAirlock,
+            VisualizerLookCyberBrHorizon, VisualizerLookCyberBrLightBands, VisualizerLookCyberBrWarmColumns, VisualizerLookCyberBrFrostPanels, VisualizerLookCyberBrLedColumns, VisualizerLookCyberBrBarcode, VisualizerLookCyberBrLances, VisualizerLookCyberBrGreenOrbs, VisualizerLookCyberBrSmokeColumns, VisualizerLookCyberBrScanColumns })
         {
             look.Checked += (_, _) => ShowLookOptions();
         }
@@ -1167,6 +1217,7 @@ public partial class SettingsWindow : Window
             CustomColorPanel.Visibility = HologramTintCustom.IsChecked == true || DustColorsCustom.IsChecked == true
                 ? Visibility.Visible : Visibility.Collapsed;
             CubeSizePanel.Visibility = VisualizerLookCubes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            RefitHeight();
         }
 
         foreach (var owner in new[] { HologramTintCustom, DustColorsCustom, VisualizerLookCubes })
@@ -1177,6 +1228,20 @@ public partial class SettingsWindow : Window
 
         ShowOwnedOptions();
     }
+
+    /// <summary>
+    /// The window is as tall as its page. When a section goes away the window has to follow it down: a bare layout pass
+    /// leaves it at the height it had, so it measures again from scratch once the visibility change has settled.
+    /// </summary>
+    private void RefitHeight() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+    {
+        if (!IsLoaded) return;
+        InvalidateMeasure();
+        var mode = SizeToContent;
+        SizeToContent = SizeToContent.Manual;
+        SizeToContent = mode;
+        UpdateLayout();
+    }));
 
     /// <summary>
     /// The dock picks the level itself in Auto; the status line shows what it settled on,

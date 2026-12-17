@@ -11,17 +11,32 @@ public sealed record CyberLook(Color Body, Color Ink, Color Accent, Color Strip)
 {
     private static readonly Color Yellow = Color.FromRgb(0xFC, 0xEE, 0x0A);
     private static readonly Color Red = Color.FromRgb(0xFF, 0x00, 0x3C);
+    // the Blade Runner dock's own colours: wet dark slate, Vegas amber, spinner teal, warm paper
+    private static readonly Color BrBody = Color.FromRgb(0x07, 0x09, 0x0B);
+    private static readonly Color BrAmber = Color.FromRgb(0xFF, 0x9A, 0x2E);
+    private static readonly Color BrTeal = Color.FromRgb(0x49, 0xC6, 0xD6);
+    private static readonly Color BrInk = Color.FromRgb(0xE6, 0xD3, 0xB1);
 
     /// <summary>Rajdhani, bundled with the app (OFL): every word the cyber themes put on screen.</summary>
-    public static readonly FontFamily Font = new(new Uri($"pack://application:,,,/{Product.Exe};component/"), "./Assets/Fonts/#Rajdhani");
+    private static readonly FontFamily Rajdhani = new(new Uri($"pack://application:,,,/{Product.Exe};component/"), "./Assets/Fonts/#Rajdhani");
+
+    /// <summary>Michroma (OFL), the wide, light letters of the Blade Runner title: the 2049 dock's words.</summary>
+    private static readonly FontFamily Michroma = new(new Uri($"pack://application:,,,/{Product.Exe};component/"), "./Assets/Fonts/#Michroma");
+
+    /// <summary>Rajdhani, bundled with the app (OFL): every word the cyber docks put on screen.</summary>
+    public static FontFamily Font => Rajdhani;
+
+    /// <summary>The face of the headings and names: Rajdhani, Michroma in the 2049 dock.</summary>
+    public static FontFamily Title => Product.Br ? Michroma : Rajdhani;
 
     public static CyberLook Current => For(GlassSettings.DockColor, GlassSettings.CyberAccent, GlassSettings.CyberStrip, GlassSettings.CyberInk);
 
     /// <summary>A look from the studio's four colours; whichever is left null takes its default.</summary>
     public static CyberLook For(Color? body, Color? accent, Color? strip, Color? ink)
     {
-        var plate = body ?? Yellow;
-        return new CyberLook(plate, ink ?? InkOn(plate), accent ?? Red, strip ?? Yellow);
+        var br = Product.Br;
+        var plate = body ?? (br ? BrBody : Yellow);
+        return new CyberLook(plate, ink ?? (br && body is null ? BrInk : InkOn(plate)), accent ?? (br ? BrAmber : Red), strip ?? (br ? BrTeal : Yellow));
     }
 
     /// <summary>The font of the small windows: Rajdhani in a cyber theme, Segoe UI otherwise.</summary>

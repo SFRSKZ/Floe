@@ -18,8 +18,11 @@ public sealed class BarcodeTag : Canvas
     private const double SweepSeconds = 3.6, CrossSeconds = 2.4, GlitchSeconds = 7.2;
     private const double FrameRate = 20;
 
-    private static readonly (double Top, double Height)[] Bars = { (11, 4), (18, 1), (21, 3), (29, 1), (32, 5), (39, 3), (45, 1), (51, 4), (57, 1) };
-    private static readonly Color Scan = Color.FromRgb(0xFF, 0x00, 0x3C);
+    private static readonly (double Top, double Height)[] CyberBars = { (11, 4), (18, 1), (21, 3), (29, 1), (32, 5), (39, 3), (45, 1), (51, 4), (57, 1) };
+    // the 1982 dock: a replicant's serial, finer and busier, scanned in amber
+    private static readonly (double Top, double Height)[] BrBars = { (11, 2), (15, 1), (18, 3), (23, 1), (26, 1), (29, 4), (36, 1), (40, 2), (45, 1), (49, 3), (55, 1), (59, 2) };
+    private static (double Top, double Height)[] Bars => Floe.Core.Services.Product.Br ? BrBars : CyberBars;
+    private static Color Scan => Floe.Core.Services.Product.Br ? Color.FromRgb(0xFF, 0x9A, 0x2E) : Color.FromRgb(0xFF, 0x00, 0x3C);
 
     private readonly SolidColorBrush _ink = new();
     private readonly double _unit;

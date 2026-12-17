@@ -87,6 +87,8 @@ public partial class DockWindow
         get
         {
             var cp77 = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "cp77.ico");
+            var br = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "br.ico");
+            if (Floe.Core.Services.Product.Br && System.IO.File.Exists(br)) return br;
             return Floe.Core.Services.Product.Cp77 && System.IO.File.Exists(cp77) ? cp77 : Environment.ProcessPath ?? string.Empty;
         }
     }

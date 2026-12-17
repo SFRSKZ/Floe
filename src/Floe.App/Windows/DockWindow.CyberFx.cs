@@ -95,7 +95,17 @@ public partial class DockWindow
     {
         if (_slots.FirstOrDefault(s => ReferenceEquals(s.Item, item)) is not { } slot) return;
         PressDetent(slot);
-        if (AuraSettings.CyberClick == CyberClickStyle.Blackwall)
+        if (AuraSettings.CyberClick == CyberClickStyle.Degauss)
+        {
+            // the Blade Runner click: the whole Trinitron picture degausses; without the effect the relic glitch stands in
+            if (_brCrt is { } crt) crt.Degauss();
+            else PlayGlitchClick(slot, CyberClickStyle.Glitch);
+        }
+        else if (AuraSettings.CyberClick == CyberClickStyle.Halation)
+        {
+            PlayHalation(slot);
+        }
+        else if (AuraSettings.CyberClick == CyberClickStyle.Blackwall)
         {
             // a card, or a GPU that cannot run the shader, gets the relic glitch instead
             if (!PlayBlackwallClick(slot)) PlayGlitchClick(slot, CyberClickStyle.Glitch);
@@ -186,6 +196,41 @@ public partial class DockWindow
                 // Visual disconnected mid-frame
             }
         }, done: StopGlitchClick);
+    }
+
+    // halation: the icon's bright marks throw hard light out all round, like the trail of a light cycle or a club's laser spots. Each mark is
+    // drawn again and again, stepping up in size from its centre, so the copies pile into sharp beams that thin out away from the source
+    private void PlayHalation(IconSlot slot)
+    {
+        bool isCard = slot.Card is not null;
+        ImageSource? icon = isCard ? slot.Card!.Value.OnFrame : slot.Item.Icon;
+        if (icon is null) { PlayGlitchClick(slot, CyberClickStyle.Glitch); return; }
+        _fx.Play(0.8 / Math.Max(0.7, AuraSettings.ClickSpeed), (dc, raw) =>
+        {
+            if (!Root.IsAncestorOf(slot.Button)) return;
+            // the picture moves in 24 steps a second: hard beams, a screen's own rhythm
+            double p = Math.Floor(raw * 0.8 * 24) / (0.8 * 24);
+            var box = SlotBounds(slot);
+            var at = isCard ? Rect.Inflate(box, CardBleed * (box.Width / IconBox), CardBleed * (box.Width / IconBox)) : box;
+            double cx = at.X + (at.Width / 2), cy = at.Y + (at.Height / 2);
+            // the light shoots out fast, holds, then goes out
+            double shoot = 1 - Math.Pow(1 - Math.Min(1, p / .45), 3);
+            double fade = p < .5 ? 1 : Math.Max(0, 1 - ((p - .5) / .5));
+            // marks that stand out (a white splash) shoot a long beam; a bright icon with no marks glows whole, and only a little
+            var marks = BrightPart(icon);
+            var source = marks ?? icon;
+            double front = 1 + ((marks is null ? 0.2 : 1.35) * shoot);
+            const int steps = 32;
+            for (int i = steps; i >= 1; i--)
+            {
+                double scale = 1 + ((front - 1) * i / steps);
+                dc.PushOpacity(Math.Clamp(fade * (marks is null ? 0.1 : 0.42 * (1 - (0.55 * i / steps))), 0, 1)); // near-solid beams: crisp edges, a defined tip
+                dc.PushTransform(new ScaleTransform(scale, scale, cx, cy));
+                dc.DrawImage(source, at);
+                dc.Pop();
+                dc.Pop();
+            }
+        });
     }
 
     private void PlayCyberClickRing(IconSlot slot)

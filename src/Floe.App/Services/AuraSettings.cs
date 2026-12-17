@@ -29,6 +29,10 @@ public enum CyberClickStyle
     BitCrush,
     // the Blackwall Gateway kill from Phantom Liberty, burnt into the icon by a shader (IconLab F16)
     Blackwall,
+    // the Blade Runner dock: the Trinitron degausses, tearing and flaring the whole picture
+    Degauss,
+    // the Blade Runner dock: the icon's lines throw light all round, under the screen's pixels
+    Halation,
 }
 
 public enum CyberActiveStyle
@@ -41,6 +45,10 @@ public enum CyberActiveStyle
     // light studies drawn on the icon by ActiveIconEffect (IconLab F14 / F15), instead of the lock mark
     BlackwallLattice,
     Barcode,
+    // the Blade Runner photo-analysis machine (IconLab S11)
+    Esper,
+    // The Peripheral: the icon echoed across several worlds (IconLab S12)
+    Multiverse,
 }
 
 /// <summary>Colours of the click effect's rim; the values are the shader's Palette constant.</summary>
@@ -74,6 +82,10 @@ public enum AuraEffect
     CyberBarcode,
     // kept from the removed Middle-earth themes, as WhiteTree and Dawn
     Erebor,
+    // the Blade Runner photo-analysis machine on the active icon (IconLab S11)
+    Esper,
+    // The Peripheral: the icon echoed across several worlds (IconLab S12)
+    Multiverse,
 }
 
 public sealed class AuraPalette
@@ -152,6 +164,8 @@ public static class AuraSettings
     {
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.BlackwallLattice => AuraEffect.CyberBlackwall,
         DockTheme.CyberHud when CyberActive == CyberActiveStyle.Barcode => AuraEffect.CyberBarcode,
+        DockTheme.CyberHud when CyberActive == CyberActiveStyle.Esper => AuraEffect.Esper,
+        DockTheme.CyberHud when CyberActive == CyberActiveStyle.Multiverse => AuraEffect.Multiverse,
         _ => Effect,
     };
 
@@ -186,6 +200,13 @@ public static class AuraSettings
         {
             if (!File.Exists(ConfigPath))
             {
+                // the first start of the Blade Runner dock: column melt on click, the Esper scan on the active icon
+                if (Floe.Core.Services.Product.Br)
+                {
+                    CyberClick = CyberClickStyle.Degauss;
+                    CyberActive = CyberActiveStyle.Esper;
+                }
+
                 return;
             }
 
@@ -206,7 +227,11 @@ public static class AuraSettings
             ClickTone = ClickTone.Dark;
             CyberClick = Enum.TryParse<CyberClickStyle>(model.CyberClick, true, out var cc) && Enum.IsDefined(cc) ? cc : CyberClickStyle.Glitch;
             GlassCyberClick = model.GlassCyberClick;
+            // the Blade Runner dock was first seeded with Datamosh; its own click, Degauss, takes over from it (17.12.2026)
+            if (Floe.Core.Services.Product.Br && CyberClick == CyberClickStyle.Datamosh) CyberClick = CyberClickStyle.Degauss;
             CyberActive = Enum.TryParse<CyberActiveStyle>(model.CyberActive, true, out var ca) && Enum.IsDefined(ca) ? ca : CyberActiveStyle.GlitchLines;
+            // the Blade Runner dock does not offer the side stripe or the focus pop (17.12.2026); a saved choice of them becomes Esper
+            if (Floe.Core.Services.Product.Br && CyberActive is CyberActiveStyle.SideStripe or CyberActiveStyle.FocusPop) CyberActive = CyberActiveStyle.Esper;
             ClickPalette = Enum.TryParse<ClickPalette>(model.ClickPalette, true, out var palette) && Enum.IsDefined(palette) ? palette : ClickPalette.Clear;
             ClickSpeed = model.ClickSpeed <= 0 ? 1.0 : Math.Clamp(model.ClickSpeed, 0.5, 2.0);
             Derezz = model.Derezz;

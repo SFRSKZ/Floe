@@ -26,6 +26,9 @@ public enum DockSurface
     Frost,
     Graphite,
     Floating,
+    Technical,
+    HiFi,
+    Foil,
 }
 
 /// <summary>A set of studio colours saved under a name; a null colour keeps Yellow HUD's own.</summary>
@@ -145,7 +148,6 @@ public enum VisualizerStyle
     CyberBrLightBands,
     CyberBrHangingFlames,
     CyberBrWarmColumns,
-    CyberBrGlitchBlocks,
     CyberBrFrostPanels,
     CyberBrLedColumns,
     CyberBrBarcode,
@@ -160,6 +162,8 @@ public enum VisualizerStyle
     CyberRibbonGlass,
     // a CRT losing its signal: phosphor columns that tear, split and bloom (the "Signal Loss" WebGL look, ported)
     CyberPhosphor,
+    // the chemical iridescent light of the Blade Runner 2099 titles: white-hot slits that throw blue and orange spectra
+    CyberAirlock,
     // retired (5.12.2026); the name stays so an old settings file still reads
     CyberAldecaldos,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
@@ -327,6 +331,12 @@ public static class GlassSettings
 
     private const double DefaultFrost = 4.5;
 
+    /// <summary>Rain on the dock's glass, 0 .. 1: 0 is none.</summary>
+    public static double Rain { get; private set; }
+
+    /// <summary>A preview holds the rain at this moment (seconds) instead of letting it run.</summary>
+    public static double? RainHold { get; private set; }
+
     /// <summary>The studio's colours beside <see cref="DockColor"/>; null keeps Yellow HUD's own.</summary>
     public static Color? CyberAccent { get; private set; }
 
@@ -352,7 +362,8 @@ public static class GlassSettings
     // still in the code but no longer offered: glow, cubes, silk contour, prism, wheat field, light ribbon
     private static bool IsRetired(VisualizerStyle look) => look is VisualizerStyle.Glow or VisualizerStyle.Cubes
         or VisualizerStyle.SilkContour or VisualizerStyle.Prism or VisualizerStyle.Wheat or VisualizerStyle.Ribbon
-        or VisualizerStyle.CoverDust or VisualizerStyle.IconDust or VisualizerStyle.GlassRain or VisualizerStyle.Murmuration or VisualizerStyle.StereoField;
+        or VisualizerStyle.CoverDust or VisualizerStyle.IconDust or VisualizerStyle.GlassRain or VisualizerStyle.Murmuration or VisualizerStyle.StereoField
+        or VisualizerStyle.CyberBrHangingFlames; // retired 17.12.2026: the hanging flames; an old settings file lands on the default look
 
     public static HologramColor HologramTint { get; private set; } = HologramColor.Blue;
 
@@ -381,6 +392,8 @@ public static class GlassSettings
         {
             if (!File.Exists(ConfigPath))
             {
+                // the first start of the Blade Runner dock: a slight chamfer instead of CP77's hard cut
+                if (Floe.Core.Services.Product.Br) CyberCut = 0.35;
                 return;
             }
 
@@ -403,7 +416,7 @@ public static class GlassSettings
             // a theme that is no longer offered falls back to none
             Theme = Enum.TryParse<DockTheme>(model.Theme, true, out var theme) ? theme : DockTheme.None;
             Bulge = Enum.TryParse<BulgeStyle>(model.Bulge, true, out var bulge) ? bulge : BulgeStyle.Soft;
-            Surface = Enum.TryParse<DockSurface>(model.Surface, true, out var surface) ? surface : DockSurface.Classic;
+            Surface = Enum.TryParse<DockSurface>(model.Surface, true, out var surface) ? Retired(surface) : DockSurface.Classic;
             Shrink = model.Shrink;
             FilmGrain = model.FilmGrain;
             // the outline and black sets are gone from the settings: whoever had one gets the apps' own icons
@@ -431,6 +444,7 @@ public static class GlassSettings
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
             DockTint = model.DockTint <= 0 ? DefaultDockTint : Math.Clamp(model.DockTint, 0.1, 1);
             Frost = Math.Clamp(model.Frost ?? DefaultFrost, 0, 30);
+            Rain = Math.Clamp(model.Rain ?? 0, 0, 1);
             if (TryParseColor(model.CyberAccent, out var cyberAccent)) CyberAccent = cyberAccent;
             if (TryParseColor(model.CyberStrip, out var cyberStrip)) CyberStrip = cyberStrip;
             if (TryParseColor(model.CyberInk, out var cyberInk)) CyberInk = cyberInk;
@@ -462,7 +476,20 @@ public static class GlassSettings
             var dockColorArg = args.FirstOrDefault(a => a.StartsWith("--dockcolor=", StringComparison.OrdinalIgnoreCase));
             if (dockColorArg is not null && TryParseColor(dockColorArg[12..], out var previewColor)) DockColor = previewColor;
             var surfaceArg = args.FirstOrDefault(a => a.StartsWith("--surface=", StringComparison.OrdinalIgnoreCase));
-            if (surfaceArg is not null && Enum.TryParse<DockSurface>(surfaceArg[10..], true, out var previewSurface)) Surface = previewSurface;
+            if (surfaceArg is not null && Enum.TryParse<DockSurface>(surfaceArg[10..], true, out var previewSurface)) Surface = Retired(previewSurface);
+            // previews can try the cyber studio's colours and the plate's cut without touching the saved settings
+            foreach (var arg in args)
+            {
+                if (arg.StartsWith("--cyberaccent=", StringComparison.OrdinalIgnoreCase) && TryParseColor(arg[14..], out var pa)) CyberAccent = pa;
+                else if (arg.StartsWith("--cyberstrip=", StringComparison.OrdinalIgnoreCase) && TryParseColor(arg[13..], out var ps)) CyberStrip = ps;
+                else if (arg.StartsWith("--cyberink=", StringComparison.OrdinalIgnoreCase) && TryParseColor(arg[11..], out var pi)) CyberInk = pi;
+                else if (arg.StartsWith("--cybercut=", StringComparison.OrdinalIgnoreCase) && double.TryParse(arg[11..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pc)) CyberCut = Math.Clamp(pc, 0, 2);
+            }
+
+            var rainArg = args.FirstOrDefault(a => a.StartsWith("--rain=", StringComparison.OrdinalIgnoreCase));
+            if (rainArg is not null && double.TryParse(rainArg[7..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRain)) Rain = Math.Clamp(previewRain, 0, 1);
+            var rainTimeArg = args.FirstOrDefault(a => a.StartsWith("--raintime=", StringComparison.OrdinalIgnoreCase));
+            if (rainTimeArg is not null && double.TryParse(rainTimeArg[11..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRainTime)) RainHold = previewRainTime;
             var rimArg = args.FirstOrDefault(a => a.StartsWith("--rim=", StringComparison.OrdinalIgnoreCase));
             if (rimArg is not null && Enum.TryParse<RimStyle>(rimArg[6..], true, out var previewRim)) Rim = previewRim;
             var lookArg = args.FirstOrDefault(a => a.StartsWith("--look=", StringComparison.OrdinalIgnoreCase));
@@ -485,7 +512,7 @@ public static class GlassSettings
         if (Floe.Core.Services.Product.Cp77)
         {
             Theme = DockTheme.CyberHud; // the only theme of its profile; a removed one lands here too
-            if (!IsCyberLook(VisualizerLook) || IsDroppedCyberLook(VisualizerLook)) VisualizerLook = VisualizerStyle.CyberBlackwall; // a retired look lands here too
+            if (!IsCyberLook(VisualizerLook) || IsDroppedCyberLook(VisualizerLook)) VisualizerLook = Floe.Core.Services.Product.Br ? VisualizerStyle.CyberAirlock : VisualizerStyle.CyberBlackwall; // a retired look lands here too
             GpuVisualizer = true; // its looks only exist on the GPU
         }
         else
@@ -535,7 +562,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
 
     internal static void PreviewTheme(DockTheme theme)
     {
@@ -559,6 +586,9 @@ public static class GlassSettings
         Save();
         RaiseChanged();
     }
+
+    // the Technical plate, Hi-Fi and iridescent foil were taken out of the settings (17.12.2026); an old settings file lands on Graphite
+    private static DockSurface Retired(DockSurface surface) => surface is DockSurface.Technical or DockSurface.HiFi or DockSurface.Foil ? DockSurface.Graphite : surface;
 
     public static void SetSurface(DockSurface surface)
     {
@@ -813,6 +843,15 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetRain(double rain)
+    {
+        rain = Math.Clamp(rain, 0, 1);
+        if (Math.Abs(Rain - rain) < 0.005) return;
+        Rain = rain;
+        SaveSoon();
+        RaiseChanged();
+    }
+
     public static void SetAutoCycle(bool on)
     {
         if (AutoCycle == on) return;
@@ -1043,6 +1082,7 @@ public static class GlassSettings
                 DockColor = DockColor is { } dockColor ? Hex(dockColor) : null,
                 DockTint = DockTint,
                 Frost = Frost,
+                Rain = Rain,
                 CyberAccent = CyberAccent is { } cyberAccent ? Hex(cyberAccent) : null,
                 CyberStrip = CyberStrip is { } cyberStrip ? Hex(cyberStrip) : null,
                 CyberInk = CyberInk is { } cyberInk ? Hex(cyberInk) : null,
@@ -1154,6 +1194,8 @@ public static class GlassSettings
         public double DockTint { get; set; }
 
         public double? Frost { get; set; }
+
+        public double? Rain { get; set; }
 
         public string? CyberAccent { get; set; }
 

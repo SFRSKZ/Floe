@@ -22,6 +22,12 @@
     <EmbeddedResource Include="Effects\ActiveIcon\ClickPaint.hlsl" LogicalName="Floe.ClickPaint.hlsl" />
     <EmbeddedResource Include="Effects\ActiveIcon\Lab\*.hlsl" LogicalName="Floe.IconLab.%(Filename).hlsl" />
     <EmbeddedResource Include="Effects\Chromatic\Chromatic.hlsl" LogicalName="Floe.Chromatic.hlsl" />
+    <EmbeddedResource Include="Effects\Glass\AttentionBead.hlsl" LogicalName="Floe.AttentionBead.hlsl" />
+    <EmbeddedResource Include="Effects\Glass\DockPlate.hlsl" LogicalName="Floe.DockPlate.hlsl" />
+    <EmbeddedResource Include="Effects\Glass\PlateGrain.jpg" LogicalName="Floe.PlateGrain.jpg" />
+    <EmbeddedResource Include="Effects\Glass\PlateBrush.jpg" LogicalName="Floe.PlateBrush.jpg" />
+    <EmbeddedResource Include="Effects\Glass\Rain.hlsl" LogicalName="Floe.Rain.hlsl" />
+    <EmbeddedResource Include="Effects\Glass\Crt.hlsl" LogicalName="Floe.Crt.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DropLens.hlsl" LogicalName="Floe.DropLens.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DozeGhost.hlsl" LogicalName="Floe.DozeGhost.hlsl" />
     <EmbeddedResource Include="Effects\Glass\LiquidGlass.hlsl" LogicalName="Floe.LiquidGlass.hlsl" />
@@ -29,6 +35,7 @@
     <!-- the pixel shaders, compiled once by tools/compile-shaders.py -->
     <EmbeddedResource Include="Effects\ShaderCache\*.cso" LogicalName="Floe.ShaderCache.%(Filename)%(Extension)" />
     <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\Br\*.png" />
     <!-- the CP77 profile's tray icon -->
     <Content Include="Assets\cp77.ico" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\ContourIcons\*.png" />

@@ -86,8 +86,9 @@ public partial class DockWindow
         var ink = CyberFxLayer.Solid(FxInk);
         var gold = CyberFxLayer.Solid(RelicGold);
         var cyan = CyberFxLayer.Solid(FxCyan);
-        var edge = new Pen(red, 1.5);
-        string title = "RELIC";
+        bool br = Floe.Core.Services.Product.Br;
+        var edge = new Pen(red, br ? 1 : 1.5);
+        string title = br ? "USB" : "RELIC";
         string line = Loc.T("USB // BAĞLANTI KURULDU");
 
         _fx.Play(RelicSeconds, (dc, p) =>
@@ -99,7 +100,7 @@ public partial class DockWindow
             var rect = CapsuleRect();
             double jitter = tear > 0 ? (CyberFxLayer.Random(tick + .3) - .5) * 14 : 0;
             var card = new Rect(rect.Left + (rect.Width / 2) - (width / 2) + jitter, Math.Max(1, RestTop - height - 6), width, height);
-            dc.DrawGeometry(ink, edge, CyberFxLayer.Plate(card, 9));
+            dc.DrawGeometry(ink, edge, CyberFxLayer.Plate(card, br ? 0 : 9));
 
             var slot = new Rect(card.X + 12, card.Y + 7, 47, 52);
             DrawRelicMark(dc, slot, CyberFxLayer.Segment(p, .03, .6), look.Accent);

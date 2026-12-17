@@ -698,10 +698,10 @@
     <!-- the reading shade is held back here: the dock's glass is the reference, and a text panel
          does not need the full 55% curtain the popups under a menu use; the metal rim shader
          drifts off its border at this DPI, so the plain hairline edge stands in for it -->
-    <local:GlassPanel CornerRadius="16" ReadingShade="0.32" MetalRimEnabled="False">
+    <local:GlassPanel x:Name="SettingsPanel" CornerRadius="16" ReadingShade="0.78" MetalRimEnabled="False">
         <StackPanel Width="360" Margin="18,14,18,12">
             <Grid Margin="0,0,0,12">
-                <TextBlock Text="Ayarlar"
+                <TextBlock x:Name="SettingsTitle" Text="Ayarlar"
                            Foreground="#F2FFFFFF"
                            FontSize="15"
                            FontWeight="SemiBold"
@@ -758,6 +758,8 @@
                     <RadioButton x:Name="ThemeNone" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Yok" />
                     <RadioButton x:Name="ThemeCp77" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="CP77"
                                  ToolTip="Cyberpunk dock, kendi ayarlarıyla; geçişte Floe One yeniden başlar" />
+                    <RadioButton x:Name="ThemeBr" GroupName="Theme" Style="{StaticResource ModeToggle}" Content="Blade Runner"
+                                 ToolTip="Blade Runner (1982) dock: mat siyah plaka, film tozu ve çiziği, kehribar ışık; kendi ayarlarıyla, geçişte Floe One yeniden başlar" />
                 </WrapPanel>
                 <Border Height="6" />
                 <StackPanel x:Name="StudioHost" />
@@ -827,6 +829,10 @@
                     <RadioButton x:Name="EffectLightCycle" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Işık motoru" />
                     <RadioButton x:Name="EffectWraith" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Gölge dünya"
                                  ToolTip="Aktif ikonun ortası net kalırken kenarlarından fırtınalı hayalet sis ve ışık kuyrukları yayılır" />
+                    <RadioButton x:Name="EffectEsper" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Esper"
+                                 ToolTip="Blade Runner fotoğraf analizi: aktif ikon kehribar fosfora döner, ızgara ve tarama çizgileri, gezinen seçim kutusu içini büyütür" />
+                    <RadioButton x:Name="EffectMultiverse" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Çoklu evren"
+                                 ToolTip="The Peripheral: aktif ikon birkaç dünyada birden durur, turuncu, camgöbeği ve eflatun yankılar ikondan ayrılıp nefes alır, arada dünyalar kayar" />
                 </WrapPanel>
 
                 <StackPanel x:Name="IntensityPanel" Margin="0,4,0,0">
@@ -984,16 +990,14 @@
                                  ToolTip="Quadra Turbo-R arka lambası: piyano siyahı çıtalar arasında beş kalın kırmızı lamba sesle ortadan iki yana uzar, trampette fren gibi parlar, şarkı değişince turuncu sinyal akar" />
                     <RadioButton x:Name="VisualizerLookCyberPhosphor" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Fosfor"
                                  ToolTip="Sinyali kaçan tüplü ekran: her biri bir frekans bandı olan camgöbeği fosfor sütunları; trampet satırları yana yırtar, tiz renkleri ayırır, kick ışığı yükseltir" />
+                    <RadioButton x:Name="VisualizerLookCyberAirlock" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Hava kilidi"
+                                 ToolTip="Blade Runner 2099 jeneriğinin kimyasal, yanardöner ışığı: karanlıkta beyaz-sıcak yarıklar, bir yanına mavi, öbür yanına turuncu-kırmızı tayf saçar; tiz tayfı açar, kick çekirdeği parlatır" />
                     <RadioButton x:Name="VisualizerLookCyberBrHorizon" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Cam şişeler"
                                  ToolTip="Bladerunner: noktalardan oluşan yeşil-turkuaz cam şişeler, sesle dolup boşalır, şekilleri sürekli akar" />
                     <RadioButton x:Name="VisualizerLookCyberBrLightBands" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Işık bantları"
                                  ToolTip="Bladerunner: ince dikmelerle hücrelenmiş ışık bandı, amber ve buz mavisi bloklar, ortada sıcak çizgi" />
-                    <RadioButton x:Name="VisualizerLookCyberBrHangingFlames" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Sarkan alevler"
-                                 ToolTip="Bladerunner: pembe-turuncu banttan sarkan mavi alev sütunları; kenardan dock&apos;a yanma dalgası" />
                     <RadioButton x:Name="VisualizerLookCyberBrWarmColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Sıcak sütunlar"
                                  ToolTip="Bladerunner: ıslak cam ardında sıcak ışık kütleleri" />
-                    <RadioButton x:Name="VisualizerLookCyberBrGlitchBlocks" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Glitch blokları"
-                                 ToolTip="Bladerunner: yırtık analog tarama satırlı RGB bloklar, vuruşta yeni dizilim" />
                     <RadioButton x:Name="VisualizerLookCyberBrFrostPanels" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Buzlu panel"
                                  ToolTip="Bladerunner: asimetrik buzlu cam şekilleri, açık mavi toz lekeleri, ara sıra bant yırtılması" />
                     <RadioButton x:Name="VisualizerLookCyberBrLedColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR LED sütunlar"
@@ -1188,6 +1192,19 @@
                         <TextBlock x:Name="FrostValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                     </Grid>
                 </StackPanel>
+                <StackPanel x:Name="RainRow">
+                    <TextBlock Text="Yağmur" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Camın üstünde damlalar birikir, kurur, bazıları ince bir iz bırakıp kayar; 0: yağmur yok" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="RainSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.2"
+                                TickFrequency="0.05" IsSnapToTickEnabled="True" />
+                        <TextBlock x:Name="RainValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
+                    </Grid>
+                </StackPanel>
                 <!-- a size behaviour, not a way of hiding: it sits with the size -->
                 <CheckBox x:Name="ShrinkToggle"
                           Style="{StaticResource GlassToggle}"
@@ -1203,6 +1220,11 @@
                           Style="{StaticResource GlassToggle}"
                           Content="Tam ekranda dock'u gizle"
                           ToolTip="Öndeki uygulama ekranı kaplayınca dock çekilir; kapalıyken dock hep yerinde kalır"
+                          Margin="0,0,0,8" />
+                <CheckBox x:Name="AiMessagesToggle"
+                          Style="{StaticResource GlassToggle}"
+                          Content="AI uygulamalarının mesajlarını dock üstünde göster"
+                          ToolTip="Claude, ChatGPT, Codex gibi uygulamalardan bildirim gelince dock'un üstünde temaya uyan bir kart çıkar; film izlerken de görünür"
                           Margin="0,0,0,8" />
                 <CheckBox x:Name="HideWindowsTaskbarToggle"
                           Style="{StaticResource GlassToggle}"

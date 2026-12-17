@@ -48,6 +48,7 @@ public partial class DockWindow
         WatchDisplayPower();
         if (_source is not null) CaptureReveal.Initialize(_source);
         WatchUsbDevices();
+        WatchAiMessages();
         IsVisibleChanged += (_, _) =>
         {
             Log($"dock visible={IsVisible}");
@@ -243,6 +244,7 @@ public partial class DockWindow
         _fullscreenHook?.Dispose();
         _windowHook?.Dispose();
         GlassSettings.Changed -= OnCyberGrainSettingsChanged;
+        GlassSettings.Changed -= OnRainSettingsChanged;
         _hideTimer.Stop();
         _runningTimer.Stop();
         _foregroundTimer.Stop();

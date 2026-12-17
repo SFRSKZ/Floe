@@ -26,10 +26,10 @@ public partial class App : Application
     /// Saves the other profile as the next one and starts Floe One again: the glass themes and CP77 keep
     /// separate settings, and every part of the dock reads its settings once at start.
     /// </summary>
-    public static void SwitchProfile(bool cp77, string? glassTheme)
+    public static void SwitchProfile(string profile, string? glassTheme)
     {
-        Floe.Core.Services.Profiles.Switch(cp77, glassTheme);
-        Log($"profile: switching to {(cp77 ? Floe.Core.Services.Profiles.Cyber : Floe.Core.Services.Profiles.Cam)}{(glassTheme is null ? "" : " theme=" + glassTheme)}, restarting");
+        Floe.Core.Services.Profiles.Switch(profile, glassTheme);
+        Log($"profile: switching to {profile}{(glassTheme is null ? "" : " theme=" + glassTheme)}, restarting");
         try
         {
             if (Environment.ProcessPath is { } exe)

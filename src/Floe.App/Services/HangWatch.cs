@@ -20,7 +20,7 @@ public static class HangWatch
     private static string _mark = "";
     private static long _markAt;
     private static bool _dumped;
-    private static string Tag => Product.Cp77 ? "cp77" : "floe";
+    private static string Tag => Product.Br ? "br" : Product.Cp77 ? "cp77" : "floe";
     // two docks (or an old one closing while the new one starts) write the same log: the pid tells them apart
     private static readonly int Pid = Environment.ProcessId;
 

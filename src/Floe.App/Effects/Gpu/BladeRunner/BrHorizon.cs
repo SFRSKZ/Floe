@@ -49,6 +49,18 @@ public sealed class BrHorizon : BrScene
             return lerp(Hash(float2(id * 7.3 + k, i)), Hash(float2(id * 7.3 + k, i + 1.0)), f);
         }
 
+        // turns a colour round the hue wheel by a angle, keeping its brightness (a rotation in YIQ)
+        float3 Hue(float3 c, float a)
+        {
+            float sn = sin(a), cs = cos(a);
+            float y = dot(c, float3(.299, .587, .114));
+            float i = dot(c, float3(.596, -.274, -.322));
+            float q = dot(c, float3(.211, -.523, .312));
+            float i2 = i * cs - q * sn;
+            float q2 = i * sn + q * cs;
+            return saturate(float3(y + .956 * i2 + .621 * q2, y - .272 * i2 - .647 * q2, y - 1.106 * i2 + 1.703 * q2));
+        }
+
         // half the bottle's width at height h (0 at the foot, 1 at the mouth), in px
         float Profile(float h, float Wb, float Wn, float sh, float bel)
         {
@@ -215,6 +227,10 @@ public sealed class BrHorizon : BrScene
                 float r2 = Noise(float2(x / 11.0 - T * .4, y / 16.0 + id * 2.0));
                 col = lerp(col, float3(1.0, .62, .1), smoothstep(.7, .82, r1) * .45);
                 col = lerp(col, float3(.08, .6, 1.0), smoothstep(.28, .18, r2) * .4);
+                // every bottle has its own tint: its whole colour run is turned round the hue wheel by its own angle (the
+                // shape and the beads are untouched), and the tint drifts a little as it goes
+                float turn = (Hash(float2(id, 21.0)) * 2.0 - 1.0) * 2.6 + sin(T * .35 + id * 2.3) * .35;
+                col = Hue(col, turn);
 
                 // the label: on most bottles a pink band of glyph clusters, like a printed number, low on the body
                 if (Hash(float2(id, 14.0)) > .55)

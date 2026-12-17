@@ -17,7 +17,7 @@ public static class GpuSceneCatalog
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrGlitchBlocks or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
 
     /// <summary>The looks the automatic round moves through: the GPU looks the settings offer, the CP77 profile's own
     /// in that profile, every look (the CP77 ones too) in the glass profile.</summary>
@@ -61,11 +61,11 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberStrands => new StrandCurtainGpuScene(),
         VisualizerStyle.CyberQuadra => new Cp77.QuadraTaillightGpuScene(),
         VisualizerStyle.CyberPhosphor => new PhosphorGpuScene(),
+        VisualizerStyle.CyberAirlock => new Cp77.AirlockGpuScene(),
         VisualizerStyle.CyberBrHorizon => new BrHorizon(),
         VisualizerStyle.CyberBrLightBands => new BrLightBands(),
         VisualizerStyle.CyberBrHangingFlames => new BrHangingFlames(),
         VisualizerStyle.CyberBrWarmColumns => new BrWarmColumns(),
-        VisualizerStyle.CyberBrGlitchBlocks => new BrGlitchBlocks(),
         VisualizerStyle.CyberBrFrostPanels => new BrFrostPanels(),
         VisualizerStyle.CyberBrLedColumns => new BrLedColumns(),
         VisualizerStyle.CyberBrBarcode => new BrBarcode(),

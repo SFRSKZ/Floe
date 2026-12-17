@@ -12,6 +12,8 @@ public static class Profiles
 {
     public const string Cam = "cam";
     public const string Cyber = "cp77";
+    /// <summary>The Blade Runner dock: the same flat cyber dock as CP77, with a settings folder and defaults of its own.</summary>
+    public const string Br = "br";
     public const string StateFile = "profile.json";
 
     private static string? _active;
@@ -22,7 +24,10 @@ public static class Profiles
     /// <summary>The profile this process runs; the glass one until <see cref="Initialize"/> has read the saved choice.</summary>
     public static string Active => _active ?? Cam;
 
-    public static bool IsCp77 => Active == Cyber;
+    /// <summary>True for both flat cyber docks (CP77 and Blade Runner): the code that draws and behaves as the cyber dock.</summary>
+    public static bool IsCp77 => Active is Cyber or Br;
+
+    public static bool IsBr => Active == Br;
 
     /// <summary>A settings file of the active profile.</summary>
     public static string File(string name) => Path.Combine(Root, "profiles", Active, name);
@@ -50,9 +55,10 @@ public static class Profiles
     }
 
     /// <summary>Saves the profile the next start runs; <paramref name="theme"/> is the glass theme to land on.</summary>
-    public static void Switch(bool cp77, string? theme = null)
+    public static void Switch(string profile, string? theme = null)
     {
-        WriteState(new State { Active = cp77 ? Cyber : Cam, PendingTheme = cp77 ? null : theme });
+        profile = Normalize(profile) ?? Cam;
+        WriteState(new State { Active = profile, PendingTheme = profile == Cam ? theme : null });
     }
 
     /// <summary>The glass theme picked from the CP77 profile's settings, once; null when there is none.</summary>
@@ -76,6 +82,7 @@ public static class Profiles
     {
         Cam or "glass" or "floe" => Cam,
         Cyber or "cyber" => Cyber,
+        Br or "bladerunner" or "2049" => Br,
         _ => null,
     };
 

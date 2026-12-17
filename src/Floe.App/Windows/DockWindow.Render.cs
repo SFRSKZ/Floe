@@ -376,6 +376,8 @@ public partial class DockWindow
         }
 
         UpdateGlassShape();
+        UpdatePlateMarks();
+        UpdateLitPlate();
         var ratio = _windowWidth > 0 ? Math.Min(1, Math.Max(0, _currentHoverX) / _windowWidth) : 0.5;
         var sheen = (LinearGradientBrush)_sheen.Fill;
         if (!sheen.IsFrozen)
