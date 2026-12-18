@@ -58,7 +58,7 @@ public sealed class BrSolarFlare : BrScene
 
         // one stratum of text columns at (xs, y): x is the warm light, y the pale one. sigma is the blur of the edges
         // (the defocus), gain the stratum's own strength, ts the step of the take's own clock
-        float2 Stack(float xs, float y, float y0, float y1, float seed, float bandOff, float sigma, float gain, float ts)
+        float2 Stack(float xs, float y, float y0, float y1, float seed, float bandOff, float sigma, float gain, float ts, float front)
         {
             float2 v = 0;
             float ci = floor(xs / S);
@@ -72,7 +72,7 @@ public sealed class BrSolarFlare : BrScene
                 float xc = (cc + .5 + (Hash(float2(id, 2.3)) - .5) * .3) * S;
                 float lvl = Hash(float2(id, 3.1));
                 float band = BandW(saturate((Wing(xc).x * .5) + bandOff));
-                float lit = saturate((band * 1.6) + .06);
+                float lit = saturate(((band - (Level * .75)) * 4.2) + .12);
                 float flick = .55 + .45 * Hash(float2(id, ts + 5.0));
                 float pale = step(.8, Hash(float2(id, 6.6)));
                 float colGain = gain * present * 1.7 * (.55 + .6 * lvl) * flick;
@@ -87,7 +87,7 @@ public sealed class BrSolarFlare : BrScene
                     float on = step(.2, hh);
                     // a bar of letters: the louder the band, the higher the stack lights up from its foot
                     float fromFoot = saturate((y1 - cy) / (y1 - y0));
-                    float vis = lerp(.14, 1.0, saturate(((lit - fromFoot) * 7.0) + .5));
+                    float vis = lerp(.07, 1.0, saturate(((lit - fromFoot) * 9.0) + .5));
                     // each letter is re-drawn now and then, at its own time, and wanders a little in its cell
                     float born = floor((ts / 16.0) * .9 + Hash(float2(id * 5.3 + rr, 3.3 + seed)) * 9.0);
                     float kind = Hash(float2(id * 3.7 + rr * 1.3, 2.9 + seed + born * 7.7));
@@ -97,6 +97,19 @@ public sealed class BrSolarFlare : BrScene
                     float r = rowH * .5 * (.95 + .1 * hh);   // one size down the whole stack
                     float d = GlyphD(q, kind, r);
                     float cover = 1.0 - smoothstep(-sigma, sigma, d);
+                    // a slow light walking along the strip: a letter it has passed keeps a short comet tail, the letter's own
+                    // shape echoed a few steps behind and fading, never reaching the next letter
+                    float dxl = xs - xc;
+                    float gone = front - xc;
+                    float touched = step(0.0, gone) * exp(-gone / 16.0);
+                    float head = exp(-pow(gone / 3.5, 2.0));
+                    float tail = 0;
+                    for (int j = 1; j <= 3; j++)
+                    {
+                        float dj = GlyphD(float2(q.x, -(dxl + (j * 1.15))), kind, r);
+                        tail = max(tail, (1.0 - smoothstep(-sigma, sigma, dj)) * (1.0 - (j * .26)));
+                    }
+                    cover = max(cover * (1.0 + (head * .9)), tail * touched * .6);
                     amount += cover * (kind < .24 ? 1.0 : .8) * on * inBand * vis;
                 }
 
@@ -139,6 +152,8 @@ public sealed class BrSolarFlare : BrScene
             float v = 0;
             for (int slot = 0; slot < 6; slot++)
             {
+                // the row of numbers in the gap under the upper stratum read as a stray diagonal mark: left out
+                if (slot < 3) continue;
                 float turn = floor((t + slot * .9) / 1.9);
                 float home = slot < 3 ? .445 : (slot < 5 ? .785 : .135);     // the foot of the upper stratum, of the broad one, the top
                 float x0 = Hash(float2(slot * 3.1, turn)) * 3200.0;
@@ -201,21 +216,25 @@ public sealed class BrSolarFlare : BrScene
             float wB = smoothstep(.43, .48, yn) * (1.0 - smoothstep(.74, .78, yn));
             float wC = smoothstep(.76, .80, yn);
             float level0 = .6;
+            // where the slow lights are: each hit starts one at its own place and sends it on gently, the strata apart
+            float wideU = Size.x / D;
+            float frontA = (Hash(float2(Seed, 1.0)) * wideU) + (KickAge * 150.0);
+            float frontB = (Hash(float2(Seed, 2.0)) * wideU) + (KickAge * 110.0);
             float eps = lerp(.4, 2.8, def);          // the colours part at the edges as the focus goes
             float3 warm = 0, pale = 0;
             for (int ch = 0; ch < 3; ch++)
             {
                 float xo = xs + (ch - 1) * eps;
                 float2 v = 0;
-                [branch] if (wA > .001) v += Stack(xo, y, .16 * Hd, .41 * Hd, 0, .5, sigma, 1.0, ts) * wA;
-                [branch] if (wB > .001) v += Stack(xo, y, .47 * Hd, .75 * Hd, 41, 0, sigma, 1.25, ts) * wB;
+                [branch] if (wA > .001) v += Stack(xo, y, .16 * Hd, .41 * Hd, 0, .5, sigma, 1.0, ts, frontA) * wA;
+                [branch] if (wB > .001) v += Stack(xo, y, .47 * Hd, .75 * Hd, 41, 0, sigma, 1.25, ts, frontB) * wB;
                 [branch] if (wC > .001)
                 {
                     // the reflection: the broad stratum seen upside down in water, rippled and streaked
                     float yr = 2.0 * .765 * Hd - y;
                     float rip = sin((y * 1.9) + (t * 2.7) + Noise(float2(xo / 40.0, ts * .3)) * 4.0) * (.5 + .9 * def);
                     float streak = Noise(float2(floor(y / 1.4) * 3.7, xo / 120.0 + ts * .1));
-                    v += Stack(xo + rip + (streak - .5) * 6.0, yr, .47 * Hd, .75 * Hd, 41, 0, sigma * 1.25, .55, ts) * wC;
+                    v += Stack(xo + rip + (streak - .5) * 6.0, yr, .47 * Hd, .75 * Hd, 41, 0, sigma * 1.25, .55, ts, frontB) * wC;
                 }
 
                 // the small numbers along the strata's edges are lit amber too
@@ -248,15 +267,15 @@ public sealed class BrSolarFlare : BrScene
                 float ly = (baseY + ((li % 4) * .028) + (Hash(float2(li * 3.7, Seed)) - .5) * .012) * Hd;
                 // every layer runs the whole strip, end to end, like a row line; only its weight along it varies, in blocks
                 float inX = .6 + .4 * smoothstep(.35, .65, Noise(float2(x / 70.0 + li * 5.0, Seed + li)));
-                // inside the glow, a train goes by at speed: rows of lit windows rushing sideways, smeared long by the speed
-                float rush = (KickAge * 1700.0) + (li * 61.0);
+                // inside the glow, rows of lit windows stand like a train seen going by, held still
+                float rush = li * 61.0;
                 float winds = .5 + .5 * sin(((x - rush) / (6.5 + (li % 3))) * 1.0);
                 float cars = .5 + .5 * sin((x - rush) / 55.0);
                 inX *= .35 + (.65 * lerp(smoothstep(.15, .85, winds), 1.0, .45) * (.55 + (.45 * smoothstep(.3, .7, cars))));
                 float th = 1.0 + 1.3 * Hash(float2(li, Seed));
                 fl += exp(-pow((y - ly) / th, 2.0)) * inX * (.45 + .55 * Hash(float2(li * 9.9, Seed)));
             }
-            col += fl * exp(-KickAge * 4.0) * float3(1.0, .74, .38) * 1.1;
+            col += fl * exp(-KickAge * 6.0) * float3(1.0, .74, .38) * .5;
 
             // between the focus going and coming the amber passes through green and back
             float greenness = smoothstep(.12, .5, def) * (1.0 - smoothstep(.5, .92, def)) * .65;
