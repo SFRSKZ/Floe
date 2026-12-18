@@ -1012,6 +1012,8 @@
                                  ToolTip="Bladerunner: ortada kırmızı çizgi, üstünde mum alevleri, altında mavi ovaller, solda iğ alevler" />
                     <RadioButton x:Name="VisualizerLookCyberBrScanColumns" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Tarama sütunları"
                                  ToolTip="Bladerunner: yatay tarama çizgilerinden kırık neon sütunlar, VHS yırtılması ve renk kayması" />
+                    <RadioButton x:Name="VisualizerLookCyberBrSolarFlare" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="BR Güneş parlaması"
+                                 ToolTip="Bladerunner: döndürülmüş yazı sütunları, odak değişirken halkalar yumuşak bir ışığa dönüyor, satır satır yırtılma, amberden yeşile geçiş ve ışık izleri" />
                     <RadioButton x:Name="VisualizerLookPrism" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Cam prizma" />
                     <RadioButton x:Name="VisualizerLookWheat" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Başak tarlası" />
                     <RadioButton x:Name="VisualizerLookRibbon" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Işık şeridi" />

@@ -308,6 +308,7 @@ public static partial class Loc
         ["Plazma"] = "Plasma",
         ["Rastgele yanıp sönen ateşböcekleri şarkı ilerledikçe ritme kilitlenip birlikte yanar"] = "Randomly blinking fireflies lock onto the beat as the song goes on and light up together",
         ["RELIC ARIZASI // BAĞLANTI KESİLDİ"] = "RELIC MALFUNCTION // CONNECTION LOST",
+        ["REPLİKANT ARIZASI // BAĞLANTI KESİLDİ"] = "REPLICANT MALFUNCTION // CONNECTION LOST",
         ["Renk"] = "Color",
         ["Renkler"] = "Colors",
         ["Renkli"] = "Chromatic",

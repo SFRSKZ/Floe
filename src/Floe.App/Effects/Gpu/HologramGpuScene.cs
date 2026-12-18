@@ -39,10 +39,10 @@ public sealed class HologramGpuScene : IGpuScene
     // strip spin them (radians per frame at their hearts) and how much of them survives a frame.
     private static readonly Warp[] Warps =
     {
-        new(Rise: .6f, Spread: .001f, Lean: .02f, Wave: .6f, WaveFreq: .08f, Whirl: 0, Decay: .95f),     // smoke flaring out
-        new(Rise: .3f, Spread: 0, Lean: 0, Wave: .2f, WaveFreq: .05f, Whirl: .06f, Decay: .95f),        // whirlpools
-        new(Rise: .4f, Spread: 0, Lean: 0, Wave: 1.6f, WaveFreq: .04f, Whirl: 0, Decay: .94f),          // a rippling heat haze
-        new(Rise: .15f, Spread: -.006f, Lean: 0, Wave: .3f, WaveFreq: .1f, Whirl: .02f, Decay: .96f),   // drawn into the core
+        new(Rise: .6f, Spread: .001f, Lean: .02f, Wave: .32f, WaveFreq: .03f, Whirl: 0, Decay: .95f),     // smoke flaring out
+        new(Rise: .3f, Spread: 0, Lean: 0, Wave: .1f, WaveFreq: .025f, Whirl: .06f, Decay: .95f),        // whirlpools
+        new(Rise: .4f, Spread: 0, Lean: 0, Wave: .9f, WaveFreq: .018f, Whirl: 0, Decay: .94f),          // a rippling heat haze
+        new(Rise: .15f, Spread: -.006f, Lean: 0, Wave: .15f, WaveFreq: .03f, Whirl: .02f, Decay: .96f),   // drawn into the core
     };
 
     private readonly record struct Warp(float Rise, float Spread, float Lean, float Wave, float WaveFreq, float Whirl, float Decay)
@@ -466,7 +466,11 @@ public sealed class HologramGpuScene : IGpuScene
                 float sway = sin((Time * (.35 + (1.25 * Hash01(i, 0x7C3B19)))) + (6.283 * Hash01(i, 0x19AF43))) * 1.5 * ratio * (.35 + (.65 * noise));
                 float y0 = BaseY - (abs(Hash01(((i * 7) + 3) % 640, 0x51ED27) - .5) * .8);
                 float distance = abs(xn - PrimaryCenter);
-                int family = distance < .055 && flow > .48 ? 0 : distance < .26 ? 1 : 2;
+                // the three colour families blend into each other with the distance from the middle: no hard edge between them
+                float core = (1 - smoothstep(.040, .090, distance)) * smoothstep(.40, .56, flow);
+                float mid = 1 - smoothstep(.20, .32, distance);
+                float3 strandColor = lerp(lerp(Family[2].rgb, Family[1].rgb, mid), Family[0].rgb, core);
+                float strandScale = lerp(lerp(FamilyScale[2], FamilyScale[1], mid), FamilyScale[0], core);
                 bool heavy = Hash01(i, 0x33A7) > .86;
                 int grade = clamp((int)round(Grade * (.66 + (.34 * flow))), 0, 7);
 
@@ -475,14 +479,14 @@ public sealed class HologramGpuScene : IGpuScene
                 float dx = abs(p.x - (x + (sway * .5)));
                 if (v >= 0 && v <= 1 && dx < 5)
                 {
-                    float a0 = AlphaLadder[grade] * FamilyScale[family] * Fade01(v);
+                    float a0 = AlphaLadder[grade] * strandScale * Fade01(v);
                     float clear = (1 - (saturate(a0 * .10) * saturate(4.25 - dx + .5)))
                         * (1 - (saturate(a0 * .32) * saturate(2.3 - dx + .5)))
                         * (1 - (saturate(a0) * saturate(.575 - dx + .5)));
                     if (heavy) clear *= 1 - (saturate(a0 * .55) * saturate(1.2 - dx + .5));
                     float a = 1 - clear;
-                    acc = Over(float4(Family[family].rgb * a, a), acc);
-                    detail = Over(float4(Family[family].rgb * a, a), detail);
+                    acc = Over(float4(strandColor * a, a), acc);
+                    detail = Over(float4(strandColor * a, a), detail);
                 }
 
                 // the bright tip

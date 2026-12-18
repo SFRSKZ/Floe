@@ -155,6 +155,7 @@ public enum VisualizerStyle
     CyberBrGreenOrbs,
     CyberBrSmokeColumns,
     CyberBrScanColumns,
+    CyberBrSolarFlare,
     // the Quadra Turbo-R's tail light as a brake light for the music
     CyberQuadra,
     // retired (13.12.2026); the names stay so an old settings file still reads, and they land on Blackwall
@@ -562,7 +563,7 @@ public static class GlassSettings
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberBrSolarFlare or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
 
     internal static void PreviewTheme(DockTheme theme)
     {

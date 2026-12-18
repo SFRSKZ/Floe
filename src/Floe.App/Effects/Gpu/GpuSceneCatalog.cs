@@ -17,7 +17,7 @@ public static class GpuSceneCatalog
         or VisualizerStyle.CyberApogee or VisualizerStyle.CyberCantoDaemon or VisualizerStyle.CyberNightCity
         or VisualizerStyle.CyberTraumaTeam or VisualizerStyle.CyberLiquidChrome or VisualizerStyle.CyberDogtownFlir
         or VisualizerStyle.CyberMonowire or VisualizerStyle.CyberStrands
-        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
+        or VisualizerStyle.CyberBrHorizon or VisualizerStyle.CyberBrLightBands or VisualizerStyle.CyberBrHangingFlames or VisualizerStyle.CyberBrWarmColumns or VisualizerStyle.CyberBrFrostPanels or VisualizerStyle.CyberBrLedColumns or VisualizerStyle.CyberBrBarcode or VisualizerStyle.CyberBrLances or VisualizerStyle.CyberBrGreenOrbs or VisualizerStyle.CyberBrSmokeColumns or VisualizerStyle.CyberBrScanColumns or VisualizerStyle.CyberBrSolarFlare or VisualizerStyle.CyberQuadra or VisualizerStyle.CyberPhosphor or VisualizerStyle.CyberAirlock;
 
     /// <summary>The looks the automatic round moves through: the GPU looks the settings offer, the CP77 profile's own
     /// in that profile, every look (the CP77 ones too) in the glass profile.</summary>
@@ -73,6 +73,7 @@ public static class GpuSceneCatalog
         VisualizerStyle.CyberBrGreenOrbs => new BrGreenOrbs(),
         VisualizerStyle.CyberBrSmokeColumns => new BrSmokeColumns(),
         VisualizerStyle.CyberBrScanColumns => new BrScanColumns(),
+        VisualizerStyle.CyberBrSolarFlare => new BrSolarFlare(),
         _ => throw new ArgumentOutOfRangeException(nameof(look)),
     };
 }

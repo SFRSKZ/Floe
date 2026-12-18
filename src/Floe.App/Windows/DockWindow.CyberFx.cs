@@ -930,7 +930,7 @@ public partial class DockWindow
                 dc.DrawRectangle(red, null, bar);
                 string typed = CyberFxLayer.Decode(text, CyberFxLayer.Segment(p, .04, .3), tick);
                 _fx.Text(dc, typed, bar.X + (bar.Width / 2), bar.Y - 2, 21, ink, TextAlignment.Center);
-                _fx.Text(dc, Loc.T("RELIC ARIZASI // BAĞLANTI KESİLDİ"), bar.X + (bar.Width / 2), bar.Bottom + 1, 12, red, TextAlignment.Center);
+                _fx.Text(dc, Loc.T(Floe.Core.Services.Product.Br ? "REPLİKANT ARIZASI // BAĞLANTI KESİLDİ" : "RELIC ARIZASI // BAĞLANTI KESİLDİ"), bar.X + (bar.Width / 2), bar.Bottom + 1, 12, red, TextAlignment.Center);
             }
 
             double step = rect.Width / SleepColumns;
