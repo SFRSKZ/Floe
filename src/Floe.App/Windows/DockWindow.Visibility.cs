@@ -509,6 +509,13 @@ public partial class DockWindow
             return;
         }
 
+        // A full-screen game changing its display mode leaves no foreground window for a moment. Coming back
+        // then puts the dock over the game in the middle of its switch: wait for a real window to take the front.
+        if (!fullscreen && ScreenInput.GetForegroundHandle() == IntPtr.Zero)
+        {
+            return;
+        }
+
         _fullscreenHidden = fullscreen;
         var foreground = ScreenInput.GetForegroundInfo();
         Log($"fullscreen hide={fullscreen} appbar={_appbarFullscreen} fg='{foreground.ProcessName}' title='{foreground.Title}'");
@@ -524,6 +531,9 @@ public partial class DockWindow
             Reposition();
             RefreshRunning();
         }
+
+        // the display changes the game made while it ran are caught up on now that it has left
+        if (!fullscreen && _displayRecoverPending) ScheduleDisplayRecover(TimeSpan.FromSeconds(1.5));
     }
 
 

@@ -261,6 +261,42 @@ public partial class App : Application
             }
         }
 
+        // A dock that starts (an update, a restart) while a full-screen game is in front would raise its windows,
+        // take the app bar and hide the taskbar over the game in the middle of a frame: Battlefield 6 died on
+        // Present with DXGI_ERROR_INVALID_CALL that way. It waits until the game has left the front.
+        if (renderPath is null && Services.DockSettings.HideOnFullscreen && Floe.Core.Interop.ScreenInput.IsForegroundFullscreen())
+        {
+            WaitOutFullscreen(() => StartDock(e, renderPath, autoHide));
+            return;
+        }
+
+        StartDock(e, renderPath, autoHide);
+    }
+
+    /// <summary>
+    /// Holds the start until no full-screen window is in front, checked once a second. Two clear checks in a row,
+    /// and a real foreground window: a game switching modes has no foreground window for a moment.
+    /// </summary>
+    private void WaitOutFullscreen(Action start)
+    {
+        Log("a full-screen app is in front: the dock starts once it leaves");
+        var clear = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
+        {
+            var inFront = Floe.Core.Interop.ScreenInput.GetForegroundHandle() == IntPtr.Zero
+                || Floe.Core.Interop.ScreenInput.IsForegroundFullscreen();
+            clear = inFront ? 0 : clear + 1;
+            if (clear < 2) return;
+            timer.Stop();
+            Log("the full-screen app left: the dock starts");
+            start();
+        };
+        timer.Start();
+    }
+
+    private void StartDock(StartupEventArgs e, string? renderPath, bool autoHide)
+    {
         if (renderPath is null)
         {
             // older docks turned the taskbar left; Floe One moves the Start menu instead and gives that setting back

@@ -19,6 +19,7 @@ public partial class DockWindow
     private IntPtr _displayStateNotify;
     private DispatcherTimer? _displayRecover;
     private int _displayState = 1;
+    private bool _displayRecoverPending;
 
     private void WatchDisplayPower()
     {
@@ -66,6 +67,17 @@ public partial class DockWindow
     {
         _displayRecover?.Stop();
         if (_displayState == 0) return;
+        if (_fullscreenHidden)
+        {
+            // A full-screen game switching modes sends display changes of its own. Recovering then (DWM, z-order,
+            // a new visualizer device) pulled its swap chain out from under it: Battlefield 6 died on Present with
+            // DXGI_ERROR_INVALID_CALL. The dock is off screen anyway; it recovers once the game has left.
+            if (!_displayRecoverPending) Log("display recover waits for the full-screen app");
+            _displayRecoverPending = true;
+            return;
+        }
+
+        _displayRecoverPending = false;
         Log("display recover");
         try
         {

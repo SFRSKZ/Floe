@@ -119,7 +119,9 @@ public partial class DockWindow
 
         if (msg == 0x007E) // WM_DISPLAYCHANGE
         {
-            Reposition();
+            // behind a full-screen game this would move the app bar mid mode switch; leaving full screen lays the
+            // dock out again anyway
+            if (!_fullscreenHidden) Reposition();
         }
         else if (msg == 0x001A && wParam.ToInt64() == 0x002F) // WM_SETTINGCHANGE / SPI_SETWORKAREA
         {
