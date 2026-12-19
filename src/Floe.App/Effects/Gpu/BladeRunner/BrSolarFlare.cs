@@ -247,9 +247,11 @@ public sealed class BrSolarFlare : BrScene
             float hz = pow(def, 1.4);
             float lane = Noise(float2(xs / 55.0 + 3.0, ts * .2));
             float level = .7;
-            float haze = (wB * .55 + wA * .3 + wC * .2) * hz * (.3 + .7 * lane) * level;
+            float haze = (wB * .55 + wA * .3 + wC * .2) * hz * (.3 + .7 * lane) * level * (.12 + .88 * smoothstep(.1, .85, yn));
             // a hum of dull sky red over the top, brighter nearer the strata
-            float sky = (.05 + .1 * def) * (1.0 - .6 * saturate(yn * 2.0)) * (1.0 - wB * .5);
+            // the dull sky red rises from the foot and is gone by the top, so the wallpaper shows through the upper edge
+            float rise = smoothstep(.05, .9, yn);
+            float sky = (.04 + .08 * def) * rise * rise * (1.0 - wB * .5);
 
             float3 col;
             col.r = Ramp(warm.r * bright + haze + sky).r;

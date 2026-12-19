@@ -94,13 +94,19 @@ public sealed class BrLightBands : BrScene
             // the main band's top and bottom step from one run of bars to the next
             float yn = p.y / H;
             float tier = yn < .25 ? 0 : (yn < .875 ? 1 : 2);
-            float pp = (15 + 7 * Hash(float2(floor(s0 / (150 * Dip)), id + tier * 7 + 1))) * Dip;
-            float cell = floor((s0 + tier * pp * .37) / pp);
-            float sc = (cell + .5) * pp - tier * pp * .37;          // the bar's middle before the pull
+            // groups are fixed stretches of the strip; inside one every bar has the same width, from group to group the width
+            // changes a little (thin bars, 9 to 14 pixels a cell)
+            float GW = 130 * Dip;
+            float gi = floor(s0 / GW);
+            float pp0 = (9 + 5 * Hash(float2(gi + id, tier * 7 + 1))) * Dip;
+            float pp = GW / max(floor(GW / pp0 + .5), 1.0);              // a whole number of bars to a group
+            float s0g = s0 - gi * GW;
+            float cell = floor((s0g + tier * pp * .37) / pp);
+            float sc = gi * GW + (cell + .5) * pp - tier * pp * .37;   // the bar's middle before the pull
             float sb = s - Pull(p.x + (sc - s) * w.y, vl, vr, vm) * w.y;   // this pixel inside the bar, moved whole
-            float sp = sb + tier * pp * .37;
+            float sp = sb - gi * GW + tier * pp * .37;
             float loc = sp - cell * pp;                              // 0..pp across the cell; outside it is a widened post
-            float grp = floor(cell / (2 + floor(Hash(float2(floor(cell / 6), id + tier)) * 4))) + id + tier * 31;
+            float grp = gi + id + tier * 31;
             float edgeA = tier == 0 ? -4 * Dip : (tier == 1 ? H * (.3 + .06 * Hash(float2(grp, 3))) : H * (.9 + .03 * Hash(float2(grp, 3))));
             float edgeB = tier == 0 ? H * (.17 + .05 * Hash(float2(grp, 4))) : (tier == 1 ? H * (.84 - .06 * Hash(float2(grp, 4))) : H + 4 * Dip);
             float inTier = smoothstep(edgeA - 1.0 * Dip, edgeA + 1.5 * Dip, p.y) * smoothstep(edgeB + 1.0 * Dip, edgeB - 1.5 * Dip, p.y);
@@ -108,40 +114,69 @@ public sealed class BrLightBands : BrScene
             // the picture, each colour channel seeing the posts a hair apart (warm and cool fringes)
             float3 Lc = Behind(sb, p.y, id + tier * 3.0);
             // now and then a bar of ice blue among the warm ones, as in the frame
-            float cool = step(.94, Hash(float2(cell, grp + 21)));
-            Lc = lerp(Lc, float3(.12, .42, 1.1) * (.45 + .5 * Lc.r), cool);
+            // each group takes its own look: amber as filmed, ice blue, lilac or purple
+            float pick = Hash(float2(grp, 21));
+            // inside a bar the tone runs from foot to head: warm amber deepens to orange below and goes gold-white above; ice
+            // blue is deep cobalt at the foot and pale at the top; lilac and purple the same way; and no two bars of a group
+            // are quite the same tone
+            float vy = saturate((p.y - edgeA) / max(edgeB - edgeA, 1.0));        // 0 at the bar's head, 1 at its foot
+            float hb = Hash(float2(cell, grp + 33)) - .5;
+            float3 tint = float3(1.0 + .22 * hb, 1.0, 1.0 - .22 * hb);
+            float3 palI = lerp(float3(.8, .95, 1.1), float3(.2, .45, 1.0), vy);
+            float3 palL = lerp(float3(.9, .78, 1.08), float3(.45, .4, 1.0), vy);
+            float3 palP = lerp(float3(.7, .4, 1.08), float3(.3, .08, .78), vy);
+            float3 palA = Lc * lerp(float3(1.0, 1.35, 1.8), float3(1.0, .62, .35), vy);
+            float3 pal = pick < .42 ? palA : (pick < .66 ? palI : (pick < .84 ? palL : palP));
+            float cool = pick < .42 ? 0.0 : 1.0;
+            float3 baseC = pal * tint * (cool > .5 ? (.5 + .55 * Lc.r) : 1.0);
+            // and a group is never one flat colour: here and there a bar goes brown (its own colour burnt dark and dull),
+            // another turns pale blue, another is bleached nearly white by the glare
+            float vv = Hash(float2(cell * 1.7, grp + 55));
+            float lum = dot(baseC, float3(.3, .55, .15));
+            float3 brown = lerp(baseC * .45, float3(.62, .34, .16) * lum, .55);
+            float3 paleBlue = float3(.55, .78, 1.05) * (.55 + .6 * lum);
+            float3 glare = float3(1.0, .94, .84) * (.7 + .7 * lum);
+            baseC = vv < .16 ? lerp(baseC, brown, .85) : (vv < .28 ? lerp(baseC, paleBlue, .7) : (vv < .37 ? lerp(baseC, glare, .75) : baseC));
+            Lc = baseC;
             float wpx = (3.2 + 1.6 * Hash(float2(grp, 8))) * Dip;
             // the channel split is kept to a third of a pixel on screen
             float fr = .35 * Dip;
             float3 post = float3(Post(loc - fr, pp, wpx), Post(loc, pp, wpx), Post(loc + fr, pp, wpx));
+            // a group always ends in a dark post of its own, so bars of two groups never touch
+            float eg = min(sb - gi * GW, (gi + 1) * GW - sb);
+            post *= smoothstep(wpx * .5 + 1.2 * Dip, wpx * 1.1 + 2.0 * Dip, eg);
             float rib = .9 + .1 * sin(sb / (1.3 * Dip) * 3.14159);
 
             // the bar itself does not blink: a steady glow of its own
             float lvl = (.55 + .45 * Hash(float2(cell, grp + 7))) * (tier == 1 ? 1.0 : .7);
 
             // the rows inside it follow the music like an equaliser: every bar is one stretch of the spectrum, bass on the
-            // left, treble on the right, and as its band rises the bar fills from the foot up, row by row; as the band
-            // sinks it empties the same way, slowly. The row at the top of the fill burns white-gold. A kick sends a wave
+            // left, treble on the right, and as its band rises the whole bar lights, its middle burning white-gold. A kick sends a wave
             // of light out from the middle to both ends: as it passes, the lit rows flare and the dark ones glow for a
             // moment. In silence the rows rest as a dim, still ember.
             float rowH = (tier == 1 ? 2.8 : 2.2) * Dip;
             float ry = (p.y - edgeA) / rowH, ri = floor(ry), rf = frac(ry);
             float seam = smoothstep(0, .22, rf) * smoothstep(1, .78, rf);
-            float uc = saturate(((cell + .5) * pp - tier * pp * .37) / max(WingPx(w.y), 1));
+            float uc = saturate(sc / max(WingPx(w.y), 1));
             float bc = saturate(BandW(uc) * 1.15);
-            float nR = max((edgeB - edgeA) / rowH, 1.0);
-            float rb = nR - 1.0 - ri;                                   // rows counted from the foot
-            float top = bc * nR;                                        // how many rows the band fills
-            float on = saturate(top - rb);                              // full below the top, the top row part-lit
-            float head = saturate(1.0 - abs(top - rb - .5)) * step(.5, top);   // the row the fill has reached
+            // the whole bar lights at once, hottest in its middle; the louder its band, the wider the light spreads toward
+            // the ends, which stay paler and dimmer
+            float mid = .5 * (edgeA + edgeB), halfH = max(.5 * (edgeB - edgeA), 1.0);
+            float dm = saturate(abs(p.y - mid) / halfH);
+            float core = exp(-pow(dm / (.38 + .55 * bc), 2.0));
+            float on = core;
+            float head = core * core * core * bc;
             float live = smoothstep(.02, .1, Level);
             float wa = KickAge * 1.6;                                   // the kick's wave, running out from the middle
             float wave = exp(-pow((a - wa) / .09, 2.0)) * exp(-KickAge * 2.2) * live;
             // the resting ember is low, so a lit row stands out against it
             float rest = .045 + .03 * Hash3(cell, ri, grp + 5);
-            float rowL = rest + on * (.45 + .95 * bc) + head * 1.1 + wave * (.35 + .9 * on);
+            float rowMod = lerp(.35, 1.35, step(.42, Hash(float2(ri + (grp * 7.0), 11.0 + tier))));   // some rows glare, some stay faint, along the whole group
+            float rowL = (rest + on * (.45 + .95 * bc) * rowMod + head * 1.1 + wave * (.35 + .9 * on));
             float flash = saturate(head * (.55 + bc) + wave * on * .6);
             float3 rowC = lerp(Lc, float3(1.0, .86, .62) * 1.9, flash * (1 - cool));
+            // toward the head and the foot the colour fades to a paler, thinner tone
+            rowC = lerp(rowC, dot(rowC, float3(.3, .5, .2)) * float3(.8, .88, 1.0) * 1.2, .55 * dm * dm);
 
             float3 c = rowC * post * rib * lvl * rowL * lerp(.22, 1.0, seam) * inTier;
             // the posts are nearly black: only a trace of lit edge where they meet the light
@@ -156,6 +191,9 @@ public sealed class BrLightBands : BrScene
             // kept far down: the film's gamma would lift any blue here into a navy haze between the bands
             float3 sky = float3(.0002, .0004, .0012) * (.5 + Noise(dq / (30.0 * Dip))) + float3(.3, .4, .8) * dust * (.006 + .02 * b);
             c += sky * (1 - inTier * post.g);
+
+            // over the whole line, one long amber flare like a train rushing past in a long exposure: a thin hot streak
+            // with a wide soft halo, broken into lit windows that drift slowly; it breathes with the sound and a kick
             return c;
         }
         """;
