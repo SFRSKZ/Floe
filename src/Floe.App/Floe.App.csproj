@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\floe.ico</ApplicationIcon>
     <!-- Floe One: the glass dock and the CP77 dock in one app; the exe keeps the plain dock's (stock) icon -->
     <AssemblyName>FloeOne</AssemblyName>
     <Version>1.1.0</Version>
