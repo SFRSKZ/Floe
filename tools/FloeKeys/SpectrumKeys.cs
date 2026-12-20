@@ -56,7 +56,7 @@ public sealed class SpectrumKeys
                 float fill = Math.Clamp(lit - k, 0, 1);
                 int led = _keys.At(rows - 1 - k, c);
                 if (led < 0 || fill <= 0) continue;
-                Put(led, Mix(accent, strip, k / (float)(rows - 1)), Math.Max(glow, fill));
+                Put(led, Mix(accent, strip, k / (float)Math.Max(1, rows - 1)), Math.Max(glow, fill));
             }
 
             int capRow = Math.Min(rows - 1, (int)(_cap[c] * rows));

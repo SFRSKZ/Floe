@@ -22,6 +22,15 @@ public sealed class MirrorKeys : IDisposable
 
     private byte[] _previous = Array.Empty<byte>();
 
+    // where the visualizer actually draws inside its window: the dock as a taskbar draws only a middle stretch of a
+    // full-width window, so the keys spread over what is drawn, not over the black either side of it
+    private const int Bin = 16;                       // window pixels per bin
+    private const double Forget = 4;                  // seconds a bin stays counted after it last lit
+    private double[] _litAt = Array.Empty<double>();
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private int _left, _right;                        // the drawn stretch, window pixels [left, right)
+    private double _searched = double.NegativeInfinity;
+
     private readonly float[] _sum, _weighted, _weight;
     private readonly int[] _count;
     private IntPtr _window, _screenDc, _memoryDc, _bitmap, _bits;
@@ -45,7 +54,15 @@ public sealed class MirrorKeys : IDisposable
     /// <summary>Captures the visualizer and fills <see cref="Rgb"/>; false when there is no visible visualizer window.</summary>
     public bool Capture()
     {
-        if (_window == IntPtr.Zero || !IsWindow(_window)) _window = FindLayer();
+        // Floe keeps a layer per kind of look (stardust, the newer scenes, the idle screen...) and hides the ones not
+        // playing, so look again every second for the one that is showing, and at once when ours is gone or hidden
+        double seconds = _clock.Elapsed.TotalSeconds;
+        if (_window == IntPtr.Zero || !IsWindow(_window) || !IsWindowVisible(_window) || seconds - _searched > 1)
+        {
+            _searched = seconds;
+            _window = FindLayer();
+        }
+
         if (_window == IntPtr.Zero || !IsWindowVisible(_window) || !GetWindowRect(_window, out var rect)) return false;
         int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
         if (width < 16 || height < 4) return false;
@@ -59,6 +76,8 @@ public sealed class MirrorKeys : IDisposable
         Array.Clear(_count);
         int rows = _keys.Rows, columns = _keys.Columns;
         float total = 0;
+        double now = _clock.Elapsed.TotalSeconds;
+        int left = _left, span = Math.Max(1, _right - _left);
         unsafe
         {
             byte* p = (byte*)_bits;
@@ -68,14 +87,17 @@ public sealed class MirrorKeys : IDisposable
                 int row = Math.Min(rows - 1, y * rows / height);
                 for (int x = 0; x < width; x += 2)
                 {
-                    int column = Math.Min(columns - 1, x * columns / width);
+                    byte* px = p + (((y * width) + x) * 4);
+                    if (Math.Max(px[0], Math.Max(px[1], px[2])) > 12) _litAt[x / Bin] = now;
+                    if (x < left || x >= left + span) continue;
+                    float at = (x - left) * columns / (float)span;
+                    int column = Math.Min(columns - 1, (int)at);
                     // only a slice down the middle of the key's share: a line drifting sideways then crosses from
                     // key to key instead of melting into a wide average that never changes
-                    float within = ((x * columns / (float)width) - column) - .5f;
+                    float within = (at - column) - .5f;
                     if (Math.Abs(within) > Slice / 2) continue;
                     int led = _keys.At(row, column);
                     if (led < 0) continue;
-                    byte* px = p + (((y * width) + x) * 4);
                     // the strip is sRGB; LEDs are linear: add the light up linearly
                     float r = Linear[px[2]], g = Linear[px[1]], b = Linear[px[0]];
                     float luma = (.2126f * r) + (.7152f * g) + (.0722f * b);
@@ -116,6 +138,7 @@ public sealed class MirrorKeys : IDisposable
         }
 
         Light = total / _count.Length;
+        Bounds(now);
         if (_previous.Length == Rgb.Length)
         {
             float change = 0;
@@ -126,6 +149,30 @@ public sealed class MirrorKeys : IDisposable
         _previous = (byte[])Rgb.Clone();
         return true;
     }
+
+    /// <summary>The drawn stretch for the next capture: the bins lit lately; the whole window until something is.</summary>
+    private void Bounds(double now)
+    {
+        int first = -1, last = -1;
+        for (int b = 0; b < _litAt.Length; b++)
+        {
+            if (now - _litAt[b] > Forget) continue;
+            if (first < 0) first = b;
+            last = b;
+        }
+
+        // nothing lit, or a sliver narrower than the keys themselves: keep to the whole window
+        if (first < 0 || (last + 1 - first) * Bin < _keys.Columns * Bin * 2)
+        {
+            (_left, _right) = (0, _width);
+            return;
+        }
+
+        (_left, _right) = (first * Bin, Math.Min(_width, (last + 1) * Bin));
+    }
+
+    /// <summary>Where the visualizer draws in its window, in window pixels.</summary>
+    public (int Left, int Right) Drawn => (_left, _right);
 
     /// <summary>Writes the last captured strip (raw BGRA, width x height) for checking the key colours against it.</summary>
     public void DumpStrip(string file)
@@ -145,6 +192,8 @@ public sealed class MirrorKeys : IDisposable
         Free();
         _width = width;
         _height = height;
+        _litAt = Enumerable.Repeat(double.NegativeInfinity, (width + Bin - 1) / Bin).ToArray();
+        (_left, _right) = (0, width);
         _screenDc = GetDC(IntPtr.Zero);
         _memoryDc = CreateCompatibleDC(_screenDc);
         var info = new BitmapInfo
@@ -164,17 +213,20 @@ public sealed class MirrorKeys : IDisposable
         _width = _height = 0;
     }
 
+    /// <summary>The visible layer window with the most area (the strip, not a small one); the topmost on a tie.</summary>
     private static IntPtr FindLayer()
     {
         IntPtr found = IntPtr.Zero;
+        long best = 0;
         var name = new char[128];
         EnumWindows((hwnd, _) =>
         {
             int n = GetClassName(hwnd, name, name.Length);
-            if (n > 0 && new string(name, 0, n).StartsWith(LayerClass, StringComparison.Ordinal))
+            if (n > 0 && new string(name, 0, n).StartsWith(LayerClass, StringComparison.Ordinal)
+                && IsWindowVisible(hwnd) && GetWindowRect(hwnd, out var r))
             {
-                found = hwnd;
-                return false;
+                long area = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
+                if (area > best) (found, best) = (hwnd, area);
             }
 
             return true;

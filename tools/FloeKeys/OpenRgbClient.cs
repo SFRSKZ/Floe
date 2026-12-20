@@ -4,7 +4,7 @@ using System.Text;
 namespace Floe.Keys;
 
 /// <summary>A keyboard as OpenRGB describes it: its LEDs and where each sits in the key grid.</summary>
-public sealed record RgbKeyboard(int Index, string Name, string[] Leds, int Rows, int Columns, int[] Matrix)
+public sealed record RgbKeyboard(int Index, string Name, bool IsKeyboard, string[] Leds, int Rows, int Columns, int[] Matrix)
 {
     /// <summary>The LED under (row, column), or -1 where the grid has no key.</summary>
     public int At(int row, int column) => Matrix[(row * Columns) + column];
@@ -19,7 +19,8 @@ public sealed class OpenRgbClient : IDisposable
 {
     private const uint Protocol = 3;
     private const uint RequestControllerCount = 0, RequestControllerData = 1, RequestProtocolVersion = 40, SetClientName = 50;
-    private const uint UpdateLeds = 1050, SetCustomMode = 1100;
+    private const uint UpdateLeds = 1050, SetCustomMode = 1100, DeviceListUpdated = 100;
+    private const uint KeyboardType = 5;
 
     private readonly TcpClient _tcp;
     private readonly NetworkStream _stream;
@@ -43,18 +44,24 @@ public sealed class OpenRgbClient : IDisposable
         return BitConverter.ToInt32(Receive(RequestControllerCount));
     }
 
-    public RgbKeyboard? Find(Func<string, bool> match)
+    /// <summary>Every device OpenRGB has that lays its LEDs out in a key grid.</summary>
+    public List<RgbKeyboard> Grids()
     {
+        var found = new List<RgbKeyboard>();
         int count = Count();
         for (int i = 0; i < count; i++)
         {
             Send((uint)i, RequestControllerData, BitConverter.GetBytes(Protocol));
-            var keyboard = Parse(i, Receive(RequestControllerData));
-            if (keyboard is not null && match(keyboard.Name)) return keyboard;
+            if (Parse(i, Receive(RequestControllerData)) is { } grid) found.Add(grid);
         }
 
-        return null;
+        return found;
     }
+
+    /// <summary>The keyboard whose name contains <paramref name="match"/>; with none given, the first keyboard with a key grid.</summary>
+    public RgbKeyboard? Find(string? match) => match is null
+        ? Grids().FirstOrDefault(k => k.IsKeyboard)
+        : Grids().FirstOrDefault(k => k.Name.Contains(match, StringComparison.OrdinalIgnoreCase));
 
     public void Direct(RgbKeyboard keyboard) => Send((uint)keyboard.Index, SetCustomMode, Array.Empty<byte>());
 
@@ -96,6 +103,8 @@ public sealed class OpenRgbClient : IDisposable
             uint got = BitConverter.ToUInt32(header, 8);
             var data = ReadExactly(BitConverter.ToInt32(header, 12));
             if (got == id) return data;
+            // a keyboard came or went: the device indices may have moved, so start over with a fresh look
+            if (got == DeviceListUpdated) throw new IOException("OpenRGB: the device list changed");
         }
     }
 
@@ -113,7 +122,7 @@ public sealed class OpenRgbClient : IDisposable
         uint U32() { var v = BitConverter.ToUInt32(d, o); o += 4; return v; }
         string Str() { int n = U16(); var s = Encoding.UTF8.GetString(d, o, n).TrimEnd('\0'); o += n; return s; }
 
-        U32(); // type
+        bool keyboard = U32() == KeyboardType;
         string name = Str();
         for (int i = 0; i < 5; i++) Str(); // vendor, description, version, serial, location
         int modes = U16();
@@ -158,6 +167,6 @@ public sealed class OpenRgbClient : IDisposable
             U32();
         }
 
-        return matrix is null ? null : new RgbKeyboard(index, name, leds, rows, columns, matrix);
+        return matrix is null ? null : new RgbKeyboard(index, name, keyboard, leds, rows, columns, matrix);
     }
 }

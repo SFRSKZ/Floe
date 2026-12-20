@@ -5,7 +5,8 @@ using Floe.Keys;
 // Floe Keys: Floe's visualizer on an RGB keyboard, through OpenRGB's SDK server.
 //   mirror (default): the keys copy what Floe's visualizer draws; while it is hidden they fall back to spectrum.
 //   spectrum: spectrum columns from Floe's own music analysis, in the dock's colours.
-//   FloeKeys [--mode mirror|spectrum] [--match "AULA F75"] [--fps 60]
+//   FloeKeys [--mode mirror|spectrum] [--match "part of the name"] [--fps 60] [--list]
+//   any per-key RGB keyboard OpenRGB knows works; without --match the first keyboard with a key grid is used
 
 // started from a terminal: print there; started by Windows at sign-in: no window at all
 AttachConsole(-1);
@@ -17,7 +18,7 @@ if (!first)
     return;
 }
 
-string match = Arg("--match") ?? "AULA F75";
+string? match = Arg("--match");
 int fps = int.TryParse(Arg("--fps"), out var f) ? Math.Clamp(f, 10, 120) : 60;
 bool mirrorMode = !string.Equals(Arg("--mode"), "spectrum", StringComparison.OrdinalIgnoreCase);
 // window sizes and the capture in real pixels, not the 100 % ones Windows would otherwise hand a plain console app
@@ -33,10 +34,16 @@ while (!stop)
     try
     {
         using var rgb = new OpenRgbClient();
-        var keyboard = rgb.Find(n => n.Contains(match, StringComparison.OrdinalIgnoreCase));
+        if (args.Contains("--list"))
+        {
+            foreach (var grid in rgb.Grids()) Console.WriteLine($"{grid.Name}: {(grid.IsKeyboard ? "keyboard" : "other")}, {grid.Leds.Length} LEDs, {grid.Rows}x{grid.Columns} grid");
+            return;
+        }
+
+        var keyboard = rgb.Find(match);
         if (keyboard is null)
         {
-            Console.WriteLine($"OpenRGB has no '{match}' yet (is it plugged in by cable?), retrying");
+            Console.WriteLine($"OpenRGB has no {(match is null ? "keyboard with a key grid" : $"'{match}'")} yet (is it plugged in by cable?), retrying");
             Thread.Sleep(3000);
             continue;
         }
@@ -103,7 +110,7 @@ while (!stop)
             loudest = Math.Max(loudest, frame.Level);
             if (now - report >= 5)
             {
-                string source = !mirrorMode ? "spectrum" : $"mirror {mirrored * 100 / Math.Max(1, frames)}% (capture {captureTime * 1000 / Math.Max(1, frames):F1} ms, light {mirror.Light:F3}, motion {motion / Math.Max(1, frames):F2})";
+                string source = !mirrorMode ? "spectrum" : $"mirror {mirrored * 100 / Math.Max(1, frames)}% (drawn {mirror.Drawn.Left}..{mirror.Drawn.Right}, capture {captureTime * 1000 / Math.Max(1, frames):F1} ms, light {mirror.Light:F3}, motion {motion / Math.Max(1, frames):F2})";
                 motion = 0;
                 Console.WriteLine($"{frames / (now - report):F1} fps, level peak {loudest:F2}, {source}");
                 report = now;
@@ -123,6 +130,13 @@ while (!stop)
     catch (Exception e) when (e is IOException or System.Net.Sockets.SocketException)
     {
         Console.WriteLine($"OpenRGB not reachable ({e.Message}); is its SDK server on? retrying");
+        Thread.Sleep(3000);
+    }
+    catch (Exception e)
+    {
+        // started with Windows there is no window to show this: note it next to the exe and carry on
+        Console.WriteLine($"Floe Keys: {e}");
+        try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "FloeKeys.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {e}\n"); } catch { }
         Thread.Sleep(3000);
     }
 }
