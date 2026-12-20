@@ -4,7 +4,7 @@ using System.Text;
 namespace Floe.Keys;
 
 /// <summary>A keyboard as OpenRGB describes it: its LEDs and where each sits in the key grid.</summary>
-public sealed record RgbKeyboard(int Index, string Name, bool IsKeyboard, string[] Leds, int Rows, int Columns, int[] Matrix)
+public sealed record RgbKeyboard(int Index, string Name, bool IsKeyboard, string[] Leds, int Rows, int Columns, int[] Matrix, string Location = "")
 {
     /// <summary>The LED under (row, column), or -1 where the grid has no key.</summary>
     public int At(int row, int column) => Matrix[(row * Columns) + column];
@@ -18,7 +18,7 @@ public sealed record RgbKeyboard(int Index, string Name, bool IsKeyboard, string
 public sealed class OpenRgbClient : IDisposable
 {
     private const uint Protocol = 3;
-    private const uint RequestControllerCount = 0, RequestControllerData = 1, RequestProtocolVersion = 40, SetClientName = 50;
+    private const uint RequestControllerCount = 0, RequestControllerData = 1, RequestProtocolVersion = 40, SetClientName = 50, RescanDevices = 140;
     private const uint UpdateLeds = 1050, SetCustomMode = 1100, DeviceListUpdated = 100;
     private const uint KeyboardType = 5;
 
@@ -62,6 +62,9 @@ public sealed class OpenRgbClient : IDisposable
     public RgbKeyboard? Find(string? match) => match is null
         ? Grids().FirstOrDefault(k => k.IsKeyboard)
         : Grids().FirstOrDefault(k => k.Name.Contains(match, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Asks OpenRGB to look for its devices again (a keyboard plugged back in); it answers with a device-list change.</summary>
+    public void Rescan() => Send(0, RescanDevices, Array.Empty<byte>());
 
     public void Direct(RgbKeyboard keyboard) => Send((uint)keyboard.Index, SetCustomMode, Array.Empty<byte>());
 
@@ -124,7 +127,8 @@ public sealed class OpenRgbClient : IDisposable
 
         bool keyboard = U32() == KeyboardType;
         string name = Str();
-        for (int i = 0; i < 5; i++) Str(); // vendor, description, version, serial, location
+        for (int i = 0; i < 4; i++) Str(); // vendor, description, version, serial
+        string location = Str();
         int modes = U16();
         U32(); // active mode
         for (int m = 0; m < modes; m++)
@@ -167,6 +171,6 @@ public sealed class OpenRgbClient : IDisposable
             U32();
         }
 
-        return matrix is null ? null : new RgbKeyboard(index, name, keyboard, leds, rows, columns, matrix);
+        return matrix is null ? null : new RgbKeyboard(index, name, keyboard, leds, rows, columns, matrix, location);
     }
 }

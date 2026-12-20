@@ -34,6 +34,7 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop = true; };
 
 using var spectrum = new AudioSpectrum { Dreams = false };
 var colours = new FloeColours();
+string? usbSeen = null;     // the USB devices while no keyboard turns up: a change there may be the keyboard back
 
 while (!stop)
 {
@@ -49,12 +50,25 @@ while (!stop)
         var keyboard = rgb.Find(match);
         if (keyboard is null)
         {
+            // OpenRGB only looks for devices when it starts or is asked: ask once, then again whenever USB changes
+            string usb = UsbDevices.Present();
+            if (usbSeen != usb)
+            {
+                usbSeen = usb;
+                rgb.Rescan();
+            }
+
             Console.WriteLine($"OpenRGB has no {(match is null ? "keyboard with a key grid" : $"'{match}'")} yet (is it plugged in by cable?), retrying");
             Thread.Sleep(3000);
             continue;
         }
 
         Console.WriteLine($"{keyboard.Name}: {keyboard.Leds.Length} LEDs, {keyboard.Rows}x{keyboard.Columns} grid");
+        usbSeen = null;
+        // pulled out and plugged back in, OpenRGB keeps the gone keyboard; watch for it coming back
+        string vidPid = UsbDevices.VidPid(keyboard.Location);
+        Console.WriteLine($"watching USB {(vidPid.Length > 0 ? vidPid : $"nothing (location '{keyboard.Location}')")} for a replug");
+        bool plugged = true;
         rgb.Direct(keyboard);
         var keys = new SpectrumKeys(keyboard);
         var pixels = new PixelKeys(keyboard);
@@ -81,6 +95,23 @@ while (!stop)
             {
                 refresh = now;
                 if (colours.Refresh()) Console.WriteLine($"colours from profile '{colours.Profile}': accent {colours.Accent}, strip {colours.Strip}");
+                if (vidPid.Length > 0)
+                {
+                    bool here = UsbDevices.Present().Contains(vidPid);
+                    if (here && !plugged)
+                    {
+                        Console.WriteLine("the keyboard is back: OpenRGB looks again");
+                        Thread.Sleep(1500);    // Windows sets it up first
+                        rgb.Rescan();          // the device-list change that follows starts over with a fresh look
+                    }
+                    else if (!here && plugged)
+                    {
+                        Console.WriteLine("the keyboard is gone");
+                    }
+
+                    plugged = here;
+                }
+
                 if (Stamp() is var stamp && stamp != settingsStamp)
                 {
                     settingsStamp = stamp;
@@ -181,6 +212,12 @@ while (!stop)
             keys.Step(new float[keyboard.Columns], 0, 10, colours.Accent, colours.Strip);
             rgb.Show(keyboard, keys.Rgb);
         }
+    }
+    catch (IOException e) when (e.Message.Contains("device list changed"))
+    {
+        // a keyboard came or went (or we asked OpenRGB to look again): a fresh look at once
+        Console.WriteLine("OpenRGB's device list changed, looking again");
+        Thread.Sleep(500);
     }
     catch (Exception e) when (e is IOException or System.Net.Sockets.SocketException)
     {
