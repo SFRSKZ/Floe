@@ -1105,6 +1105,26 @@
                     <RadioButton x:Name="IntroCubes" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Küpler" />
                     <RadioButton x:Name="IntroDust" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Toz" />
                 </WrapPanel>
+
+                <!-- Floe Keys (tools/FloeKeys) draws on the keyboard; Floe only keeps the choice in keys.json for it -->
+                <TextBlock Text="Klavye (Floe Keys)" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
+                <CheckBox x:Name="KeysToggle" Style="{StaticResource GlassToggle}" Content="Klavye ışıkları"
+                          ToolTip="Floe Keys, Floe'nun görselleştiricisini OpenRGB ile klavyenin tuşlarına basar" />
+                <StackPanel x:Name="KeysBody">
+                    <TextBlock Text="Mod" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                    <WrapPanel>
+                        <RadioButton x:Name="KeysMirror" GroupName="KeysMode" Style="{StaticResource ModeToggle}" Content="Ayna"
+                                     ToolTip="Tuşlar görselleştiricinin çizdiğini kopyalar; görünmezken spektruma geçer" />
+                        <RadioButton x:Name="KeysSpectrum" GroupName="KeysMode" Style="{StaticResource ModeToggle}" Content="Spektrum"
+                                     ToolTip="Müziğin spektrumu sütun sütun, dock'un renkleriyle" />
+                        <RadioButton x:Name="KeysPixel" GroupName="KeysMode" Style="{StaticResource ModeToggle}" Content="Piksel"
+                                     ToolTip="Yalnızca 8-bit animasyonlar" />
+                    </WrapPanel>
+                    <TextBlock Text="Animasyon" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                    <UniformGrid x:Name="KeysAnimList" Columns="2" Margin="0,0,-6,0" />
+                    <CheckBox x:Name="KeysIdleToggle" Style="{StaticResource GlassToggle}" Content="Müzik yokken animasyon" Margin="0,2,0,0"
+                              ToolTip="Müzik susunca ve görselleştirici görünmezken tuşlarda 8-bit animasyonlar oynar" />
+                </StackPanel>
             </StackPanel>
 
             <StackPanel x:Name="DesktopPage">

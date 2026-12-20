@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Floe.Core.Interop;
+using Floe.Core.Keys;
 using Floe.Keys;
 
 // Floe Keys: Floe's visualizer on an RGB keyboard, through OpenRGB's SDK server.
@@ -7,7 +8,8 @@ using Floe.Keys;
 //   spectrum: spectrum columns from Floe's own music analysis, in the dock's colours.
 //   pixel: 8-bit pictures (critter, fireworks, sunset, rain, clock) in turn, or one with --anim <name>.
 //   In mirror and spectrum, while no music plays and no visualizer shows, the pixel pictures fill the board.
-//   FloeKeys [--mode mirror|spectrum] [--match "part of the name"] [--fps 60] [--list]
+//   Floe's settings window chooses all of this (keys.json, read again when it changes); --mode and --anim win over it.
+//   FloeKeys [--mode mirror|spectrum|pixel] [--anim <name>] [--match "part of the name"] [--fps 60] [--list]
 //   any per-key RGB keyboard OpenRGB knows works; without --match the first keyboard with a key grid is used
 
 // started from a terminal: print there; started by Windows at sign-in: no window at all
@@ -22,8 +24,9 @@ if (!first)
 
 string? match = Arg("--match");
 int fps = int.TryParse(Arg("--fps"), out var f) ? Math.Clamp(f, 10, 120) : 60;
-string mode = (Arg("--mode") ?? "mirror").ToLowerInvariant();
-bool mirrorMode = mode == "mirror", pixelMode = mode == "pixel";
+string? argMode = Arg("--mode")?.ToLowerInvariant(), argAnim = Arg("--anim");
+var settings = KeysSettings.Load();
+DateTime settingsStamp = Stamp();
 // window sizes and the capture in real pixels, not the 100 % ones Windows would otherwise hand a plain console app
 SetProcessDpiAwarenessContext(-4);
 bool stop = false;
@@ -54,7 +57,8 @@ while (!stop)
         Console.WriteLine($"{keyboard.Name}: {keyboard.Leds.Length} LEDs, {keyboard.Rows}x{keyboard.Columns} grid");
         rgb.Direct(keyboard);
         var keys = new SpectrumKeys(keyboard);
-        var pixels = new PixelKeys(keyboard, Arg("--anim"));
+        var pixels = new PixelKeys(keyboard);
+        bool drawing = true;
         double quiet = 0;
         using var mirror = new MirrorKeys(keyboard);
         if (float.TryParse(Arg("--slice"), System.Globalization.CultureInfo.InvariantCulture, out var slice)) mirror.Slice = Math.Clamp(slice, .05f, 1);
@@ -77,7 +81,28 @@ while (!stop)
             {
                 refresh = now;
                 if (colours.Refresh()) Console.WriteLine($"colours from profile '{colours.Profile}': accent {colours.Accent}, strip {colours.Strip}");
+                if (Stamp() is var stamp && stamp != settingsStamp)
+                {
+                    settingsStamp = stamp;
+                    settings = KeysSettings.Load();
+                    Console.WriteLine($"settings: {settings}");
+                }
             }
+
+            string mode = argMode ?? settings.Mode;
+            bool mirrorMode = mode == KeysSettings.Mirror, pixelMode = mode == KeysSettings.Pixel;
+            pixels.Pictures.Only = PixelPictures.IndexOf(argAnim ?? settings.Anim);
+            // switched off in Floe: the board rests in the accent glow and nothing more is sent until it is back on
+            if (!settings.On && argMode is null)
+            {
+                if (drawing) Rest();
+                drawing = false;
+                Thread.Sleep(250);
+                continue;
+            }
+
+            if (!drawing) rgb.Direct(keyboard);
+            drawing = true;
 
             keys.Step(frame.Bands, frame.Kick, dt, colours.Accent, colours.Strip);
             bool useMirror = false;
@@ -93,7 +118,7 @@ while (!stop)
 
             // no music for a few seconds: the pixel pictures instead of a board gone dark
             quiet = frame.Level > .02f ? 0 : quiet + dt;
-            bool usePixels = pixelMode || (!useMirror && quiet > 3);
+            bool usePixels = pixelMode || (settings.IdlePixels && !useMirror && quiet > 3);
             if (usePixels) pixels.Step(dt, frame.Kick, frame.Level, colours.Strip);
             rgb.Show(keyboard, usePixels ? pixels.Rgb : useMirror ? mirror.Rgb : keys.Rgb);
             if (Arg("--dump-pixels") is { } pixelDump)
@@ -148,9 +173,14 @@ while (!stop)
             if (wait > .001) Thread.Sleep(TimeSpan.FromSeconds(wait));
         }
 
-        // leave the board in a calm accent glow rather than a frozen frame
-        keys.Step(new float[keyboard.Columns], 0, 10, colours.Accent, colours.Strip);
-        rgb.Show(keyboard, keys.Rgb);
+        Rest();
+
+        // a calm accent glow rather than a frozen frame
+        void Rest()
+        {
+            keys.Step(new float[keyboard.Columns], 0, 10, colours.Accent, colours.Strip);
+            rgb.Show(keyboard, keys.Rgb);
+        }
     }
     catch (Exception e) when (e is IOException or System.Net.Sockets.SocketException)
     {
@@ -171,6 +201,8 @@ static extern bool SetProcessDpiAwarenessContext(nint context);
 
 [System.Runtime.InteropServices.DllImport("kernel32.dll")]
 static extern bool AttachConsole(int processId);
+
+static DateTime Stamp() => File.Exists(KeysSettings.FilePath) ? File.GetLastWriteTimeUtc(KeysSettings.FilePath) : default;
 
 string? Arg(string name)
 {

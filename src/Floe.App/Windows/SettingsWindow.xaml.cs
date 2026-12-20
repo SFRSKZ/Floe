@@ -184,6 +184,7 @@ public partial class SettingsWindow : Window
 
         BuildGlassControls();
         BuildPerformanceControls();
+        BuildKeysControls();
         BuildDockControls();
         BuildTabs();
         PageScroller.ScrollChanged += OnPageScrolled;
@@ -1370,6 +1371,7 @@ public partial class SettingsWindow : Window
 
     private void RefreshRows()
     {
+        ShowKeys();
         var spectral = AuraSettings.Effect == AuraEffect.Burst;
         IntensityPanel.Visibility = spectral && !Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
 
