@@ -5,6 +5,8 @@ using Floe.Keys;
 // Floe Keys: Floe's visualizer on an RGB keyboard, through OpenRGB's SDK server.
 //   mirror (default): the keys copy what Floe's visualizer draws; while it is hidden they fall back to spectrum.
 //   spectrum: spectrum columns from Floe's own music analysis, in the dock's colours.
+//   pixel: 8-bit pictures (critter, fireworks, sunset, rain, clock) in turn, or one with --anim <name>.
+//   In mirror and spectrum, while no music plays and no visualizer shows, the pixel pictures fill the board.
 //   FloeKeys [--mode mirror|spectrum] [--match "part of the name"] [--fps 60] [--list]
 //   any per-key RGB keyboard OpenRGB knows works; without --match the first keyboard with a key grid is used
 
@@ -20,7 +22,8 @@ if (!first)
 
 string? match = Arg("--match");
 int fps = int.TryParse(Arg("--fps"), out var f) ? Math.Clamp(f, 10, 120) : 60;
-bool mirrorMode = !string.Equals(Arg("--mode"), "spectrum", StringComparison.OrdinalIgnoreCase);
+string mode = (Arg("--mode") ?? "mirror").ToLowerInvariant();
+bool mirrorMode = mode == "mirror", pixelMode = mode == "pixel";
 // window sizes and the capture in real pixels, not the 100 % ones Windows would otherwise hand a plain console app
 SetProcessDpiAwarenessContext(-4);
 bool stop = false;
@@ -51,6 +54,8 @@ while (!stop)
         Console.WriteLine($"{keyboard.Name}: {keyboard.Leds.Length} LEDs, {keyboard.Rows}x{keyboard.Columns} grid");
         rgb.Direct(keyboard);
         var keys = new SpectrumKeys(keyboard);
+        var pixels = new PixelKeys(keyboard, Arg("--anim"));
+        double quiet = 0;
         using var mirror = new MirrorKeys(keyboard);
         if (float.TryParse(Arg("--slice"), System.Globalization.CultureInfo.InvariantCulture, out var slice)) mirror.Slice = Math.Clamp(slice, .05f, 1);
         float motion = 0;
@@ -86,7 +91,27 @@ while (!stop)
                 useMirror = seen && unseen < 3;
             }
 
-            rgb.Show(keyboard, useMirror ? mirror.Rgb : keys.Rgb);
+            // no music for a few seconds: the pixel pictures instead of a board gone dark
+            quiet = frame.Level > .02f ? 0 : quiet + dt;
+            bool usePixels = pixelMode || (!useMirror && quiet > 3);
+            if (usePixels) pixels.Step(dt, frame.Kick, frame.Level, colours.Strip);
+            rgb.Show(keyboard, usePixels ? pixels.Rgb : useMirror ? mirror.Rgb : keys.Rgb);
+            if (Arg("--dump-pixels") is { } pixelDump)
+            {
+                // a check: every frame of the pictures as one line of key colours, row by row, for a few seconds
+                var line = new List<string>();
+                for (int r = 0; r < keyboard.Rows; r++)
+                {
+                    for (int c = 0; c < keyboard.Columns; c++)
+                    {
+                        int led = keyboard.At(r, c);
+                        line.Add(led < 0 ? "-" : $"{pixels.Rgb[led * 3]},{pixels.Rgb[(led * 3) + 1]},{pixels.Rgb[(led * 3) + 2]}");
+                    }
+                }
+
+                File.AppendAllText(pixelDump, string.Join(" ", line) + "\n");
+                if (now > 4) stop = true;
+            }
             if (Arg("--dump") is { } dump && useMirror && now > 2)
             {
                 // a check: the strip as captured, and what each grid cell sent to the keys
