@@ -7,6 +7,16 @@ using Floe.Keys;
 //   spectrum: spectrum columns from Floe's own music analysis, in the dock's colours.
 //   FloeKeys [--mode mirror|spectrum] [--match "AULA F75"] [--fps 60]
 
+// started from a terminal: print there; started by Windows at sign-in: no window at all
+AttachConsole(-1);
+// one at a time: a second copy (the sign-in one and a hand-started one) would fight over the keys
+using var single = new Mutex(true, @"Local\FloeKeys", out bool first);
+if (!first)
+{
+    Console.WriteLine("Floe Keys is already running");
+    return;
+}
+
 string match = Arg("--match") ?? "AULA F75";
 int fps = int.TryParse(Arg("--fps"), out var f) ? Math.Clamp(f, 10, 120) : 60;
 bool mirrorMode = !string.Equals(Arg("--mode"), "spectrum", StringComparison.OrdinalIgnoreCase);
@@ -119,6 +129,9 @@ while (!stop)
 
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 static extern bool SetProcessDpiAwarenessContext(nint context);
+
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+static extern bool AttachConsole(int processId);
 
 string? Arg(string name)
 {
