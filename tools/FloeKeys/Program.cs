@@ -1,0 +1,127 @@
+using System.Diagnostics;
+using Floe.Core.Interop;
+using Floe.Keys;
+
+// Floe Keys: Floe's visualizer on an RGB keyboard, through OpenRGB's SDK server.
+//   mirror (default): the keys copy what Floe's visualizer draws; while it is hidden they fall back to spectrum.
+//   spectrum: spectrum columns from Floe's own music analysis, in the dock's colours.
+//   FloeKeys [--mode mirror|spectrum] [--match "AULA F75"] [--fps 60]
+
+string match = Arg("--match") ?? "AULA F75";
+int fps = int.TryParse(Arg("--fps"), out var f) ? Math.Clamp(f, 10, 120) : 60;
+bool mirrorMode = !string.Equals(Arg("--mode"), "spectrum", StringComparison.OrdinalIgnoreCase);
+// window sizes and the capture in real pixels, not the 100 % ones Windows would otherwise hand a plain console app
+SetProcessDpiAwarenessContext(-4);
+bool stop = false;
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop = true; };
+
+using var spectrum = new AudioSpectrum { Dreams = false };
+var colours = new FloeColours();
+
+while (!stop)
+{
+    try
+    {
+        using var rgb = new OpenRgbClient();
+        var keyboard = rgb.Find(n => n.Contains(match, StringComparison.OrdinalIgnoreCase));
+        if (keyboard is null)
+        {
+            Console.WriteLine($"OpenRGB has no '{match}' yet (is it plugged in by cable?), retrying");
+            Thread.Sleep(3000);
+            continue;
+        }
+
+        Console.WriteLine($"{keyboard.Name}: {keyboard.Leds.Length} LEDs, {keyboard.Rows}x{keyboard.Columns} grid");
+        rgb.Direct(keyboard);
+        var keys = new SpectrumKeys(keyboard);
+        using var mirror = new MirrorKeys(keyboard);
+        if (float.TryParse(Arg("--slice"), System.Globalization.CultureInfo.InvariantCulture, out var slice)) mirror.Slice = Math.Clamp(slice, .05f, 1);
+        float motion = 0;
+        var frame = new SpectrumFrame(keyboard.Columns);
+        var clock = Stopwatch.StartNew();
+        double last = 0, report = 0, refresh = 0, unseen = 0, captureTime = 0;
+        int frames = 0, mirrored = 0;
+        float loudest = 0;
+        colours.Refresh();
+        Console.WriteLine($"colours from profile '{colours.Profile}': accent {colours.Accent}, strip {colours.Strip}");
+
+        while (!stop)
+        {
+            double now = clock.Elapsed.TotalSeconds;
+            float dt = (float)Math.Min(.1, now - last);
+            last = now;
+            spectrum.Read(frame, dt);
+            if (now - refresh > 1)
+            {
+                refresh = now;
+                if (colours.Refresh()) Console.WriteLine($"colours from profile '{colours.Profile}': accent {colours.Accent}, strip {colours.Strip}");
+            }
+
+            keys.Step(frame.Bands, frame.Kick, dt, colours.Accent, colours.Strip);
+            bool useMirror = false;
+            if (mirrorMode)
+            {
+                double before = clock.Elapsed.TotalSeconds;
+                bool seen = mirror.Capture();
+                captureTime += clock.Elapsed.TotalSeconds - before;
+                // hidden (a full-screen game) or blank for a while: the keys keep dancing on the spectrum instead
+                unseen = seen && mirror.Light > .0005f ? 0 : unseen + dt;
+                useMirror = seen && unseen < 3;
+            }
+
+            rgb.Show(keyboard, useMirror ? mirror.Rgb : keys.Rgb);
+            if (Arg("--dump") is { } dump && useMirror && now > 2)
+            {
+                // a check: the strip as captured, and what each grid cell sent to the keys
+                mirror.DumpStrip(Path.Combine(dump, "strip.bgra"));
+                var cells = new List<string>();
+                for (int r = 0; r < keyboard.Rows; r++)
+                {
+                    for (int c = 0; c < keyboard.Columns; c++)
+                    {
+                        int led = keyboard.At(r, c);
+                        cells.Add(led < 0 ? "-" : $"{mirror.Rgb[led * 3]},{mirror.Rgb[(led * 3) + 1]},{mirror.Rgb[(led * 3) + 2]}");
+                    }
+                }
+
+                File.WriteAllText(Path.Combine(dump, "keys.txt"), $"{keyboard.Rows} {keyboard.Columns}\n" + string.Join(" ", cells));
+                stop = true;
+            }
+            frames++;
+            if (useMirror) mirrored++;
+            motion += mirror.Motion;
+            loudest = Math.Max(loudest, frame.Level);
+            if (now - report >= 5)
+            {
+                string source = !mirrorMode ? "spectrum" : $"mirror {mirrored * 100 / Math.Max(1, frames)}% (capture {captureTime * 1000 / Math.Max(1, frames):F1} ms, light {mirror.Light:F3}, motion {motion / Math.Max(1, frames):F2})";
+                motion = 0;
+                Console.WriteLine($"{frames / (now - report):F1} fps, level peak {loudest:F2}, {source}");
+                report = now;
+                frames = mirrored = 0;
+                captureTime = 0;
+                loudest = 0;
+            }
+
+            double wait = (1.0 / fps) - (clock.Elapsed.TotalSeconds - now);
+            if (wait > .001) Thread.Sleep(TimeSpan.FromSeconds(wait));
+        }
+
+        // leave the board in a calm accent glow rather than a frozen frame
+        keys.Step(new float[keyboard.Columns], 0, 10, colours.Accent, colours.Strip);
+        rgb.Show(keyboard, keys.Rgb);
+    }
+    catch (Exception e) when (e is IOException or System.Net.Sockets.SocketException)
+    {
+        Console.WriteLine($"OpenRGB not reachable ({e.Message}); is its SDK server on? retrying");
+        Thread.Sleep(3000);
+    }
+}
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+static extern bool SetProcessDpiAwarenessContext(nint context);
+
+string? Arg(string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
