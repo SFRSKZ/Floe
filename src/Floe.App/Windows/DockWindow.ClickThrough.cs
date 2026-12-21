@@ -136,7 +136,8 @@ public partial class DockWindow
     // where the cyber decal is drawn, in the pixels the region works in, padded so no stroke on its edge is cut
     private Int32Rect CyberDecalRegion()
     {
-        if (PresentationSource.FromVisual(_cyberDecal) is null) return default;
+        // a collapsed decal has no place: its stale offset used to leave a click-eating box at the window's left edge
+        if (_cyberDecal.Visibility != Visibility.Visible || PresentationSource.FromVisual(_cyberDecal) is null) return default;
         var decal = _cyberDecal.TransformToAncestor(this).TransformBounds(new Rect(
             -CyberDecalPad,
             -CyberDecalPad,
