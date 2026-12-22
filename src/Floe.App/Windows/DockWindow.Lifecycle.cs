@@ -49,6 +49,7 @@ public partial class DockWindow
         if (_source is not null) CaptureReveal.Initialize(_source);
         WatchUsbDevices();
         WatchAiMessages();
+        WatchVoice();
         IsVisibleChanged += (_, _) =>
         {
             Log($"dock visible={IsVisible}");
@@ -88,6 +89,13 @@ public partial class DockWindow
         if (msg == 0x0312 && wParam.ToInt32() == DesktopController.HotkeyIdVeil)
         {
             ToggleVeil();
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        if (msg == 0x0312 && wParam.ToInt32() == HotkeyIdVoice)
+        {
+            OnVoiceHotkey();
             handled = true;
             return IntPtr.Zero;
         }

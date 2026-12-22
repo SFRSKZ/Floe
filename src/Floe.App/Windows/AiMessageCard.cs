@@ -47,7 +47,7 @@ internal sealed class AiMessageCard : Window
         {
             if (_current is null) return;
             e.Handled = true;
-            AiMessages.Open(_current);
+            if (_current.Heading is null) AiMessages.Open(_current);
             Dismiss();
         };
         SourceInitialized += (_, _) =>
@@ -71,7 +71,15 @@ internal sealed class AiMessageCard : Window
         Present(message);
     }
 
-    private void Present(AiMessage message)
+    /// <summary>Shows a message at once in place of the one on the card, for a card that follows something as it happens.</summary>
+    public void Say(AiMessage message, double seconds)
+    {
+        bool up = _showing && _timer.IsEnabled;
+        Present(message, rise: !up);
+        _timer.Interval = TimeSpan.FromSeconds(seconds);
+    }
+
+    private void Present(AiMessage message, bool rise = true)
     {
         _showing = true;
         _current = message;
@@ -83,12 +91,12 @@ internal sealed class AiMessageCard : Window
         var at = _anchor();
         Left = at.X - (size.Width / 2);
         Top = at.Y - size.Height;
-        Opacity = 0;
+        if (rise) Opacity = 0;
         if (!IsVisible) Show();
         WindowStyling.BringToTop(new WindowInteropHelper(this).Handle);
 
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        _lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (rise) BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (rise) _lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         // long enough to read it: a few seconds, more for a longer message
         _timer.Interval = TimeSpan.FromSeconds(Math.Min(11, 4.5 + ((message.Title.Length + message.Body.Length) * 0.035)));
         _timer.Stop();
@@ -202,7 +210,7 @@ internal sealed class AiMessageCard : Window
         var strip = new SolidColorBrush(look.Strip);
         var ink = new SolidColorBrush(Color.FromRgb(0xE8, 0xE8, 0xEE));
         var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        lines.Children.Add(Text($"// {Loc.T("YENİ MESAJ")} // {message.App.ToUpper(Loc.Culture)}", Floe.Core.Services.Product.Br ? 10.5 : 13, FontWeights.Bold, strip, title: true));
+        lines.Children.Add(Text($"// {message.Heading ?? Loc.T("YENİ MESAJ")} // {message.App.ToUpper(Loc.Culture)}", Floe.Core.Services.Product.Br ? 10.5 : 13, FontWeights.Bold, strip, title: true));
         lines.Children.Add(Text(message.Title, Floe.Core.Services.Product.Br ? 14 : 17, FontWeights.Bold, Brushes.White, max: 360, title: true));
         if (message.Body.Length > 0) lines.Children.Add(new ContentControl { Content = Text(message.Body, 14.5, FontWeights.Medium, ink, 3), Margin = new Thickness(0, 2, 0, 0) });
         var row = new StackPanel { Orientation = Orientation.Horizontal };

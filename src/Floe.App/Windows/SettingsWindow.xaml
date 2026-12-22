@@ -1447,6 +1447,11 @@
                     <Button x:Name="WeatherCityFind" Grid.Column="1" Style="{StaticResource GlassButton}" Content="Bul" Margin="6,0,0,0" Padding="12,0" Height="36" VerticalAlignment="Center" />
                 </Grid>
                 <TextBlock x:Name="WeatherCityStatus" Foreground="#8AFFFFFF" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
+
+                <TextBlock Text="Sesli komut" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
+                <CheckBox x:Name="VoiceToggle" Style="{StaticResource GlassToggle}" Content="Kısayolla dinle"
+                          ToolTip="Kısayola basıp ayarı söyleyin: “yağmuru aç”, “dock'u sola al”. Ses bu bilgisayarda çözülür, dışarı gitmez." />
+                <TextBlock x:Name="VoiceStatus" Foreground="#8AFFFFFF" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             </StackPanel>
             </ScrollViewer>

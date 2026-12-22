@@ -186,6 +186,7 @@ public partial class SettingsWindow : Window
         BuildGlassControls();
         BuildPerformanceControls();
         BuildKeysControls();
+        BuildVoiceControls();
         BuildDockControls();
         BuildTabs();
         PageScroller.ScrollChanged += OnPageScrolled;

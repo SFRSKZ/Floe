@@ -667,6 +667,14 @@ public partial class App : Application
                 return true;
             }
 
+            // reads every 16 kHz mono .wav of a folder as a voice command and writes what it would do into voice.txt there
+            if (arg.StartsWith("--test-voice=", StringComparison.OrdinalIgnoreCase))
+            {
+                var folder = arg["--test-voice=".Length..].Trim('"');
+                System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "voice.txt"), Services.Voice.VoiceProbe.Run(folder));
+                return true;
+            }
+
             if (arg.Equals("--test-windows", StringComparison.OrdinalIgnoreCase))
             {
                 var self = System.Diagnostics.Process.GetCurrentProcess().Id;

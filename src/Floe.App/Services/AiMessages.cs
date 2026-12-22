@@ -8,7 +8,11 @@ using Windows.UI.Notifications.Management;
 namespace Floe.App.Services;
 
 /// <summary>A message one of the PC's AI apps put up as a Windows notification.</summary>
-public sealed record AiMessage(string App, string Title, string Body, BitmapSource? Icon, string AppId = "", uint ToastId = 0);
+public sealed record AiMessage(string App, string Title, string Body, BitmapSource? Icon, string AppId = "", uint ToastId = 0)
+{
+    /// <summary>What the cyber card's strip says before the app's name; null: a new message.</summary>
+    public string? Heading { get; init; }
+}
 
 /// <summary>
 /// Watches Windows' own notifications for the AI apps (Claude, ChatGPT, Codex, Gemini, Copilot ...) and hands each new one
