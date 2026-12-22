@@ -534,8 +534,8 @@ public partial class DockWindow
 
             _weatherTemp.Text = $"{Math.Round(weather.Temperature)}°";
             _weatherPlace.Text = weather.Location;
-            _weatherCondition = weather.Condition;
-            _weatherIcon.Source = WeatherGlyph(weather.Condition);
+            _weatherCondition = weather.Night ? weather.Condition + WeatherGlyphs.Night : weather.Condition;
+            _weatherIcon.Source = WeatherGlyph(_weatherCondition);
             FitWeatherPlace();
         }
         catch (Exception ex)

@@ -419,7 +419,7 @@ public partial class DockWindow
     private static string CyberGlyph(string key) => key == "settings" ? "adjustments-horizontal" : "chevron-up";
 
     private ImageSource? WeatherGlyph(string condition) => GlassSettings.Cyber
-        ? CyberIcons.Weather(condition, CyberFxLayer.Solid(CyberLook.Current.Ink))
+        ? CyberIcons.Weather(condition.Replace(WeatherGlyphs.Night, ""), CyberFxLayer.Solid(CyberLook.Current.Ink))
         : ThemeGlyphs.Render(condition, 30, InkGlyphColor, DpiScale);
 
     private ImageSource? MediaGlyphSource(string key, double size) => GlassSettings.Cyber

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Floe.App.Services;
 
-public sealed record WeatherInfo(string Location, double Temperature, string Description, string Icon, string Condition);
+public sealed record WeatherInfo(string Location, double Temperature, string Description, string Icon, string Condition, bool Night);
 
 public sealed record WeatherCity(string Name, string? Country, double Latitude, double Longitude);
 
@@ -53,7 +53,7 @@ public static class WeatherService
         {
             var latitude = GlassSettings.WeatherLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var longitude = GlassSettings.WeatherLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var url = $"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=temperature_2m,weather_code&timezone=auto";
+            var url = $"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=temperature_2m,weather_code,is_day&timezone=auto";
             using var response = await Http.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
@@ -69,7 +69,8 @@ public static class WeatherService
             var temperature = current.GetProperty("temperature_2m").GetDouble();
             var code = current.GetProperty("weather_code").GetInt32();
             var (condition, description, icon) = Describe(code);
-            return new WeatherInfo(Place, temperature, description, icon, condition);
+            var night = current.TryGetProperty("is_day", out var day) && day.GetInt32() == 0;
+            return new WeatherInfo(Place, temperature, description, icon, condition, night);
         }
         catch
         {

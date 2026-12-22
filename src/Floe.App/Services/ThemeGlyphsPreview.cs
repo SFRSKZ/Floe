@@ -16,7 +16,7 @@ internal static class ThemeGlyphsPreview
     private static readonly string[] Keys =
     {
         "sunny", "mostly_sunny", "partly_cloudy", "overcast", "cloudy", "fog", "light_rain", "rain", "heavy_rain", "sleet",
-        "light_snow", "snow", "heavy_snow", "thunderstorm",
+        "light_snow", "snow", "heavy_snow", "thunderstorm", "sunny_night", "mostly_sunny_night", "partly_cloudy_night",
         "previous", "play", "pause", "next", "settings", "chevron", "desktop", "show-desktop", "show-desktop-base",
     };
 
