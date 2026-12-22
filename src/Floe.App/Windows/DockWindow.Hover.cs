@@ -62,6 +62,7 @@ public partial class DockWindow
         // the taskbar's root is wider than its window and starts left of 0: the icons there would all read as x = 0
         _targetHoverX = TaskbarOn ? Math.Clamp(position.X, BarLeft, BarRight) : Math.Min(_windowWidth, Math.Max(0, position.X));
         _targetBulge = MaxBulge;
+        StirLight(position.X);
         _targetDockScale = FullScale;
         SetIconsDimmed(false);
         EnsureAnimation();
@@ -104,6 +105,7 @@ public partial class DockWindow
 
     private void LeaveHover()
     {
+        StirLight(null);
         if (_menuOpen)
         {
             return;

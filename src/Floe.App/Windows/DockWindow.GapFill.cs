@@ -78,6 +78,7 @@ public partial class DockWindow
         }
 
         FollowDockGpu();
+        FollowLight();
         if (!_fullGap.IsEmpty) _visualizerWindow.SetGapRect(NarrowGap(_fullGap));
     }
 

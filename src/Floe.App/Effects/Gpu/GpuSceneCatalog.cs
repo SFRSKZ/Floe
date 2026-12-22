@@ -7,7 +7,7 @@ namespace Floe.App.Effects.Gpu;
 /// <summary>The particle looks that live only on the GPU: the dust engine drawing other shapes.</summary>
 public static class GpuSceneCatalog
 {
-    public static bool Has(VisualizerStyle look) => look is VisualizerStyle.Clouds or VisualizerStyle.IonStorm or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
+    public static bool Has(VisualizerStyle look) => look is VisualizerStyle.Spectrogram or VisualizerStyle.Clouds or VisualizerStyle.IonStorm or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid or VisualizerStyle.RohanDawn or VisualizerStyle.GondorBeacons or VisualizerStyle.MordorEmbers or VisualizerStyle.DwarvesArkenstone or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach
         or VisualizerStyle.CyberRift
         or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
@@ -28,6 +28,7 @@ public static class GpuSceneCatalog
 
     public static IGpuScene Create(VisualizerStyle look) => look switch
     {
+        VisualizerStyle.Spectrogram => new SpectrogramGpuScene(),
         VisualizerStyle.Clouds => new CloudGpuScene(),
         VisualizerStyle.IonStorm => new IonStormGpuScene(),
         VisualizerStyle.Fireflies => new StardustGpuScene { Shape = DustShape.Fireflies },

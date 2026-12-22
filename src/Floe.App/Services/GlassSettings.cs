@@ -167,6 +167,8 @@ public enum VisualizerStyle
     CyberAirlock,
     // retired (5.12.2026); the name stays so an old settings file still reads
     CyberAldecaldos,
+    // the sound's own spectrogram flowing out of the dock; it plays in every profile
+    Spectrogram,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
 }
@@ -335,6 +337,12 @@ public static class GlassSettings
     /// <summary>Rain on the dock's glass, 0 .. 1: 0 is none.</summary>
     public static double Rain { get; private set; }
 
+    /// <summary>The light (or the liquid) inside the glass dock; the cyber docks have none.</summary>
+    public static Effects.Gpu.DockLight DockLight { get; private set; }
+
+    /// <summary>The colour of the dock's edge tube.</summary>
+    public static Effects.Gpu.NeonTint NeonTint { get; private set; }
+
     /// <summary>A preview holds the rain at this moment (seconds) instead of letting it run.</summary>
     public static double? RainHold { get; private set; }
 
@@ -446,6 +454,8 @@ public static class GlassSettings
             DockTint = model.DockTint <= 0 ? DefaultDockTint : Math.Clamp(model.DockTint, 0.1, 1);
             Frost = Math.Clamp(model.Frost ?? DefaultFrost, 0, 30);
             Rain = Math.Clamp(model.Rain ?? 0, 0, 1);
+            DockLight = Enum.TryParse<Effects.Gpu.DockLight>(model.DockLight, true, out var dockLight) && Enum.IsDefined(dockLight) ? dockLight : Effects.Gpu.DockLight.Off;
+            NeonTint = Enum.TryParse<Effects.Gpu.NeonTint>(model.NeonTint, true, out var neonTint) && Enum.IsDefined(neonTint) ? neonTint : Effects.Gpu.NeonTint.Flow;
             if (TryParseColor(model.CyberAccent, out var cyberAccent)) CyberAccent = cyberAccent;
             if (TryParseColor(model.CyberStrip, out var cyberStrip)) CyberStrip = cyberStrip;
             if (TryParseColor(model.CyberInk, out var cyberInk)) CyberInk = cyberInk;
@@ -491,6 +501,10 @@ public static class GlassSettings
             if (rainArg is not null && double.TryParse(rainArg[7..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRain)) Rain = Math.Clamp(previewRain, 0, 1);
             var rainTimeArg = args.FirstOrDefault(a => a.StartsWith("--raintime=", StringComparison.OrdinalIgnoreCase));
             if (rainTimeArg is not null && double.TryParse(rainTimeArg[11..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRainTime)) RainHold = previewRainTime;
+            var lightArg = args.FirstOrDefault(a => a.StartsWith("--docklight=", StringComparison.OrdinalIgnoreCase));
+            if (lightArg is not null && Enum.TryParse<Effects.Gpu.DockLight>(lightArg[12..], true, out var previewLight)) DockLight = previewLight;
+            var tubeArg = args.FirstOrDefault(a => a.StartsWith("--neontint=", StringComparison.OrdinalIgnoreCase));
+            if (tubeArg is not null && Enum.TryParse<Effects.Gpu.NeonTint>(tubeArg[11..], true, out var previewTube)) NeonTint = previewTube;
             var rimArg = args.FirstOrDefault(a => a.StartsWith("--rim=", StringComparison.OrdinalIgnoreCase));
             if (rimArg is not null && Enum.TryParse<RimStyle>(rimArg[6..], true, out var previewRim)) Rim = previewRim;
             var lookArg = args.FirstOrDefault(a => a.StartsWith("--look=", StringComparison.OrdinalIgnoreCase));
@@ -553,7 +567,7 @@ public static class GlassSettings
             // taken out on 13.12.2026
             or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni;
 
-    public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
+    public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.Spectrogram or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach
         or VisualizerStyle.CyberRift
         or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
@@ -844,6 +858,22 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetDockLight(Effects.Gpu.DockLight light)
+    {
+        if (DockLight == light) return;
+        DockLight = light;
+        Save();
+        RaiseChanged();
+    }
+
+    public static void SetNeonTint(Effects.Gpu.NeonTint tint)
+    {
+        if (NeonTint == tint) return;
+        NeonTint = tint;
+        Save();
+        RaiseChanged();
+    }
+
     public static void SetRain(double rain)
     {
         rain = Math.Clamp(rain, 0, 1);
@@ -1084,6 +1114,8 @@ public static class GlassSettings
                 DockTint = DockTint,
                 Frost = Frost,
                 Rain = Rain,
+                DockLight = DockLight.ToString(),
+                NeonTint = NeonTint.ToString(),
                 CyberAccent = CyberAccent is { } cyberAccent ? Hex(cyberAccent) : null,
                 CyberStrip = CyberStrip is { } cyberStrip ? Hex(cyberStrip) : null,
                 CyberInk = CyberInk is { } cyberInk ? Hex(cyberInk) : null,
@@ -1197,6 +1229,8 @@ public static class GlassSettings
         public double? Frost { get; set; }
 
         public double? Rain { get; set; }
+        public string? DockLight { get; set; }
+        public string? NeonTint { get; set; }
 
         public string? CyberAccent { get; set; }
 

@@ -363,7 +363,7 @@ internal sealed class VisualizerWindow : Window
     /// The looks that keep to the 48 DIP taskbar: drawn as light over the bar, with no backdrop of their own that
     /// would paint the glass over, and nothing that needs the dock strip's height.
     /// </summary>
-    internal static bool FitsTaskbar(VisualizerStyle look) => look is VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall
+    internal static bool FitsTaskbar(VisualizerStyle look) => look is VisualizerStyle.Spectrogram or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall
         or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberRift or VisualizerStyle.CyberZiggurat or VisualizerStyle.CyberNetdive
         or VisualizerStyle.CyberRedline

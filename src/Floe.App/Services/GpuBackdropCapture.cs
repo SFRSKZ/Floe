@@ -90,6 +90,11 @@ public sealed class GpuBackdropCapture : IDisposable
     private int _targetHeight;
     private Viewport[] _viewport = Array.Empty<Viewport>();
 
+    /// <summary>Every pixel instead of every second one, for a light with fine lines behind the glass.</summary>
+    public bool Fine { get => _fine; set => _fine = value; }
+
+    private volatile bool _fine;
+
     private GpuBackdropCapture(Window window, IntPtr hwnd, Action<byte[], int, int, int> present, Func<bool>? isActive, Func<double> blurRadiusPx)
     {
         _window = window;
@@ -418,22 +423,23 @@ public sealed class GpuBackdropCapture : IDisposable
         }
 
         var content = frame.ContentSize;
-        int left = Math.Clamp(rect.Left - info.Monitor.Left, 0, content.Width - 1);
-        int top = Math.Clamp(rect.Top - info.Monitor.Top, 0, content.Height - 1);
-        int right = Math.Clamp(rect.Right - info.Monitor.Left, left + 1, content.Width);
-        int bottom = Math.Clamp(rect.Bottom - info.Monitor.Top, top + 1, content.Height);
-        int sourceWidth = right - left;
-        int sourceHeight = bottom - top;
-        if (sourceWidth < 2 || sourceHeight < 2)
+        // The whole window, also the strip of it that hangs past the screen's edge (the sampler repeats the last row
+        // there): cut to the screen, the picture was stretched over the window and all behind the glass stood too low.
+        int left = rect.Left - info.Monitor.Left;
+        int top = rect.Top - info.Monitor.Top;
+        int sourceWidth = rect.Right - rect.Left;
+        int sourceHeight = rect.Bottom - rect.Top;
+        if (sourceWidth < 2 || sourceHeight < 2 || left >= content.Width - 1 || top >= content.Height - 1 || left + sourceWidth < 2 || top + sourceHeight < 2)
         {
             return;
         }
 
-        int width = (sourceWidth + 1) / 2;
-        int height = (sourceHeight + 1) / 2;
+        int step = Fine ? 1 : 2;
+        int width = (sourceWidth + step - 1) / step;
+        int height = (sourceHeight + step - 1) / step;
         EnsureSize(width, height);
 
-        float sigma = (float)Math.Max(0, _blurRadiusPx() / 2);
+        float sigma = (float)Math.Max(0, _blurRadiusPx() / step);
         float radius = sigma < .5f ? 0 : Math.Min(MaxRadius, MathF.Ceiling(sigma * 3));
 
         context.RSSetViewports(_viewport);
@@ -800,7 +806,7 @@ public sealed class GpuBackdropCapture : IDisposable
             // the window's part of the monitor, one destination pixel per two source pixels
             float2 scale = SourceRect.zw / DestSize;
             float2 uv = (SourceRect.xy + (position.xy * scale)) / SourceSize;
-            float2 q = (scale * 0.25) / SourceSize;
+            float2 q = (max(scale - 1, 0) * 0.5) / SourceSize;
             float4 sum = Source.SampleLevel(LinearClamp, uv + float2(-q.x, -q.y), 0)
                 + Source.SampleLevel(LinearClamp, uv + float2(q.x, -q.y), 0)
                 + Source.SampleLevel(LinearClamp, uv + float2(-q.x, q.y), 0)

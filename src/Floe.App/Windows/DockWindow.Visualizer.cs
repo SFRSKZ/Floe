@@ -158,7 +158,7 @@ public partial class DockWindow
                 _ => new Rect(left, (area.Bottom / scale) - height, width, height),
             };
             _fullGap = dockRect;
-            _visualizerWindow.Place(strip, scale, _hwnd, NarrowGap(dockRect));
+            _visualizerWindow.Place(strip, scale, UnderDock, NarrowGap(dockRect));
         }
 
         // the decal beside a horizontal cyber dock: the Kiroshi HUD's right wing starts after it

@@ -115,7 +115,7 @@ public partial class DockWindow
         OpenGaps();
         Rezz();
         if (TaskbarOn) PutDockUnderVisualizer();
-        else _visualizerWindow?.PlaceBelowDock(_hwnd);
+        else _visualizerWindow?.PlaceBelowDock(UnderDock);
     }
 
     private void SinkBelowVisualizer()

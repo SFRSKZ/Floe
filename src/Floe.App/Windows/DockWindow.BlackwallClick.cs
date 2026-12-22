@@ -21,6 +21,8 @@ public partial class DockWindow
     {
         AuraEffect.Wraith => "F18",
         AuraEffect.LightCycle => "F19",
+        AuraEffect.WarmMass => "F20",
+        AuraEffect.LightLayers => "F21",
         _ => null,
     };
 

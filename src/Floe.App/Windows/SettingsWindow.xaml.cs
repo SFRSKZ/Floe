@@ -160,6 +160,7 @@ public partial class SettingsWindow : Window
         foreach (var (button, effect) in new[]
         {
             (EffectRain, AuraEffect.Rain), (EffectLightCycle, AuraEffect.LightCycle), (EffectWraith, AuraEffect.Wraith), (EffectEsper, AuraEffect.Esper), (EffectMultiverse, AuraEffect.Multiverse),
+            (EffectWarmMass, AuraEffect.WarmMass), (EffectLightLayers, AuraEffect.LightLayers),
         })
         {
             button.IsChecked = AuraSettings.Effect == effect;
@@ -792,7 +793,81 @@ public partial class SettingsWindow : Window
             FrostValue.Text = $"{GlassSettings.Frost:0.#}";
         };
 
-        void ShowRain() => RainRow.Visibility = GlassSettings.Cyber ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var (toggle, light) in new[]
+        {
+            (DockLightOff, Effects.Gpu.DockLight.Off),
+            (DockLightLiquid, Effects.Gpu.DockLight.Liquid),
+            (DockLightMasses, Effects.Gpu.DockLight.Masses),
+            (DockLightFluted, Effects.Gpu.DockLight.Fluted),
+            (DockLightNeon, Effects.Gpu.DockLight.Neon),
+            (DockLightTube, Effects.Gpu.DockLight.Tube),
+            (DockLightDunes, Effects.Gpu.DockLight.Dunes),
+            (DockLightRoom, Effects.Gpu.DockLight.Room),
+            (DockLightWires, Effects.Gpu.DockLight.Wires),
+            (DockLightShadows, Effects.Gpu.DockLight.Shadows),
+            (DockLightLayers, Effects.Gpu.DockLight.Layers),
+            (DockLightEmbers, Effects.Gpu.DockLight.Embers),
+            (DockLightBlinds, Effects.Gpu.DockLight.Blinds),
+            (DockLightRim, Effects.Gpu.DockLight.Rim),
+        })
+        {
+            toggle.IsChecked = GlassSettings.DockLight == light;
+            toggle.Checked += (_, _) => GlassSettings.SetDockLight(light);
+        }
+
+        foreach (var (toggle, tint) in new[]
+        {
+            (NeonTintFlow, Effects.Gpu.NeonTint.Flow),
+            (NeonTintPink, Effects.Gpu.NeonTint.Pink),
+            (NeonTintRed, Effects.Gpu.NeonTint.Red),
+            (NeonTintAmber, Effects.Gpu.NeonTint.Amber),
+            (NeonTintGreen, Effects.Gpu.NeonTint.Green),
+            (NeonTintCyan, Effects.Gpu.NeonTint.Cyan),
+            (NeonTintBlue, Effects.Gpu.NeonTint.Blue),
+            (NeonTintViolet, Effects.Gpu.NeonTint.Violet),
+            (NeonTintWhite, Effects.Gpu.NeonTint.White),
+        })
+        {
+            toggle.IsChecked = GlassSettings.NeonTint == tint;
+            toggle.Checked += (_, _) => GlassSettings.SetNeonTint(tint);
+        }
+
+        // the lights that split white light stand behind one button; it goes back to the one last picked among them
+        var prismatic = new[]
+        {
+            (Toggle: PrismaticPrism, Light: Effects.Gpu.DockLight.Prism),
+            (Toggle: PrismaticBounce, Light: Effects.Gpu.DockLight.Bounce),
+            (Toggle: PrismaticCrystal, Light: Effects.Gpu.DockLight.Crystal),
+            (Toggle: PrismaticCaustic, Light: Effects.Gpu.DockLight.Caustic),
+            (Toggle: PrismaticFilm, Light: Effects.Gpu.DockLight.Film),
+            (Toggle: PrismaticColumns, Light: Effects.Gpu.DockLight.Columns),
+            (Toggle: PrismaticDrops, Light: Effects.Gpu.DockLight.Drops),
+        };
+        DockLightPrismatic.IsChecked = Effects.Gpu.DockLightScene.Prismatic(GlassSettings.DockLight);
+        foreach (var (toggle, light) in prismatic)
+        {
+            toggle.IsChecked = GlassSettings.DockLight == light;
+            toggle.Checked += (_, _) => GlassSettings.SetDockLight(light);
+        }
+
+        DockLightPrismatic.Checked += (_, _) =>
+        {
+            var last = prismatic.FirstOrDefault(p => p.Toggle.IsChecked == true, prismatic[0]);
+            last.Toggle.IsChecked = true;
+            GlassSettings.SetDockLight(last.Light);
+        };
+
+        void ShowNeonTint()
+        {
+            NeonTintRow.Visibility = GlassSettings.DockLight == Effects.Gpu.DockLight.Tube ? Visibility.Visible : Visibility.Collapsed;
+            PrismaticRow.Visibility = Effects.Gpu.DockLightScene.Prismatic(GlassSettings.DockLight) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        ShowNeonTint();
+        GlassSettings.Changed += ShowNeonTint;
+        Closed += (_, _) => GlassSettings.Changed -= ShowNeonTint;
+
+        void ShowRain() => RainRow.Visibility = DockLightRow.Visibility = GlassSettings.Cyber ? Visibility.Collapsed : Visibility.Visible;
         ShowRain();
         GlassSettings.Changed += ShowRain;
         Closed += (_, _) => GlassSettings.Changed -= ShowRain;
@@ -1086,7 +1161,7 @@ public partial class SettingsWindow : Window
         VisualizerLookWheat.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Wheat);
         VisualizerLookRibbon.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Ribbon;
         VisualizerLookRibbon.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Ribbon);
-        foreach (var (toggle, look) in new[] { (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall), (VisualizerLookCyberGlyph, VisualizerStyle.CyberGlyph), (VisualizerLookCyberRain, VisualizerStyle.CyberRain), (VisualizerLookCyberSamurai, VisualizerStyle.CyberSamurai),
+        foreach (var (toggle, look) in new[] { (VisualizerLookSpectrogram, VisualizerStyle.Spectrogram), (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall), (VisualizerLookCyberGlyph, VisualizerStyle.CyberGlyph), (VisualizerLookCyberRain, VisualizerStyle.CyberRain), (VisualizerLookCyberSamurai, VisualizerStyle.CyberSamurai),
             (VisualizerLookCyberSandevistan, VisualizerStyle.CyberSandevistan), (VisualizerLookCyberBreach, VisualizerStyle.CyberBreach),
             (VisualizerLookCyberRift, VisualizerStyle.CyberRift),
             (VisualizerLookCyberZiggurat, VisualizerStyle.CyberZiggurat), (VisualizerLookCyberNetdive, VisualizerStyle.CyberNetdive),
@@ -1115,7 +1190,7 @@ public partial class SettingsWindow : Window
             (VisualizerLookFireflies, VisualizerStyle.Fireflies), (VisualizerLookFerrofluid, VisualizerStyle.Ferrofluid),
             (VisualizerLookSilkContour, VisualizerStyle.SilkContour), (VisualizerLookPrism, VisualizerStyle.Prism),
             (VisualizerLookWheat, VisualizerStyle.Wheat), (VisualizerLookRibbon, VisualizerStyle.Ribbon), (VisualizerLookPlugin, VisualizerStyle.Plugin), (VisualizerLookClouds, VisualizerStyle.Clouds), (VisualizerLookIonStorm, VisualizerStyle.IonStorm),
-            (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall),
+            (VisualizerLookSpectrogram, VisualizerStyle.Spectrogram), (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall),
             (VisualizerLookCyberGlyph, VisualizerStyle.CyberGlyph), (VisualizerLookCyberRain, VisualizerStyle.CyberRain), (VisualizerLookCyberSamurai, VisualizerStyle.CyberSamurai),
             (VisualizerLookCyberSandevistan, VisualizerStyle.CyberSandevistan), (VisualizerLookCyberBreach, VisualizerStyle.CyberBreach),
             (VisualizerLookCyberRift, VisualizerStyle.CyberRift),
@@ -1138,7 +1213,10 @@ public partial class SettingsWindow : Window
             GlyphNegativeToggle.Visibility = VisualizerLookCyberGlyph.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             // the effect colour is the glass looks'; the CP77 looks bring their own colours
             var cyberPicked = _lookToggles.Any(t => t.Toggle.IsChecked == true && GlassSettings.IsCyberLook(t.Look));
-            LookOptions.Visibility = cyberPicked || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
+            // the spectrogram is every profile's: in the glass one it can take the effect colours picked right below
+            var spectrogram = VisualizerLookSpectrogram.IsChecked == true;
+            LookOptions.Visibility = (cyberPicked && !spectrogram) || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
+            VisualizerThemeToggle.Visibility = spectrogram || Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
             // the plugin list belongs to the WebGL look, the MilkDrop flow to the Blade Runner looks: each shows with its owner
             if (!Floe.Core.Services.Product.Cp77)
             {
@@ -1152,7 +1230,7 @@ public partial class SettingsWindow : Window
 
         foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookPlugin, VisualizerLookClouds, VisualizerLookIonStorm, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookFireflies, VisualizerLookFerrofluid,
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
-            VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
+            VisualizerLookSpectrogram, VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,
             VisualizerLookCyberArasakaOs, VisualizerLookCyberApogee, VisualizerLookCyberCantoDaemon, VisualizerLookCyberNightCity, VisualizerLookCyberTraumaTeam, VisualizerLookCyberLiquidChrome, VisualizerLookCyberDogtownFlir, VisualizerLookCyberMonowire, VisualizerLookCyberStrands, VisualizerLookCyberQuadra, VisualizerLookCyberPhosphor, VisualizerLookCyberAirlock,
             VisualizerLookCyberBrHorizon, VisualizerLookCyberBrLightBands, VisualizerLookCyberBrWarmColumns, VisualizerLookCyberBrFrostPanels, VisualizerLookCyberBrLedColumns, VisualizerLookCyberBrBarcode, VisualizerLookCyberBrLances, VisualizerLookCyberBrGreenOrbs, VisualizerLookCyberBrSmokeColumns, VisualizerLookCyberBrScanColumns, VisualizerLookCyberBrSolarFlare })

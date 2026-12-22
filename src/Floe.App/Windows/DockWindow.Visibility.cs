@@ -83,7 +83,7 @@ public partial class DockWindow
         _shown = true;
         UpdateEffectVisibility();
         if (TaskbarOn) PutDockUnderVisualizer();
-        else _visualizerWindow?.PlaceBelowDock(_hwnd);
+        else _visualizerWindow?.PlaceBelowDock(UnderDock);
         _outsideTicks = 0;
         if (ParticleShow()) return;
         AnimateDockToEdge(shown: true);
@@ -573,7 +573,7 @@ public partial class DockWindow
         var top = _visualizerWindow is { Showing: true } visualizer ? visualizer.TopHandle : IntPtr.Zero;
         Log($"{(overDesktop ? "desktop shown, lifting" : covered ? "covered by the active window, lifting" : "topmost lost, restoring")} fg='{foreground.ProcessName}' taskbar={TaskbarOn} vizTop={(top == IntPtr.Zero ? "none" : WindowStyling.IsTopmost(top) ? "topmost" : "not topmost")}");
         WindowStyling.BringToTop(_hwnd);
-        _visualizerWindow?.PlaceBelowDock(_hwnd);
+        _visualizerWindow?.PlaceBelowDock(UnderDock);
         if (TaskbarOn && top != IntPtr.Zero)
         {
             // on the taskbar the visualizer's top window lies over the dock

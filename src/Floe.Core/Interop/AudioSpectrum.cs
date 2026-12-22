@@ -33,6 +33,18 @@ public sealed class SpectrumFrame
     public float[] Wave { get; } = new float[WaveLength];
 
     public const int WaveLength = 512;
+
+    /// <summary>
+    /// The spectrum in fine detail, for a look that draws the sound itself: <see cref="FineRows"/> rows from low to high
+    /// (see <see cref="FineHz"/>), 0..1 against the loudest recent row, with single tones standing out of the noise
+    /// around them. All 0 in silence, and where only the bands are made up (previews, the idle dream).
+    /// </summary>
+    public float[] Fine { get; } = new float[FineRows];
+
+    public const int FineRows = 128;
+
+    /// <summary>The frequency a fine row stands for: closer to even steps than the bands, so overtones stack like a ladder.</summary>
+    public static float FineHz(float row) => 35 + (11500 * MathF.Pow(Math.Clamp(row / (FineRows - 1), 0, 1), 1.9f));
 }
 
 /// <summary>
@@ -87,6 +99,8 @@ public sealed class AudioSpectrum : IDisposable
     private int _bandRate;
     private readonly float[] _scope = new float[SpectrumFrame.WaveLength * 2];
     private float _wavePeak;
+    private readonly float[] _fine = new float[SpectrumFrame.FineRows];
+    private float _finePeak = float.NaN;
 
     public AudioSpectrum()
         : this(true)
@@ -205,6 +219,8 @@ public sealed class AudioSpectrum : IDisposable
                 Array.Clear(_held);
                 _heldBass = _heldMid = _heldTreble = _heldLevel = 0;
                 ReadWave(frame.Wave, dt, true);
+                Array.Clear(frame.Fine);
+                _finePeak = float.NaN;
             }
 
             _lastAnalysed = received;
@@ -315,8 +331,55 @@ public sealed class AudioSpectrum : IDisposable
         frame.Snare = Onset(1, 150, 2500, hzPerBin, dt, .12, prime);
         frame.Hat = Onset(2, 6000, 16000, hzPerBin, dt, .07, prime);
         ReadWave(frame.Wave, dt, false);
+        ReadFine(frame.Fine, hzPerBin, dt);
         _fluxAt = (_fluxAt + 1) % FluxHistory;
         Array.Copy(_magnitude, _previous, bins);
+    }
+
+    // The transform's own bins laid on the fine rows, in dB under the loudest recent row; music falls off towards the
+    // highs, so they are lifted, and each row is pushed away from its neighbourhood, which draws a tone as a line.
+    private void ReadFine(float[] fine, float hzPerBin, double dt)
+    {
+        const float range = 46, tilt = 3.6f;
+        int rows = fine.Length, bins = FftSize / 2;
+        float top = float.MinValue;
+        for (int r = 0; r < rows; r++)
+        {
+            float hz = SpectrumFrame.FineHz(r);
+            float lo = SpectrumFrame.FineHz(r - .5f) / hzPerBin, hi = SpectrumFrame.FineHz(r + .5f) / hzPerBin;
+            float m = 0;
+            if (hi - lo < 1.5f)
+            {
+                float at = Math.Clamp(hz / hzPerBin, 1, bins - 2);
+                int k = (int)at;
+                m = _magnitude[k] + ((_magnitude[k + 1] - _magnitude[k]) * (at - k));
+            }
+            else
+            {
+                for (int k = Math.Clamp((int)lo, 1, bins - 1); k < Math.Clamp((int)hi + 1, 2, bins); k++) m = Math.Max(m, _magnitude[k]);
+            }
+
+            _fine[r] = (20 * MathF.Log10(m + 1e-6f)) + (tilt * MathF.Log2(Math.Max(hz, 80) / 1000));
+            top = Math.Max(top, _fine[r]);
+        }
+
+        // quick up, slow down, and never so low that a whisper of noise fills the picture
+        _finePeak = float.IsNaN(_finePeak) ? top : Math.Max(top, _finePeak - (float)(5 * dt));
+        float floor = Math.Max(_finePeak, -6) - range;
+        for (int r = 0; r < rows; r++)
+        {
+            float around = 0;
+            int n = 0;
+            for (int o = -6; o <= 6; o++)
+            {
+                if (r + o < 0 || r + o >= rows) continue;
+                around += _fine[r + o];
+                n++;
+            }
+
+            around /= n;
+            fine[r] = Math.Clamp((_fine[r] - floor + ((_fine[r] - around) * .9f)) / range, 0, 1);
+        }
     }
 
     // The newest half of the scope buffer, from the last rising zero crossing that still leaves a full trace.

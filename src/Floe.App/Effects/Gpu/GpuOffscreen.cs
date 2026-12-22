@@ -126,7 +126,7 @@ public static partial class GpuOffscreen
                 context.CopyResource(staging, targetTexture);
 
                 var pixels = ReadPixels(context, staging, width, height);
-                Composite(pixels);
+                if (!_raw) Composite(pixels);
                 Save(pixels, width, height, Path.Combine(dir, $"f{index:D3}.png"));
             }
         }
@@ -176,6 +176,7 @@ public static partial class GpuOffscreen
             && Enum.TryParse<Floe.Core.Models.DockEdge>(arg["--edge=".Length..], true, out var edge) ? (int)edge : 0;
 
     private static float[]? _lookClear;
+    private static bool _raw;
     private static float _lookClearTop;
 
     /// <summary>
@@ -322,6 +323,8 @@ public static partial class GpuOffscreen
         if (argument is null) return false;
         // --milk: the BR looks render in MilkDrop mode (the settings are not loaded on this path)
         BladeRunner.BrScene.MilkMode = args.Contains("--milk", StringComparer.OrdinalIgnoreCase);
+        // --themed: in the colours of the profile (--profile=...), which only its settings know
+        if (args.Contains("--themed", StringComparer.OrdinalIgnoreCase)) GlassSettings.Load();
 
         var parts = argument[option.Length..].Split(';');
         string lookName = parts[0].Trim();
@@ -336,7 +339,13 @@ public static partial class GpuOffscreen
 
         try
         {
-            if (!Enum.TryParse<VisualizerStyle>(lookName, true, out var look) || !GpuSceneCatalog.Has(look))
+            // DockLight:Kind is a light of the glass dock, drawn at the dock's size (give width;height;pixelsPerDip)
+            DockLight light = default;
+            Enum.TryParse(args.FirstOrDefault(x => x.StartsWith("--neontint=", StringComparison.OrdinalIgnoreCase))?["--neontint=".Length..], true, out NeonTint tint);
+            VisualizerStyle look = default;
+            bool dockLight = lookName.StartsWith("DockLight:", StringComparison.OrdinalIgnoreCase) && Enum.TryParse(lookName[10..], true, out light);
+            var liquid = lookName.Equals("DockLiquid", StringComparison.OrdinalIgnoreCase) ? new DockLiquidScene() : null;
+            if (liquid is null && !dockLight && (!Enum.TryParse<VisualizerStyle>(lookName, true, out look) || !GpuSceneCatalog.Has(look)))
             {
                 Directory.CreateDirectory(folder);
                 File.WriteAllText(Path.Combine(folder, "render-error.txt"), $"unknown visualizer look: {lookName}");
@@ -344,7 +353,11 @@ public static partial class GpuOffscreen
                 return true;
             }
 
-            using var scene = GpuSceneCatalog.Create(look);
+            string liquidLog = "";
+            // --raw: the light with its own alpha, not laid over the backdrop
+            _raw = args.Contains("--raw", StringComparer.OrdinalIgnoreCase);
+            // DockLiquid is the dock's liquid under a made-up hand: rest, a stroke to the right, back, then a shake
+            using IGpuScene scene = liquid is not null ? liquid : dockLight ? new DockLightScene(light) { Tint = tint, Start = 61.5f } : GpuSceneCatalog.Create(look);
             try
             {
                 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -367,18 +380,47 @@ public static partial class GpuOffscreen
                 && float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
             int width = (int)Part(parts, 4, 3840), height = (int)Part(parts, 5, 126);
             float ppd = Part(parts, 6, 1.5f), dockLeft = Part(parts, 7, .37f), dockRight = Part(parts, 8, .63f);
+            // --wav=file: a 48 kHz mono 16-bit recording through the live analyser instead of the mock track
+            var wavArg = args.FirstOrDefault(x => x.StartsWith("--wav=", StringComparison.OrdinalIgnoreCase));
+            var samples = wavArg is null ? null : MemoryMarshal.Cast<byte, short>(File.ReadAllBytes(wavArg["--wav=".Length..]).AsSpan(44)).ToArray();
+            using var listener = samples is null ? null : new Floe.Core.Interop.AudioSpectrum(false) { Dreams = false };
             // --calm: the mock track through AudioCalm, as the live layer hands the music to its scene
             var calm = args.Any(x => x.Equals("--calm", StringComparison.OrdinalIgnoreCase)) ? new Floe.Core.Interop.AudioCalm() : null;
             RenderFrames(scene, width, height, ppd, frames, (frame, index) =>
             {
-                MockFrame(frame, start + (index / 30f));
+                if (listener is null)
+                {
+                    MockFrame(frame, start + (index / 30f));
+                }
+                else
+                {
+                    var chunk = new float[1600];
+                    int from = (int)(start * 48000) + (index * chunk.Length);
+                    for (int s = 0; s < chunk.Length && from + s < samples!.Length; s++) chunk[s] = samples[from + s] / 32768f;
+                    listener.Feed(chunk, 48000);
+                    listener.Read(frame.Audio, 1 / 30.0);
+                }
+
                 calm?.Apply(frame.Audio, 1f / 30f);
+                if (liquid is not null)
+                {
+                    float across = DockLiquidScene.PreviewHand(index / 30f);
+                    liquid.Pointer = across * width / ppd;
+                    liquidLog += FormattableString.Invariant($"{index},{across:0.0000},{liquid.Spilled:0.000},{liquid.SurfaceAt(0, width / ppd):0.0},{liquid.SurfaceAt(width / ppd, width / ppd):0.0}\n");
+                }
+                // --swell=26: the dock's light with the top edge raised that much in the middle, as under the pointer
+                if (scene is IDockLight inDock && float.TryParse(args.FirstOrDefault(x => x.StartsWith("--swell=", StringComparison.OrdinalIgnoreCase))?["--swell=".Length..],
+                    System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float swell))
+                {
+                    inDock.Dock = new DockOutline(0, 34, width / ppd, (height / ppd) - 34, 22, swell, width / ppd / 2);
+                }
+
                 frame.DockLeft = dockLeft;
                 frame.DockRight = dockRight;
             }, folder, LookEdge(args));
             File.WriteAllText(
                 Path.Combine(folder, "render-info.txt"),
-                $"{look}: {width}x{height} at {ppd} px/dip, dock {dockLeft}..{dockRight}, {frames} frames from t={start:0.00}s of the 16 s mock track, "
+                liquidLog + $"{look}: {width}x{height} at {ppd} px/dip, dock {dockLeft}..{dockRight}, {frames} frames from t={start:0.00}s of the 16 s mock track, "
                 + "composited over #0B0E14.\n");
         }
         catch (Exception ex)

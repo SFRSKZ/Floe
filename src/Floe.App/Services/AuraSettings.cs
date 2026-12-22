@@ -86,6 +86,10 @@ public enum AuraEffect
     Esper,
     // The Peripheral: the icon echoed across several worlds (IconLab S12)
     Multiverse,
+    // from the dock's own lights: a slab of glowing glass behind the icon (IconLab S13, its click F20)
+    WarmMass,
+    // level bands of light behind and across the icon (IconLab S14, its click F21)
+    LightLayers,
 }
 
 public sealed class AuraPalette
