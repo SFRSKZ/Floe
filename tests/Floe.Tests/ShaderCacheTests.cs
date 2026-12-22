@@ -40,11 +40,30 @@ public sealed class ShaderCacheTests
         Assert.NotEmpty(studies);
         foreach (var study in studies)
         {
-            var source = System.Text.Encoding.UTF8.GetBytes(head + "\n" + File.ReadAllText(study) + "\n" + foot);
-            Assert.True(File.Exists(Path.Combine(cache, ShaderKey.For(source, "ps_3_0") + ".cso")),
-                $"{Path.GetFileName(study)} changed: run python tools/compile-shaders.py");
+            foreach (var text in Styled(head + "\n" + File.ReadAllText(study) + "\n" + foot))
+            {
+                Assert.True(File.Exists(Path.Combine(cache, ShaderKey.For(System.Text.Encoding.UTF8.GetBytes(text), "ps_3_0") + ".cso")),
+                    $"{Path.GetFileName(study)} changed: run python tools/compile-shaders.py");
+            }
         }
     }
+
+    [Fact]
+    public void Every_smoke_is_prebuilt()
+    {
+        var effects = Path.Combine(RepoRoot(), "src", "Floe.App", "Effects");
+        var styles = Styled(File.ReadAllText(Path.Combine(effects, "Derezz", "Smoke.hlsl"))).ToList();
+        Assert.Equal(3, styles.Count);
+        foreach (var text in styles)
+        {
+            Assert.True(File.Exists(Path.Combine(effects, "ShaderCache", ShaderKey.For(System.Text.Encoding.UTF8.GetBytes(text), "ps_3_0") + ".cso")),
+                "Smoke.hlsl changed: run python tools/compile-shaders.py");
+        }
+    }
+
+    // a shader with a SMOKE_STYLE is built once per style, the define in front
+    private static IEnumerable<string> Styled(string source) =>
+        source.Contains("SMOKE_STYLE") ? Enumerable.Range(1, 3).Select(n => $"#define SMOKE_STYLE {n}\n" + source) : [source];
 
     [Fact]
     public void Key_ignores_line_endings()

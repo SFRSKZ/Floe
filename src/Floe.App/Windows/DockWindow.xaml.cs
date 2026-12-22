@@ -556,6 +556,7 @@ public partial class DockWindow : Window
         GlassSettings.Changed += OnGlassSettingsChanged;
         InitializeVisualizer();
         InitializeLight();
+        InitializeEdgeSmoke();
         InitializeDoze();
         StrandWallpaperHost.Start();
         Closed += (_, _) => DisposeGlass();

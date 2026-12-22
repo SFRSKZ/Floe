@@ -52,6 +52,8 @@ public static class SettingsPreview
         try
         {
             GlassSettings.Load();
+            // --settings-effect=Wraith: the rows that only show with that effect picked (nothing is saved)
+            if (Value(args, "--settings-effect=") is { } effect) AuraSettings.PreviewEffect(Enum.Parse<AuraEffect>(effect, true));
             var window = new SettingsWindow();
             if (window.Content is not FrameworkElement content) return true;
             window.Content = null;

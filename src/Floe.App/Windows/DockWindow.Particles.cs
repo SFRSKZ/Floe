@@ -8,20 +8,21 @@ using Floe.Core.Models;
 namespace Floe.App.Windows;
 
 /// <summary>
-/// The particle style of the sleep and the autohide: the dock flows away as a river of points and gathers back
-/// from it. One field, played forwards to leave and backwards to come back.
+/// The particle and smoke styles of the sleep and the autohide: the dock flows away as a river of points, or goes to
+/// smoke, and gathers back from it. One field, played forwards to leave and backwards to come back.
 /// </summary>
 public partial class DockWindow
 {
     private const double ParticleWakeRate = 2.4;
     private const double ParticleShowRate = 4.0;
     private const double ParticleHideRate = 1.4;
+    private const double SmokeHandOver = .08;
 
     // the points flow in their own window, out past the dock window's right edge to the screen's
     private ParticleOverlayWindow? _particleOverlay;
-    private ParticleDissolve? _particleRun;
+    private IDockDissolve? _particleRun;
     // the last field grabbed: a hidden dock gathers back from it
-    private ParticleDissolve? _particleField;
+    private IDockDissolve? _particleField;
     private double _particleTime;
     private double _particleRate;
     private int _particleDirection;
@@ -35,7 +36,8 @@ public partial class DockWindow
     private double _particleWakeOrigin = 0.5;
 
     // the glass dock's style only: the CP77 dock sleeps with its relic failure
-    private static bool ParticlesOn => !Floe.Core.Services.Product.Cp77 && AuraSettings.DerezzParticles && !DozeAsFade;
+    private static bool ParticlesOn => !Floe.Core.Services.Product.Cp77 && !DozeAsFade
+        && (AuraSettings.Sleep == SleepStyle.Particles || (AuraSettings.SleepSmoke is { } smoke && SmokeEffect.IsAvailable(smoke)));
 
     private void InitializeParticles()
     {
@@ -47,7 +49,7 @@ public partial class DockWindow
         };
     }
 
-    private async Task<ParticleDissolve?> GrabParticles()
+    private async Task<IDockDissolve?> GrabParticles()
     {
         CaptureReveal.Reveal(TimeSpan.FromMilliseconds(400));
         await Task.Delay(RevealSettle);
@@ -58,7 +60,8 @@ public partial class DockWindow
             (int)Math.Round(bottomRight.X - topLeft.X), (int)Math.Round(bottomRight.Y - topLeft.Y));
         double corner = GlassSettings.Cyber ? 0 : CornerRadius * area.Width / Math.Max(1, rect.Width);
         var snapshot = ScreenGrab.Capture(area, corner);
-        return snapshot is null ? null : new ParticleDissolve(snapshot, rect, Environment.TickCount & 0xFFFF);
+        if (snapshot is null) return null;
+        return AuraSettings.SleepSmoke is { } smoke ? new SmokeDissolve(snapshot, rect, smoke) : new ParticleDissolve(snapshot, rect, Environment.TickCount & 0xFFFF);
     }
 
     // ---- sleep ----
@@ -105,7 +108,7 @@ public partial class DockWindow
 
         _particleWakeRipple = true;
         _particleWakeOrigin = CursorOrigin();
-        PlayParticles(_particleField, ParticleDissolve.WakeStart, -1, ParticleWakeRate * AuraSettings.DerezzSpeed, EndParticleWake);
+        PlayParticles(_particleField, _particleField.WakeFrom, -1, ParticleWakeRate * AuraSettings.DerezzSpeed, EndParticleWake);
     }
 
     private void EndParticleWake()
@@ -179,7 +182,7 @@ public partial class DockWindow
 
         _particleWakeRipple = true;
         _particleWakeOrigin = CursorOrigin();
-        PlayParticles(_particleField, ParticleDissolve.WakeStart, -1, ParticleShowRate * AuraSettings.DerezzSpeed, () => Root.OpacityMask = null);
+        PlayParticles(_particleField, _particleField.WakeFrom, -1, ParticleShowRate * AuraSettings.DerezzSpeed, () => Root.OpacityMask = null);
         return true;
     }
 
@@ -193,7 +196,7 @@ public partial class DockWindow
 
     // ---- the run ----
 
-    private void PlayParticles(ParticleDissolve field, double from, int direction, double rate, Action end)
+    private void PlayParticles(IDockDissolve field, double from, int direction, double rate, Action end)
     {
         _particleRun = field;
         _particleTime = from;
@@ -228,6 +231,7 @@ public partial class DockWindow
         if (_particleOverlay is not null)
         {
             _particleOverlay.Layer.Clear();
+            _particleOverlay.Smoke.Clear();
             _particleOverlay.Hide();
         }
     }
@@ -245,7 +249,7 @@ public partial class DockWindow
         double dt = _particleLast < 0 ? 0 : Math.Min(.05, stamp - _particleLast);
         _particleLast = stamp;
         _particleTime += dt * _particleRate * _particleDirection;
-        if ((_particleDirection > 0 && _particleTime >= ParticleDissolve.Duration) || (_particleDirection < 0 && _particleTime <= 0))
+        if ((_particleDirection > 0 && _particleTime >= field.Length) || (_particleDirection < 0 && _particleTime <= 0))
         {
             var end = _particleEnd;
             StopParticles();
@@ -254,7 +258,7 @@ public partial class DockWindow
         }
 
         Root.OpacityMask = CurrentParticleMask(field, _particleTime);
-        _particleOverlay?.Layer.Draw(field, _particleTime);
+        DrawDissolve(field, _particleTime);
     }
 
     // lays the overlay over the dock window, stretched to the monitor's right edge
@@ -264,11 +268,33 @@ public partial class DockWindow
         double right = Left + ActualWidth;
         var monitor = _monitorInfo.Monitor;
         if (monitor.Right > monitor.Left) right = Math.Max(right, monitor.Right / DockScale);
-        _particleOverlay.Cover(Left, Top, right, ActualHeight);
+        // smoke climbs higher than the dock window reaches, and drifts off to the left too
+        bool smoke = _particleRun is SmokeDissolve;
+        double over = smoke ? Math.Max(0, SmokeLayer.Above - CapsuleRect().Top) : 0;
+        double aside = smoke ? Math.Max(0, Math.Min(140, Left - (monitor.Left / DockScale))) : 0;
+        _particleOverlay.Cover(Left - aside, Top - over, right, ActualHeight + over);
         // the dock's own scale about the same point, so the points leave from where the icons stand
         var origin = Root.RenderTransformOrigin;
         _particleOverlay.Layer.RenderTransform = new ScaleTransform(_rootScale.ScaleX, _rootScale.ScaleY,
             origin.X * Root.ActualWidth, origin.Y * Root.ActualHeight);
+        // the smoke layer places itself by the capsule: what the window gained up and left is added after the scale
+        var margin = CapsuleRect();
+        _particleOverlay.Smoke.RenderTransform = new TransformGroup
+        {
+            Children =
+            {
+                // out of the layer's own corner, into the dock's coordinates, scaled there, and into the window's
+                new ScaleTransform(_rootScale.ScaleX, _rootScale.ScaleY,
+                    (origin.X * Root.ActualWidth) - SmokeLayer.LeftOf(margin), (origin.Y * Root.ActualHeight) - SmokeLayer.TopOf(margin)),
+                new TranslateTransform(aside, over),
+            },
+        };
+    }
+
+    private void DrawDissolve(IDockDissolve field, double time)
+    {
+        if (field is SmokeDissolve smoke) _particleOverlay?.Smoke.Draw(smoke, time);
+        else if (field is ParticleDissolve points) _particleOverlay?.Layer.Draw(points, time);
     }
 
     private double CursorOrigin()
@@ -279,10 +305,14 @@ public partial class DockWindow
         return Math.Clamp(x / Math.Max(1, Root.ActualWidth), 0, 1);
     }
 
-    private Brush CurrentParticleMask(ParticleDissolve field, double time) =>
-        _particleWakeRipple
+    private Brush CurrentParticleMask(IDockDissolve field, double time)
+    {
+        // the smoke draws the standing dock too; the live one is only under its first moment, so neither end blinks
+        if (field is SmokeDissolve) return time < SmokeHandOver ? Brushes.White : Brushes.Transparent;
+        return _particleWakeRipple
             ? WakeMask(_particleWakeOrigin, 1 - Math.Clamp(time / ParticleDissolve.WakeStart, 0, 1))
-            : ParticleMask(field, time);
+            : ParticleMask(time);
+    }
 
     private static Brush WakeMask(double origin, double progress)
     {
@@ -313,7 +343,7 @@ public partial class DockWindow
     }
 
     // the live dock only to the right of the feathered front; everything it has passed is points now
-    private static Brush ParticleMask(ParticleDissolve field, double time)
+    private static Brush ParticleMask(double time)
     {
         if (time <= 0) return Brushes.White;
         if (time >= ParticleDissolve.SweepDuration) return Brushes.Transparent;

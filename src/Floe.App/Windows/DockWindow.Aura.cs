@@ -185,7 +185,7 @@ public partial class DockWindow
             _activeFx.ColorB = colors[1 % colors.Length];
         }
         _activeFx.Field = IconField.For(icon, IconBox);
-        if (IconLab.StudyFor(kind) is { } study) _activeFx.Script = study == "F12" ? LeafAtlas.Brush : RingScript.Brush;
+        if (IconLab.StudyFor(kind) is { } study) _activeFx.Script = IconLab.BrushFor(study);
         if (!ReferenceEquals(image, _fxImage))
         {
             image.Effect = _activeFx;

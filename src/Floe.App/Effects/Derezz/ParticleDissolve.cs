@@ -10,7 +10,7 @@ namespace Floe.App.Effects.Derezz;
 /// path is closed-form in time, so the same field plays backwards to put the dock together again.
 /// Works in the snapshot's own pixels; the layer is drawn at that resolution, one dot per point, no blur.
 /// </summary>
-internal sealed class ParticleDissolve
+internal sealed class ParticleDissolve : IDockDissolve
 {
     // tuned on a 1.5x screen: distances scale with the snapshot's pixels per dock unit
     private const double TunedScale = 1.5;
@@ -126,6 +126,12 @@ internal sealed class ParticleDissolve
 
     /// <summary>Seconds until the last point has faded, at speed 1.</summary>
     public static double Duration => Sweep + MaxJitter + .06 + MaxLife;
+
+    public double Length => Duration;
+
+    public double WakeFrom => WakeStart;
+
+    public double Gone => SweepDuration * 1.15;
 
     /// <summary>Where the front stands, in dock units: the live dock shows only to its right.</summary>
     public double FrontX(double t) => Capsule.Left + (Math.Clamp(t / Sweep, 0, 1) * Capsule.Width);

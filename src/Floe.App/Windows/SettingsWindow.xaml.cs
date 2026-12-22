@@ -167,6 +167,12 @@ public partial class SettingsWindow : Window
             button.Checked += (_, _) => AuraSettings.SetEffect(effect);
         }
 
+        foreach (var (button, smoke) in new[] { (WraithWind, SmokeStyle.Wind), (WraithRing, SmokeStyle.Ring), (WraithEye, SmokeStyle.Eye) })
+        {
+            button.IsChecked = AuraSettings.WraithSmoke == smoke;
+            button.Checked += (_, _) => AuraSettings.SetWraithSmoke(smoke);
+        }
+
         IntensitySlider.Value = AuraSettings.SpectralIntensity;
         IntensityValue.Text = AuraSettings.SpectralIntensity.ToString("0.0");
         IntensitySlider.ValueChanged += (_, e) =>
@@ -833,6 +839,15 @@ public partial class SettingsWindow : Window
             toggle.Checked += (_, _) => GlassSettings.SetNeonTint(tint);
         }
 
+        foreach (var (toggle, smoke) in new (System.Windows.Controls.RadioButton, SmokeStyle?)[]
+        {
+            (EdgeSmokeOff, null), (EdgeSmokeWind, SmokeStyle.Wind), (EdgeSmokeRing, SmokeStyle.Ring), (EdgeSmokeEye, SmokeStyle.Eye),
+        })
+        {
+            toggle.IsChecked = AuraSettings.EdgeSmoke == smoke;
+            toggle.Checked += (_, _) => AuraSettings.SetEdgeSmoke(smoke);
+        }
+
         // the lights that split white light stand behind one button; it goes back to the one last picked among them
         var prismatic = new[]
         {
@@ -868,7 +883,7 @@ public partial class SettingsWindow : Window
         GlassSettings.Changed += ShowNeonTint;
         Closed += (_, _) => GlassSettings.Changed -= ShowNeonTint;
 
-        void ShowRain() => RainRow.Visibility = DockLightRow.Visibility = GlassSettings.Cyber ? Visibility.Collapsed : Visibility.Visible;
+        void ShowRain() => RainRow.Visibility = DockLightRow.Visibility = EdgeSmokeRow.Visibility = GlassSettings.Cyber ? Visibility.Collapsed : Visibility.Visible;
         ShowRain();
         GlassSettings.Changed += ShowRain;
         Closed += (_, _) => GlassSettings.Changed -= ShowRain;
@@ -1104,24 +1119,23 @@ public partial class SettingsWindow : Window
             derezzPreview.Stop();
             derezzPreview.Start();
         };
-        DerezzStyleClassic.IsChecked = !AuraSettings.DerezzParticles;
-        DerezzStyleParticles.IsChecked = AuraSettings.DerezzParticles;
-        // the cube size is the cube sleep's; the particle river has no cells
+        // the cube size is the cube sleep's; the particles and the smoke have no cells
         void ShowDerezzCell() => SetLive(DerezzStyleClassic.IsChecked == true || Product.Cp77, DerezzCellTitle, DerezzCellRow);
-        DerezzStyleClassic.Checked += (_, _) =>
+        foreach (var (button, style) in new[]
         {
-            AuraSettings.SetDerezzParticles(false);
-            ShowDerezzCell();
-            derezzPreview.Stop();
-            derezzPreview.Start();
-        };
-        DerezzStyleParticles.Checked += (_, _) =>
+            (DerezzStyleClassic, SleepStyle.Cubes), (DerezzStyleParticles, SleepStyle.Particles),
+            (DerezzStyleSmokeWind, SleepStyle.SmokeWind), (DerezzStyleSmokeRing, SleepStyle.SmokeRing), (DerezzStyleSmokeEye, SleepStyle.SmokeEye),
+        })
         {
-            AuraSettings.SetDerezzParticles(true);
-            ShowDerezzCell();
-            derezzPreview.Stop();
-            derezzPreview.Start();
-        };
+            button.IsChecked = AuraSettings.Sleep == style;
+            button.Checked += (_, _) =>
+            {
+                AuraSettings.SetSleep(style);
+                ShowDerezzCell();
+                derezzPreview.Stop();
+                derezzPreview.Start();
+            };
+        }
         ShowDerezzCell();
         DerezzCellSlider.IsEnabled = AuraSettings.Derezz;
         DerezzCellSlider.Value = AuraSettings.DerezzCell;
@@ -1453,6 +1467,8 @@ public partial class SettingsWindow : Window
         ShowKeys();
         var spectral = AuraSettings.Effect == AuraEffect.Burst;
         IntensityPanel.Visibility = spectral && !Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
+
+        WraithPanel.Visibility = AuraSettings.Effect == AuraEffect.Wraith && !Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
 
         var paletteActive = AuraSettings.Mode == AuraColorMode.Palette;
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -20,6 +21,7 @@ public partial class DockWindow
     private bool _clickThrough;
     private Int32Rect _clickRegion;
     private Int32Rect _decalRegion;
+    private (Int32Rect Active, Int32Rect Click) _effectRegion;
 
     // the markings BuildCyberShape puts beside the bar, about 140 x 58, with room for the cross's corners as it turns: a
     // region cuts off whatever lies outside it
@@ -100,6 +102,7 @@ public partial class DockWindow
             _clickThrough = false;
             _clickRegion = default;
             _decalRegion = default;
+            _effectRegion = default;
             WindowRegion.Clear(_hwnd);
             return;
         }
@@ -116,21 +119,40 @@ public partial class DockWindow
         // the cyber markings join the region as their own rectangle, not as room right of the bar: the empty band
         // between the two keeps passing clicks on to whatever is under it
         var decal = GlassSettings.Cyber ? CyberDecalRegion() : default;
-        if (_clickThrough && region == _clickRegion && decal == _decalRegion) return;
+        // smoke that rises off an icon ended in a straight line at the bar's top, as if it had gone behind the window there
+        var effects = (Active: EffectRegion(_activeFx?.Study is null ? null : _fxImage, region), Click: EffectRegion(_blackwallOverlay, region));
+        if (_clickThrough && region == _clickRegion && decal == _decalRegion && effects == _effectRegion) return;
         _clickThrough = true;
         _clickRegion = region;
         _decalRegion = decal;
-        if (decal.Width > 0 && decal.Height > 0)
+        _effectRegion = effects;
+        var parts = new[] { region, decal, effects.Active, effects.Click }.Where(r => r.Width > 0 && r.Height > 0)
+            .Select(r => (r.X, r.Y, r.X + r.Width, r.Y + r.Height)).ToArray();
+        if (parts.Length > 1)
         {
-            WindowRegion.SetRects(_hwnd, new[]
-            {
-                (region.X, region.Y, region.X + region.Width, region.Y + region.Height),
-                (decal.X, decal.Y, decal.X + decal.Width, decal.Y + decal.Height),
-            });
+            WindowRegion.SetRects(_hwnd, parts);
             return;
         }
 
         WindowRegion.SetRect(_hwnd, region.X, region.Y, region.X + region.Width, region.Y + region.Height);
+    }
+
+    // The room an icon's effect draws in above the bar, in the region's pixels. It would take the clicks meant for the
+    // window under it, so it is given up while the cursor is close to it: the effect is cut short there, no click is lost.
+    private Int32Rect EffectRegion(FrameworkElement? icon, Int32Rect bar)
+    {
+        const double pad = Effects.ActiveIcon.ActiveIconEffect.Pad;
+        const int near = 28;
+        if (icon is null || !icon.IsVisible || PresentationSource.FromVisual(icon) is null) return default;
+        var room = icon.TransformToAncestor(this).TransformBounds(new Rect(-pad, -pad, icon.ActualWidth + (2 * pad), icon.ActualHeight + (2 * pad)));
+        int left = (int)Math.Floor(room.Left * _dpi), top = (int)Math.Max(0, Math.Floor(room.Top * _dpi));
+        int width = (int)Math.Ceiling(room.Right * _dpi) - left, height = bar.Y - top;
+        if (width <= 0 || height <= 0 || !ScreenInput.TryGetWindowRect(_hwnd, out var window)) return default;
+        var (x, y) = ScreenInput.GetCursorPosition();
+        x -= window.Left;
+        y -= window.Top;
+        bool close = x >= left - near && x < left + width + near && y >= top - near && y < top + height + near;
+        return close ? default : new Int32Rect(left, top, width, height);
     }
 
     // where the cyber decal is drawn, in the pixels the region works in, padded so no stroke on its edge is cut

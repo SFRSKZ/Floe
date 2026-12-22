@@ -345,7 +345,10 @@ public static partial class GpuOffscreen
             VisualizerStyle look = default;
             bool dockLight = lookName.StartsWith("DockLight:", StringComparison.OrdinalIgnoreCase) && Enum.TryParse(lookName[10..], true, out light);
             var liquid = lookName.Equals("DockLiquid", StringComparison.OrdinalIgnoreCase) ? new DockLiquidScene() : null;
-            if (liquid is null && !dockLight && (!Enum.TryParse<VisualizerStyle>(lookName, true, out look) || !GpuSceneCatalog.Has(look)))
+            // DockSmoke:Wind is the smoke off the dock's outer line, round a dock with 70 DIP of room (100 above)
+            SmokeStyle edge = default;
+            var smoke = lookName.StartsWith("DockSmoke:", StringComparison.OrdinalIgnoreCase) && Enum.TryParse(lookName[10..], true, out edge) ? new DockSmokeScene(edge) : null;
+            if (liquid is null && smoke is null && !dockLight && (!Enum.TryParse<VisualizerStyle>(lookName, true, out look) || !GpuSceneCatalog.Has(look)))
             {
                 Directory.CreateDirectory(folder);
                 File.WriteAllText(Path.Combine(folder, "render-error.txt"), $"unknown visualizer look: {lookName}");
@@ -357,7 +360,7 @@ public static partial class GpuOffscreen
             // --raw: the light with its own alpha, not laid over the backdrop
             _raw = args.Contains("--raw", StringComparer.OrdinalIgnoreCase);
             // DockLiquid is the dock's liquid under a made-up hand: rest, a stroke to the right, back, then a shake
-            using IGpuScene scene = liquid is not null ? liquid : dockLight ? new DockLightScene(light) { Tint = tint, Start = 61.5f } : GpuSceneCatalog.Create(look);
+            using IGpuScene scene = liquid is not null ? liquid : smoke is not null ? smoke : dockLight ? new DockLightScene(light) { Tint = tint, Start = 61.5f } : GpuSceneCatalog.Create(look);
             try
             {
                 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -413,6 +416,13 @@ public static partial class GpuOffscreen
                     System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float swell))
                 {
                     inDock.Dock = new DockOutline(0, 34, width / ppd, (height / ppd) - 34, 22, swell, width / ppd / 2);
+                }
+
+                if (smoke is not null)
+                {
+                    smoke.Dock = new DockOutline(70, 100, (width / ppd) - 140, 42, 13.6f);
+                    float[][] icons = [[1, .8f, .2f], [.3f, .6f, 1], [1, 1, 1], [1, .5f, .35f], [1, 1, 1], [.15f, .9f, .4f], [.2f, .65f, 1], [1, 1, 1]];
+                    smoke.Colours = Enumerable.Range(0, DockSmokeScene.Tones).SelectMany(i => new[] { icons[i / 3][0], icons[i / 3][1], icons[i / 3][2], 1f }).ToArray();
                 }
 
                 frame.DockLeft = dockLeft;

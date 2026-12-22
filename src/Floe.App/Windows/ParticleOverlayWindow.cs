@@ -28,10 +28,13 @@ internal sealed class ParticleOverlayWindow : Window
         Title = "Floe Particles";
         Layer = new ParticleLayer();
         RenderOptions.SetBitmapScalingMode(Layer, BitmapScalingMode.NearestNeighbor);
-        Content = Layer;
+        Smoke = new SmokeLayer();
+        Content = new System.Windows.Controls.Grid { Children = { Layer, Smoke } };
     }
 
     public ParticleLayer Layer { get; }
+
+    public SmokeLayer Smoke { get; }
 
     protected override void OnSourceInitialized(EventArgs e)
     {

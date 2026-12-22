@@ -80,11 +80,24 @@ BOM = bytes((0xEF, 0xBB, 0xBF))
 NL = bytes((0x0A,))
 
 
+# shaders with a SMOKE_STYLE are built once per style, the define put in front as SmokeEffect and IconLab.Source do
+STYLES = (1, 2, 3)
+
+
+def styled(source):
+    if b"SMOKE_STYLE" not in source:
+        return [("", source)]
+    return [(f".{n}", b"#define SMOKE_STYLE %d" % n + NL + source) for n in STYLES]
+
+
 written = 0
 for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.hlsl"), recursive=True)):
     source = open(path, "rb").read()
+    if os.path.basename(path).startswith(("F11", "F18")):
+        continue  # studies, compiled with their head and foot below
     for target in TARGETS:
-        written += compile_one(source, target, os.path.relpath(path, ROOT))
+        for suffix, variant in styled(source):
+            written += compile_one(variant, target, os.path.relpath(path, ROOT) + suffix)
 
 # The active icon's film studies are compiled from Lab.Head + Fxx + Lab.Foot (IconLab.Source); the dock only
 # runs them as ps_3_0. Built here too, or the first time a theme picks one the dock freezes for seconds.
@@ -95,11 +108,12 @@ for path in sorted(glob.glob(os.path.join(LAB, "*.hlsl"))):
     name = os.path.basename(path)[:-5]
     if name.startswith("Lab."):
         continue
-    if compile_one(head + NL + text(path) + NL + foot, b"ps_3_0", "study " + name):
-        written += 1
-        studies += 1
-    else:
-        print(f"study {name} does not fit ps_3_0; the dock falls back to neon for it")
+    for suffix, variant in styled(head + NL + text(path) + NL + foot):
+        if compile_one(variant, b"ps_3_0", "study " + name + suffix):
+            written += 1
+            studies += 1
+        else:
+            print(f"study {name}{suffix} does not fit ps_3_0; the dock falls back to neon for it")
 
 for old in glob.glob(os.path.join(OUT, "*.cso")):
     if os.path.basename(old) not in wanted:

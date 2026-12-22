@@ -828,7 +828,7 @@
                     <RadioButton x:Name="EffectRain" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Yağmurda neon" />
                     <RadioButton x:Name="EffectLightCycle" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Işık motoru" />
                     <RadioButton x:Name="EffectWraith" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Gölge dünya"
-                                 ToolTip="Aktif ikonun ortası net kalırken kenarlarından fırtınalı hayalet sis ve ışık kuyrukları yayılır" />
+                                 ToolTip="Yüzüklerin Efendisi: aktif ikon kenarlarından aşınıp duman olur; tıklayınca bütünü dumana dönüp geri toplanır" />
                     <RadioButton x:Name="EffectEsper" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Esper"
                                  ToolTip="Blade Runner fotoğraf analizi: aktif ikon kehribar fosfora döner, ızgara ve tarama çizgileri, gezinen seçim kutusu içini büyütür" />
                     <RadioButton x:Name="EffectWarmMass" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Sıcak kütle"
@@ -838,6 +838,18 @@
                     <RadioButton x:Name="EffectMultiverse" GroupName="Effect" Style="{StaticResource ModeToggle}" Content="Çoklu evren"
                                  ToolTip="The Peripheral: aktif ikon birkaç dünyada birden durur, turuncu, camgöbeği ve eflatun yankılar ikondan ayrılıp nefes alır, arada dünyalar kayar" />
                 </WrapPanel>
+
+                <StackPanel x:Name="WraithPanel" Margin="0,4,0,0">
+                    <TextBlock Text="Duman" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
+                    <WrapPanel>
+                        <RadioButton x:Name="WraithWind" GroupName="WraithSmoke" Style="{StaticResource ModeToggle}" Content="Rüzgâr"
+                                     ToolTip="Rüzgâr soldan sağa eser, dumanı götürür" />
+                        <RadioButton x:Name="WraithRing" GroupName="WraithSmoke" Style="{StaticResource ModeToggle}" Content="Yüzük"
+                                     ToolTip="Önce solar, sonra her yerinden birden yukarı süzülür" />
+                        <RadioButton x:Name="WraithEye" GroupName="WraithSmoke" Style="{StaticResource ModeToggle}" Content="Göz"
+                                     ToolTip="Ateşten bir yarık açılır, iki yana yanarak dağılır" />
+                    </WrapPanel>
+                </StackPanel>
 
                 <StackPanel x:Name="IntensityPanel" Margin="0,4,0,0">
                     <TextBlock Text="Hayalet yoğunluğu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
@@ -1341,6 +1353,19 @@
                         </WrapPanel>
                     </StackPanel>
                 </StackPanel>
+                <StackPanel x:Name="EdgeSmokeRow">
+                    <TextBlock Text="Dock kenarı dumanı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Dock'un dış çizgisinden dışarı doğru süzülen duman; beyaz ve yanındaki ikonun rengi" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <RadioButton x:Name="EdgeSmokeOff" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Kapalı" />
+                        <RadioButton x:Name="EdgeSmokeWind" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Rüzgâr"
+                                     ToolTip="Duman soldan sağa savrulur" />
+                        <RadioButton x:Name="EdgeSmokeRing" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Yüzük"
+                                     ToolTip="Duman her yandan yukarı süzülür" />
+                        <RadioButton x:Name="EdgeSmokeEye" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Göz"
+                                     ToolTip="Kenar kor gibi yanar, duman iki yana açılır" />
+                    </WrapPanel>
+                </StackPanel>
                 <StackPanel x:Name="RainRow">
                     <TextBlock Text="Yağmur" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
                                ToolTip="Camın üstünde damlalar birikir, kurur, bazıları ince bir iz bırakıp kayar; 0: yağmur yok" />
@@ -1389,6 +1414,12 @@
                     <RadioButton x:Name="DerezzStyleClassic" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Küpler" />
                     <RadioButton x:Name="DerezzStyleParticles" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Parçacık"
                                  ToolTip="Dock parçacık nehrine dönüşüp akarak dağılır; otomatik gizlemede de oynar" />
+                    <RadioButton x:Name="DerezzStyleSmokeWind" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Duman: Rüzgâr"
+                                 ToolTip="Rüzgâr soldan sağa eser, dumanı götürür" />
+                    <RadioButton x:Name="DerezzStyleSmokeRing" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Duman: Yüzük"
+                                 ToolTip="Önce solar, sonra her yerinden birden yukarı süzülür" />
+                    <RadioButton x:Name="DerezzStyleSmokeEye" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Duman: Göz"
+                                 ToolTip="Ateşten bir yarık açılır, iki yana yanarak dağılır" />
                 </WrapPanel>
                 <TextBlock Text="Hız" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <Grid>

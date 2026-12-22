@@ -1,82 +1,132 @@
-// F18 Wraith World click, a 0.9 s one-shot to go with F11: the wisps are drawn into the rim, then a shriek
-// bursts out as a ragged front of the same feathery wisps, the icon goes pale and doubled like a thing seen
-// in the wraith world, and the shreds drift up and thin out until the plain icon is back.
+// F18 The click that goes with F11, a 0.9 s one-shot: the icon goes to smoke and the same smoke comes back as the icon,
+// the dock's smoke sleep (Derezz/Smoke.hlsl) on one icon. SMOKE_STYLE: 1 a wind to the right, 2 all at once upwards,
+// 3 out from a slit of fire. Mode carries the seed of this click.
+#ifndef SMOKE_STYLE
+#define SMOKE_STYLE 1
+#endif
 
-#define LIFE 0.9
+float3 Grade(float l, float3 a, float3 b, float3 c, float3 d, float3 e)
+{
+    float3 r = lerp(a, b, saturate(l / 0.2));
+    r = lerp(r, c, saturate((l - 0.2) / 0.2));
+    r = lerp(r, d, saturate((l - 0.4) / 0.25));
+    return lerp(r, e, saturate((l - 0.65) / 0.35));
+}
+// the two palettes measured off the film: the unseen world's teal and the Eye's fire
+float3 Teal(float l) { return Grade(saturate(l), float3(0.004, 0.03, 0.03), float3(0.05, 0.243, 0.231), float3(0.196, 0.38, 0.369), float3(0.40, 0.62, 0.59), float3(0.85, 0.95, 0.91)); }
+float3 Fire(float l) { return Grade(saturate(l), float3(0.03, 0.027, 0.02), float3(0.486, 0.227, 0.059), float3(0.70, 0.41, 0.11), float3(0.86, 0.65, 0.14), float3(1.0, 0.93, 0.65)); }
+float Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+// a straight colour drained to teal by k; what is warm keeps its own colour, as the lit door does in the film
+float3 Cool(float3 c, float k)
+{
+    float warm = saturate((c.r - c.b * 1.5) * 2.0) * step(0.35, c.r);
+    return lerp(c, lerp(Teal(Luma(c) * 1.05), c, warm * 0.7), k);
+}
+// the smoke's two colours: strands of white and strands of the icon's own colour at its brightest (a grey or black one has
+// none, so it smokes white)
+float3 Pair(float3 c, float n)
+{
+    float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+    float3 own = saturate(c / max(hi, 0.02));
+    own = saturate(lerp(Luma(own), own, 1.2));
+    own = lerp(1.0, own, smoothstep(0.12, 0.38, (hi - lo) / max(hi, 0.02)) * smoothstep(0.10, 0.28, hi));
+    return lerp(own, float3(0.94, 0.97, 1.0), smoothstep(0.50, 0.63, n));
+}
+
+// SmokeNoise: rg a divergence-free wind, b a cloud
+float3 NZ(float2 q) { return ATLAS((frac(q / 256.0) * 256.0 + 1.0) / 258.0).rgb; }
+
+#define WHOLE 0.9
+#define LIFE 0.55
+#define STEPS 30
+
+float Tau(float2 x)
+{
+    float2 q = x + C1.x * 7.0;
+    float n = NZ(q * 1.7).b * 0.65 + NZ(q * 5.3 + 71.0).b * 0.35;
+#if SMOKE_STYLE == 1
+    return 0.12 + 0.34 * (x.x / 54.0 + 0.5) + (n - 0.5) * 0.34;
+#elif SMOKE_STYLE == 2
+    return 0.13 + (n - 0.2) * 0.5 + (x.y / 54.0 + 0.5) * 0.08;
+#else
+    return 0.15 + 0.32 * abs(x.x) / 27.0 + (n - 0.5) * 0.28;
+#endif
+}
+
+float2 Vel(float2 x, float t)
+{
+    float2 q = x + C1.x * 7.0;
+    float2 c = (NZ(q * 1.7 + float2(-t * 40.0, t * 50.0)).xy - 0.5) * 2.0 + (NZ(q * 4.1 + float2(t * 60.0, t * 45.0)).xy - 0.5) * 0.9;
+#if SMOKE_STYLE == 1
+    return float2(58.0, -26.0) + c * 78.0;
+#elif SMOKE_STYLE == 2
+    return float2(3.0, -50.0) + c * 72.0;
+#else
+    return float2(x.x * 1.7, -34.0) + c * 76.0;
+#endif
+}
 
 float4 Shade(float2 uv, float2 p, float4 icon)
 {
-    float u = saturate(AGE / LIFE);
+    // out until a little before the middle, a breath, and back: the field's own clock runs forwards, then backwards
+    float u = saturate(AGE / WHOLE);
+    float T = 0.62 * smoothstep(0.0, 0.46, u) * (1.0 - smoothstep(0.50, 0.90, u));
     float room = Room(p);
-    float len = length(p);
-    float2 dir = p / max(len, 1e-3);
+    float drain = smoothstep(0.0, 0.12, T);
 
-    float inhale = sin(saturate(u / 0.20) * PI);              // 0 -> 1 -> 0 as the mist is drawn in
-    float go = saturate((u - 0.16) / 0.72);                   // the burst's own clock
-    float burst = 1.0 - pow(1.0 - go, 2.6);                   // fast out, slowing
-    float fade = 1.0 - smoothstep(0.35, 1.0, go);
-    float ghost = smoothstep(0.10, 0.26, u) * (1.0 - smoothstep(0.55, 0.95, u));
+    float t0 = Tau(p);
+    float near = smoothstep(0.16, 0.0, t0 - T) * drain;
+    float4 body = ICON(saturate(ToUv(p - (NZ(p * 5.0 + T * 200.0).xy - 0.5) * 9.0 * near)));
+    body.rgb = Cool(body.rgb / max(body.a, 0.003), drain * 0.4) * body.a;
+    body *= 1.0 - smoothstep(-0.03, 0.03, T - t0) * drain;
 
-    // the icon shivers in the wraith world: rows of it waver while the ghost holds
-    float2 wob = float2((VNoise(float2(p.y * 0.16, AGE * 14.0)) - 0.5) * 3.2 * ghost, 0.0) / TOTAL;
-    float2 body = (uv - 0.5) * (1.0 + 0.07 * inhale) + 0.5 + wob;
-    float4 ic = ICON(saturate(body));
+    float4 s = 0;
+    float h = LIFE / STEPS;
+    float age = h * H21(floor(p * 3.0) + 5.0);
+    float2 x = p - Vel(p, T) * age;
+    [loop]
+    for (int i = 0; i < STEPS; i++)
+    {
+        float at = T - age;
+        float4 d = ICON(saturate(ToUv(x)));
+        if (at > 0.0 && d.a > 0.02)
+        {
+            float r = (at - Tau(x)) / 0.045;
+            float w = exp(-r * r) * h / 0.08 * pow(max(1.0 - age / LIFE, 0.0), 0.9);
+            float3 c = d.rgb / max(d.a, 0.003);
+            float l = Luma(c);
+            c = lerp(c, Pair(c, NZ(x * 2.1 + C1.x * 5.0).b), smoothstep(0.0, 0.18, age));
+#if SMOKE_STYLE == 3
+            c = lerp(Fire(l * 0.45 + 0.58), c, smoothstep(0.10, 0.48, age));
+#endif
+            float a = d.a * w * (0.7 + 0.7 * l);
+            s += float4(c * a, a);
+        }
+        x -= Vel(x, at) * h;
+        age += h;
+    }
+    s /= max(1.0, s.a);
+    // thinned out well inside the box: a tail that reaches its edge must not end in a straight cut
+    s *= smoothstep(0.0, 13.0, 0.5 * TOTAL - max(abs(p.x), abs(p.y)));
+    float4 q = Over(s, body);
 
-    float d = Dist(uv);
-    float dExt = d > 13.0 ? max(d, length(max(abs(p) - HALF, 0.0))) : d;
-
-    // the icon's own outer colour, read just inside the rim along the ray from the centre (as F11 wears it)
-    float rim = max(0.0, len - max(dExt, 0.0));
-    float4 s1 = ICON(saturate(ToUv(dir * max(rim - 3.0, 0.0))));
-    float4 s2 = ICON(saturate(ToUv(dir * max(rim - 6.0, 0.0))));
-    float3 iconCol = (s1.rgb + s2.rgb) / max(s1.a + s2.a, 1e-3);
-    float luma = dot(iconCol, float3(0.299, 0.587, 0.114));
-    iconCol = saturate(lerp(luma.xxx, iconCol, 1.35));
-    float3 bright = saturate(iconCol * 1.20 + 0.14);
-    float3 deep = iconCol * 0.28 + 0.03;
-    float3 pale = saturate(lerp(bright, float3(0.86, 0.93, 0.96), 0.55));
-
-    // the wraith body: drained of colour, pale, with the shape thrown outward twice
-    float3 flat = Unpremul(ic);
-    float grey = dot(flat, float3(0.299, 0.587, 0.114));
-    float3 drained = lerp(flat, saturate(grey * 0.75 + pale * 0.35), ghost * 0.72);
-    float4 result = float4(drained * ic.a, ic.a);
-
-    // the shape thrown outward once, torn by noise so it reads as a ghost and not a second disc
-    float echo = ICON(saturate((uv - 0.5) / (1.08 + 0.16 * burst) + 0.5 - wob * 1.6)).a;
-    float echoA = echo * (1.0 - ic.a) * ghost * smoothstep(0.25, 0.75, VNoise(dir * 7.0 + float2(AGE * 3.0, p.y * 0.08))) * 0.30 * room;
-    result = Over(float4(pale * echoA, echoA), result);
-
-    // the burst: a ragged front running out from the rim, long wisps trailing behind it
-    float swirl = (VNoise(dir * 3.0 + float2(AGE * 2.1, -AGE * 1.7)) - 0.5) * 2.3;
-    float rn = saturate((dExt + 4.0) / 22.0);
-    float2 q = Rot(dir, swirl * rn * (0.35 + rn));
-    float tear = VNoise(q * 6.5 + 2.3);
-    float front = lerp(-2.0, 13.0, burst) + (tear - 0.5) * 8.0 * go;
-    float behind = front - dExt;                              // > 0 inside the front
-    float tail = lerp(4.0, 10.0, go);
-    float shell = smoothstep(-2.2, 0.6, behind) * (1.0 - smoothstep(1.0, tail, behind));
-    // the shreds lift as they die, smoke rather than a ring
-    float rise = go * go * 2.6;
-    float n = VNoise(q * 9.0 + float2(1.7, (dExt * 0.09) - AGE * 5.0 + rise)) * 0.62
-            + VNoise(q * 17.0 + float2(4.1, (dExt * 0.14) - AGE * 7.0 + rise * 1.4)) * 0.38;
-    float thresh = 0.28 + 0.34 * go;
-    float wisp = smoothstep(thresh - 0.12, thresh + 0.16, n) * shell;
-    float soft = smoothstep(thresh - 0.30, thresh + 0.10, n) * shell * 0.42;
-    float crest = Glow(behind - 0.6, 1.3) * smoothstep(0.30, 0.62, n);
-
-    float live = step(0.001, go) * fade * smoothstep(-4.2, -0.8, d) * room
-               * (1.0 - smoothstep(13.0, 20.0, dExt));              // thins out well inside the box
-    float3 smoke = lerp(lerp(deep, iconCol, 0.65), bright, saturate(wisp * 1.1 + crest));
-    smoke = lerp(smoke, pale, saturate(crest * 0.75));
-    float smokeA = saturate(max(max(wisp, soft), crest * 0.9)) * live;
-    result = Over(Lit(smoke, smokeA), result);
-
-    // the inhale: the mist gathers tight on the rim, then the flash as it lets go
-    float gather = inhale * exp(-pow((d - (1.0 - u / 0.20) * 9.0) / 3.0, 2.0)) * smoothstep(-4.0, -0.6, d)
-                 * smoothstep(0.30, 0.70, VNoise(dir * 8.0 + float2(AGE * 6.0, AGE * 3.0)));
-    float snap = exp(-pow((u - 0.18) / 0.07, 2.0));
-    float edge = saturate(gather + snap * Glow(d, 2.2)) * room;
-    result = Add(result, bright * edge * 0.9, edge * 0.55);
-    return result;
+    float cut = (T - t0) / 0.03;
+    float e = exp(-cut * cut) * icon.a * drain;
+#if SMOKE_STYLE == 3
+    q = Add(q, float3(1.0, 0.55, 0.12) * e * 0.9, e * 0.55);
+    float open = smoothstep(0.03, 0.16, T) * (1.0 - smoothstep(0.34, 0.52, T));
+    float rr = length(p / float2(1.15, 1.0));
+    float2 dir = p / max(length(p), 0.001);
+    float fl = NZ(dir * 40.0 + rr * 0.6 - T * 160.0).b * 0.6 + NZ(dir * 90.0 + 20.0).b * 0.55;
+    float iris = smoothstep(31.0, 5.0, rr + (fl - 0.55) * 30.0) * saturate(fl * 1.7 - 0.2) * open * room;
+    q = Over(Lit(Fire(0.45 + iris * 0.7), iris * 1.15), q);
+    float tall = p.y / 25.0;
+    float wide = 3.2 * open * sqrt(saturate(1.0 - tall * tall));
+    float slit = (1.0 - smoothstep(wide - 0.5, wide + 0.9, abs(p.x + (NZ(float2(p.y * 5.0, T * 200.0)).b - 0.5) * 3.0))) * open * step(abs(tall), 1.0);
+    q = lerp(q, float4(0.02, 0.012, 0.008, 1.0), slit * 0.95);
+#else
+    q = Add(q, float3(0.90, 0.95, 1.0) * e * 0.5, e * 0.3);
+#endif
+    // exactly the icon at both ends
+    return lerp(icon, q, smoothstep(0.0, 0.03, T));
 }

@@ -30,6 +30,7 @@
     <EmbeddedResource Include="Effects\Glass\Rain.hlsl" LogicalName="Floe.Rain.hlsl" />
     <EmbeddedResource Include="Effects\Glass\Crt.hlsl" LogicalName="Floe.Crt.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DropLens.hlsl" LogicalName="Floe.DropLens.hlsl" />
+    <EmbeddedResource Include="Effects\Derezz\Smoke.hlsl" LogicalName="Floe.Smoke.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DozeGhost.hlsl" LogicalName="Floe.DozeGhost.hlsl" />
     <EmbeddedResource Include="Effects\Glass\LiquidGlass.hlsl" LogicalName="Floe.LiquidGlass.hlsl" />
     <EmbeddedResource Include="Effects\Visualizer\LedScreen.hlsl" LogicalName="Floe.LedScreen.hlsl" />

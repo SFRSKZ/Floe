@@ -31,7 +31,7 @@ public partial class DockWindow
         {
             var speed = Math.Max(.1, AuraSettings.DerezzSpeed);
             if (DozeAsFade) return .45 / speed;
-            if (ParticlesOn) return ParticleDissolve.SweepDuration * 1.15 / speed;
+            if (ParticlesOn) return (AuraSettings.SleepSmoke is null ? ParticleDissolve.SweepDuration * 1.15 : SmokeDissolve.GoneSeconds) / speed;
             return GlassSettings.Cyber ? 2.3 / speed : 1.2 / speed;
         }
     }

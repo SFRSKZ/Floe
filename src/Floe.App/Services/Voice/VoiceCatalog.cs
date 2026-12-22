@@ -140,6 +140,9 @@ public static class VoiceCatalog
                 (DockLight.Layers, "Işık katmanları", ["ışık katmanları"]),
             ],
             "dock içi ışık", "dock ışığı", "iç ışık", "ışık"));
+        list.Add(Pick("Dock kenarı dumanı", () => AuraSettings.EdgeSmoke ?? 0, smoke => AuraSettings.SetEdgeSmoke(smoke == 0 ? null : smoke),
+            [((SmokeStyle)0, "Kapalı", ["kapalı"]), (SmokeStyle.Wind, "Rüzgâr", ["rüzgar"]), (SmokeStyle.Ring, "Yüzük", ["yüzük"]), (SmokeStyle.Eye, "Göz", ["göz"])],
+            "dock kenarı dumanı", "kenar dumanı", "dock dumanı") with { NeedsName = true });
         if (GlassSettings.DockLight == DockLight.Tube)
         {
             list.Add(Pick("Tüpün rengi", () => GlassSettings.NeonTint, GlassSettings.SetNeonTint,
@@ -171,6 +174,15 @@ public static class VoiceCatalog
                 (AuraEffect.WarmMass, "Sıcak kütle", ["ikon sıcak kütle"]), (AuraEffect.LightLayers, "Işık katmanları", ["ikon ışık katmanları"]),
             ],
             "ikon efekti", "aktif ikon", "ikon"));
+        list.Add(Pick("Gölge dünya dumanı", () => AuraSettings.WraithSmoke, AuraSettings.SetWraithSmoke,
+            [(SmokeStyle.Wind, "Rüzgâr", ["rüzgar"]), (SmokeStyle.Ring, "Yüzük", ["yüzük"]), (SmokeStyle.Eye, "Göz", ["göz"])],
+            "gölge dünya dumanı", "ikon dumanı") with { NeedsName = true });
+        list.Add(Pick("Uyku stili", () => AuraSettings.Sleep, AuraSettings.SetSleep,
+            [
+                (SleepStyle.Cubes, "Küpler", ["küpler", "küp"]), (SleepStyle.Particles, "Parçacık", ["parçacık"]), (SleepStyle.SmokeWind, "Duman: Rüzgâr", ["rüzgar"]),
+                (SleepStyle.SmokeRing, "Duman: Yüzük", ["yüzük"]), (SleepStyle.SmokeEye, "Duman: Göz", ["göz"]),
+            ],
+            "uyku stili") with { NeedsName = true });
         list.Add(Pick("Efekt rengi", () => GlassSettings.HologramTint, GlassSettings.SetHologramTint,
             [
                 (HologramColor.Blue, "Mavi", ["mavi"]), (HologramColor.Cyan, "Turkuaz", ["turkuaz"]), (HologramColor.Violet, "Mor", ["mor"]), (HologramColor.Pink, "Pembe", ["pembe"]),

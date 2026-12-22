@@ -311,6 +311,7 @@ public partial class DockWindow
         FollowTaskbarLayout();
         FollowDockGpu();
         FollowLight();
+        FollowEdgeSmoke();
         UpdateCyberHover(scales);
 
         if (_activeIndex >= 0 && _activeIndex < count && _auraGrid.Visibility == Visibility.Visible)

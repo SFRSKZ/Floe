@@ -148,6 +148,7 @@ public partial class App : Application
         if (Effects.Visualizer.CubesIntroPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Derezz.DerezzPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Derezz.ParticlePreview.TryRender(e.Args)) { Shutdown(); return; }
+        if (Effects.Derezz.SmokePreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Services.DotMatrixIconsPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Services.ThemeGlyphsPreview.TryRender(e.Args)) { Shutdown(); return; }
         if (Effects.Gpu.GpuOffscreen.TryRenderTest(e.Args)) { Shutdown(); return; }

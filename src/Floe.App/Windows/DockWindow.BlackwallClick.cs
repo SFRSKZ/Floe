@@ -19,7 +19,7 @@ public partial class DockWindow
     /// <summary>The click a study of the active effect brings with it (the Gölge Dünya and Işık Motoru effects), else null.</summary>
     private static string? ClickStudyFor(AuraEffect effect) => effect switch
     {
-        AuraEffect.Wraith => "F18",
+        AuraEffect.Wraith => $"F18.{(int)AuraSettings.WraithSmoke}",
         AuraEffect.LightCycle => "F19",
         AuraEffect.WarmMass => "F20",
         AuraEffect.LightLayers => "F21",
@@ -52,6 +52,7 @@ public partial class DockWindow
             Mode = Random.Shared.Next(1, 997),
             Time = 0,
             Field = IconField.For(icon.Source, IconBox),
+            Script = IconLab.BrushFor(study),
         };
         var overlay = new Image
         {
@@ -103,10 +104,13 @@ public partial class DockWindow
         var soft = new SineEase { EasingMode = EasingMode.EaseInOut };
         KeyTime At(double share) => KeyTime.FromTimeSpan(TimeSpan.FromSeconds(life * share));
 
+        // the smoke is the icon until it has gathered again: the icon under it must not show before that
+        bool smoke = AuraSettings.ActiveEffect == AuraEffect.Wraith;
+        double hold = smoke ? 0.90 : 0.60, back = smoke ? 0.88 : 0.55;
         var fade = new DoubleAnimationUsingKeyFrames();
         fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, At(0)));
         fade.KeyFrames.Add(new EasingDoubleKeyFrame(1, At(0.12), soft));
-        fade.KeyFrames.Add(new LinearDoubleKeyFrame(1, At(0.60)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(1, At(hold)));
         fade.KeyFrames.Add(new EasingDoubleKeyFrame(0, At(1.0), soft));
         overlay.BeginAnimation(OpacityProperty, fade);
 
@@ -114,7 +118,7 @@ public partial class DockWindow
         var under = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop, Duration = TimeSpan.FromSeconds(life) };
         under.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, At(0)));
         under.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, At(0.12)));
-        under.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, At(0.55)));
+        under.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, At(back)));
         icon.Opacity = 1;
         icon.BeginAnimation(OpacityProperty, under);
 
@@ -127,8 +131,8 @@ public partial class DockWindow
         var pull = new DoubleAnimationUsingKeyFrames();
         pull.KeyFrames.Add(new DiscreteDoubleKeyFrame(fresh ? 1 : 0, At(0)));
         pull.KeyFrames.Add(new EasingDoubleKeyFrame(1, At(0.18), new CubicEase { EasingMode = EasingMode.EaseIn }));
-        pull.KeyFrames.Add(new LinearDoubleKeyFrame(1, At(0.42)));
-        pull.KeyFrames.Add(new EasingDoubleKeyFrame(0, At(1.15), soft));
+        pull.KeyFrames.Add(new LinearDoubleKeyFrame(1, At(smoke ? 0.80 : 0.42)));
+        pull.KeyFrames.Add(new EasingDoubleKeyFrame(0, At(smoke ? 1.5 : 1.15), soft));
         _activeFx.BeginAnimation(ActiveIconEffect.PullProperty, pull);
     }
 

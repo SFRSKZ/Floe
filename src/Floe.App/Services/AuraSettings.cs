@@ -59,6 +59,27 @@ public enum ClickPalette
     Icon,
 }
 
+/// <summary>How things go to smoke in the unseen world; the values are the shaders' SMOKE_STYLE.</summary>
+public enum SmokeStyle
+{
+    /// <summary>A wind from left to right.</summary>
+    Wind = 1,
+    /// <summary>Drained first, then from everywhere at once, upwards.</summary>
+    Ring = 2,
+    /// <summary>Burning, out from a slit of fire in the middle.</summary>
+    Eye = 3,
+}
+
+/// <summary>What the dock does as it falls asleep, and backwards as it wakes.</summary>
+public enum SleepStyle
+{
+    Cubes,
+    Particles,
+    SmokeWind,
+    SmokeRing,
+    SmokeEye,
+}
+
 public enum AuraEffect
 {
     Glow,
@@ -193,8 +214,23 @@ public static class AuraSettings
     /// <summary>Edge of one sleep (derezz) cube in dock units, 4 .. 12.</summary>
     public static double DerezzCell { get; private set; } = 6;
 
-    /// <summary>The dock flows away as a river of particles instead of the cubes or the relic failure; autohide plays it too.</summary>
-    public static bool DerezzParticles { get; private set; }
+    /// <summary>The glass dock's sleep: the cubes, or a river of particles or smoke, which autohide plays too.</summary>
+    public static SleepStyle Sleep { get; private set; }
+
+    /// <summary>The smoke the dock sleeps with, or null when it sleeps with something else.</summary>
+    public static SmokeStyle? SleepSmoke => Sleep switch
+    {
+        SleepStyle.SmokeWind => SmokeStyle.Wind,
+        SleepStyle.SmokeRing => SmokeStyle.Ring,
+        SleepStyle.SmokeEye => SmokeStyle.Eye,
+        _ => null,
+    };
+
+    /// <summary>The smoke of the Gölge Dünya effect, on the active icon and in its click.</summary>
+    public static SmokeStyle WraithSmoke { get; private set; } = SmokeStyle.Wind;
+
+    /// <summary>Smoke off the dock's outer line, always there; null: none.</summary>
+    public static SmokeStyle? EdgeSmoke { get; private set; }
 
     public static int PaletteIndex { get; private set; }
 
@@ -241,7 +277,11 @@ public static class AuraSettings
             Derezz = model.Derezz;
             DerezzSpeed = model.DerezzSpeed <= 0 ? 1.0 : Math.Clamp(model.DerezzSpeed, 0.5, 2.0);
             DerezzCell = model.DerezzCell <= 0 ? 6 : Math.Clamp(Math.Round(model.DerezzCell), 4, 24);
-            DerezzParticles = model.DerezzParticles;
+            // a file from before the smoke only knows the particles' switch
+            Sleep = Enum.TryParse<SleepStyle>(model.Sleep, true, out var sleep) && Enum.IsDefined(sleep) ? sleep
+                : model.DerezzParticles ? SleepStyle.Particles : SleepStyle.Cubes;
+            WraithSmoke = Enum.TryParse<SmokeStyle>(model.WraithSmoke, true, out var smoke) && Enum.IsDefined(smoke) ? smoke : SmokeStyle.Wind;
+            EdgeSmoke = Enum.TryParse<SmokeStyle>(model.EdgeSmoke, true, out var edge) && Enum.IsDefined(edge) ? edge : null;
             Mode = Enum.TryParse<AuraColorMode>(model.Mode, true, out var mode) ? mode : AuraColorMode.Palette;
             Effect = Enum.TryParse<AuraEffect>(model.Effect, true, out var effect) ? effect : AuraEffect.Glow;
             // Gargantua, Logogram, the code rain and the One Ring left the settings: a file that still picks one gets the glow
@@ -249,6 +289,14 @@ public static class AuraSettings
             if (Floe.Core.Services.Product.Cp77) Effect = AuraEffect.Neon; // the only one with the theme's hard edges
             SpectralIntensity = model.SpectralIntensity <= 0 ? 1.5 : Math.Clamp(model.SpectralIntensity, 0.5, 2.5);
             PaletteIndex = Math.Clamp(model.PaletteIndex, 0, Palettes.Count - 1);
+
+            // --sleep=SmokeEye, --effect=Wraith, --smoke=Eye: tries a look without saving it
+            string? Tried(string name) => Environment.GetCommandLineArgs()
+                .FirstOrDefault(a => a.StartsWith(name, StringComparison.OrdinalIgnoreCase))?[name.Length..];
+            if (Enum.TryParse<SleepStyle>(Tried("--sleep="), true, out var trySleep)) Sleep = trySleep;
+            if (Enum.TryParse<AuraEffect>(Tried("--effect="), true, out var tryEffect)) Effect = tryEffect;
+            if (Enum.TryParse<SmokeStyle>(Tried("--smoke="), true, out var trySmoke)) WraithSmoke = trySmoke;
+            if (Enum.TryParse<SmokeStyle>(Tried("--edge-smoke="), true, out var tryEdge)) EdgeSmoke = tryEdge;
         }
         catch
         {
@@ -372,10 +420,26 @@ public static class AuraSettings
         Changed?.Invoke();
     }
 
-    public static void SetDerezzParticles(bool enabled)
+    public static void SetSleep(SleepStyle style)
     {
-        if (DerezzParticles == enabled) return;
-        DerezzParticles = enabled;
+        if (Sleep == style) return;
+        Sleep = style;
+        Save();
+        Changed?.Invoke();
+    }
+
+    public static void SetWraithSmoke(SmokeStyle style)
+    {
+        if (WraithSmoke == style) return;
+        WraithSmoke = style;
+        Save();
+        Changed?.Invoke();
+    }
+
+    public static void SetEdgeSmoke(SmokeStyle? style)
+    {
+        if (EdgeSmoke == style) return;
+        EdgeSmoke = style;
         Save();
         Changed?.Invoke();
     }
@@ -411,6 +475,13 @@ public static class AuraSettings
         Effect = effect;
         Save();
         Changed?.Invoke();
+    }
+
+    /// <summary>Shows an effect, and the sleep switched on, in a settings still without saving them (SettingsPreview).</summary>
+    internal static void PreviewEffect(AuraEffect effect)
+    {
+        Effect = effect;
+        Derezz = true;
     }
 
     public static void SetSpectralIntensity(double intensity)
@@ -480,7 +551,10 @@ public static class AuraSettings
                 Derezz = Derezz,
                 DerezzSpeed = DerezzSpeed,
                 DerezzCell = DerezzCell,
-                DerezzParticles = DerezzParticles,
+                DerezzParticles = Sleep == SleepStyle.Particles,
+                Sleep = Sleep.ToString(),
+                WraithSmoke = WraithSmoke.ToString(),
+                EdgeSmoke = EdgeSmoke?.ToString(),
                 Mode = Mode.ToString(),
                 Effect = Effect.ToString(),
                 SpectralIntensity = SpectralIntensity,
@@ -528,6 +602,12 @@ public static class AuraSettings
         public double DerezzCell { get; set; } = 6;
 
         public bool DerezzParticles { get; set; }
+
+        public string? Sleep { get; set; }
+
+        public string? WraithSmoke { get; set; }
+
+        public string? EdgeSmoke { get; set; }
 
         public string Mode { get; set; } = nameof(AuraColorMode.Palette);
 

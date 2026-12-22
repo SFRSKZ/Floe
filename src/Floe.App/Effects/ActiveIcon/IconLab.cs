@@ -4,6 +4,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Floe.App.Effects.Derezz;
 using Floe.App.Effects.MetalRim;
 using Floe.App.Services;
 using Floe.Core.Models;
@@ -53,14 +54,24 @@ internal static class IconLab
         new("F21", "Floe", "Işık katmanları tıklaması", "Tek atış 0.9 sn: katlar ikonu yatay dilimlere keser, dilimler kayıp yerine oturur, kesiklerden ışık koşar"),
         new("F16", "Cyberpunk 2077", "Blackwall Tıklaması", "Tek atış 0.8 sn: vuruşta satırlar kayar, kırmızı-mavi ayrılır; ızgara içeriden veri ateşiyle yanar, kıvılcım ve kırmızı izler fırlar, ikon kömürleşip geri gelir"),
         new("F15", "Cyberpunk 2077", "Barkod", "İkonun içinde kayan sarı barkod çubukları, yanıp sönen gruplar, kırmızı okuyucu çizgisi, 1 px sarı kenar"),
-        new("F11", "Yüzüklerin Efendisi", "Gölge Dünya", "İkonun ortası net kalırken kenarlarından fırtınalı kül-yeşili hayalet sis ve ışık kuyrukları yayılır"),
-        new("F18", "Yüzüklerin Efendisi", "Gölge Dünya Tıklaması", "Tek atış 0.9 sn: sis kenara çekilir, ikonun renginde yırtık bir çığlık dalgası patlar, ikon soluk hayalete döner, sis yükselip dağılır"),
+        new("F11.1", "Yüzüklerin Efendisi", "Gölge Dünya: Rüzgâr", "İkon kenarlarından aşınır, kopan parçaları rüzgâr sağa duman olarak götürür; sıcak renkler dumanda kalır"),
+        new("F11.2", "Yüzüklerin Efendisi", "Gölge Dünya: Yüzük", "İkon solup teal olur, dört yanından yukarı duman verir"),
+        new("F11.3", "Yüzüklerin Efendisi", "Gölge Dünya: Göz", "İkonun kenarları yanar, kopan parçalar ateşten dumana döner"),
+        new("F18.1", "Yüzüklerin Efendisi", "Gölge Dünya Tıklaması: Rüzgâr", "Tek atış 0.9 sn: ikon soldan sağa dumana dönüp gider, aynı duman geri toplanır"),
+        new("F18.2", "Yüzüklerin Efendisi", "Gölge Dünya Tıklaması: Yüzük", "Tek atış 0.9 sn: ikon her yerinden birden çözülüp yükselir, geri toplanır"),
+        new("F18.3", "Yüzüklerin Efendisi", "Gölge Dünya Tıklaması: Göz", "Tek atış 0.9 sn: ortada ateş yarığı açılır, ikon iki yana yanıp geri toplanır"),
         new("F19", "Tron", "Devre Çözülmesi", "Tek atış 0.9 sn: beyaz bir ışık darbesi ikonun kenarında iki yöne koşar, ikon koyu cama dönüp yalnızca kendi kenarlarından ince camgöbeği devre çizgileri kalır, sonra bir lazer düzlemi alttan yükselip ikonu yeniden kurar"),
     };
 
     /// <summary>The study shader an aura effect runs on the active icon, or null for the older effects.</summary>
     /// <summary>The texture a study reads through its third sampler: the White Tree's leaf atlas, else the ring's inscription.</summary>
-    internal static BitmapSource TextureFor(string? id) => id == "F12" ? LeafAtlas.Atlas : RingScript.Strip;
+    internal static BitmapSource TextureFor(string? id) => id == "F12" ? LeafAtlas.Atlas : IsSmoke(id) ? SmokeNoise.Texture : RingScript.Strip;
+
+    /// <summary><see cref="TextureFor"/> as the brush the dock's effect takes.</summary>
+    internal static ImageBrush BrushFor(string? id) => id == "F12" ? LeafAtlas.Brush : IsSmoke(id) ? SmokeNoise.Brush : RingScript.Brush;
+
+    // the Gölge Dünya studies: "F11.2" is F11 with SMOKE_STYLE 2
+    private static bool IsSmoke(string? id) => id is not null && id.Contains('.');
 
     internal static string? StudyFor(AuraEffect effect) => effect switch
     {
@@ -70,7 +81,7 @@ internal static class IconLab
         AuraEffect.Logogram => "S07",
         AuraEffect.CodeRain => "S08",
         AuraEffect.OneRing => "F01",
-        AuraEffect.Wraith => "F11",
+        AuraEffect.Wraith => $"F11.{(int)AuraSettings.WraithSmoke}",
         AuraEffect.Esper => "S11",
         AuraEffect.Multiverse => "S12",
         AuraEffect.WarmMass => "S13",
@@ -87,8 +98,11 @@ internal static class IconLab
     {
         var text = new StringBuilder();
         if (d3d11) text.Append("#define LAB_D3D11 1\n");
+        // the define goes first, as tools/compile-shaders.py puts it
+        var parts = id.Split('.');
+        if (parts.Length > 1) text.Append("#define SMOKE_STYLE ").Append(parts[1]).Append('\n');
         text.Append(Read("Floe.IconLab.Lab.Head.hlsl")).Append('\n');
-        text.Append(Read($"Floe.IconLab.{id}.hlsl")).Append('\n');
+        text.Append(Read($"Floe.IconLab.{parts[0]}.hlsl")).Append('\n');
         text.Append(Read("Floe.IconLab.Lab.Foot.hlsl"));
         return text.ToString();
     }
