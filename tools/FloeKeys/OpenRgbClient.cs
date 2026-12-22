@@ -15,7 +15,7 @@ public sealed record RgbKeyboard(int Index, string Name, bool IsKeyboard, string
 /// colours to it. Every frame waits for the server's answer to a small request sent right after it, so frames never
 /// pile up in the socket when the device is slower than the caller.
 /// </summary>
-public sealed class OpenRgbClient : IDisposable
+public sealed class OpenRgbClient : IDisposable, IKeyLights
 {
     private const uint Protocol = 3;
     private const uint RequestControllerCount = 0, RequestControllerData = 1, RequestProtocolVersion = 40, SetClientName = 50, RescanDevices = 140;
