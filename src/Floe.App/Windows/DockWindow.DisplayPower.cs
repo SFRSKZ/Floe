@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Floe.App.Services;
+using Floe.Core.Interop;
 
 namespace Floe.App.Windows;
 
@@ -84,6 +85,7 @@ public partial class DockWindow
             Performance.RestoreStartLevel();
             if (DwmDock) DwmTransparency.Apply(this);
             Reposition();
+            FitWindowToLayout();
             LeaveHover();
             // a visualizer that lost its GPU while the screen was away gets another go
             ApplyVisualizerState();
@@ -101,6 +103,29 @@ public partial class DockWindow
             Log($"display recover failed {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// Waking, the screen passes through 1024x768 at 100 % and back to its own scale. WPF draws at the right scale again,
+    /// but the window can keep the size and place of the passing one, and laying out does not mend it: Width and Left
+    /// have the values they had, so WPF sends Windows nothing. The dock stood there cut off at two thirds.
+    /// </summary>
+    private void FitWindowToLayout()
+    {
+        if (_source?.CompositionTarget is not { } target || !ScreenInput.TryGetWindowRect(_hwnd, out var real)) return;
+        var scale = target.TransformToDevice;
+        int left = (int)Math.Round(Left * scale.M11), top = (int)Math.Round(Top * scale.M22);
+        int width = (int)Math.Round(Width * scale.M11), height = (int)Math.Round(Height * scale.M22);
+        if (width <= 0 || height <= 0) return;
+        if (Math.Abs(real.Left - left) <= 2 && Math.Abs(real.Top - top) <= 2
+            && Math.Abs(real.Right - real.Left - width) <= 2 && Math.Abs(real.Bottom - real.Top - height) <= 2) return;
+
+        Log($"display recover: the window was {real.Left},{real.Top} {real.Right - real.Left}x{real.Bottom - real.Top}, its place is {left},{top} {width}x{height}");
+        const uint noZOrder = 0x4, noActivate = 0x10;
+        SetWindowPos(_hwnd, IntPtr.Zero, left, top, width, height, noZOrder | noActivate);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid powerSetting, int flags);

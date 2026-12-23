@@ -138,6 +138,8 @@ public partial class DockWindow
         else if (msg == 0x02E0) // WM_DPICHANGED - WPF has not applied the new DPI transform yet
         {
             Dispatcher.BeginInvoke(new Action(Reposition), DispatcherPriority.Render);
+            // and once it has settled, a look at whether the window took the new scale too
+            ScheduleDisplayRecover(TimeSpan.FromSeconds(1.5));
         }
 
         if (msg == TrayNotification.CallbackMessage)
