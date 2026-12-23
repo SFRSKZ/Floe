@@ -38,7 +38,8 @@ public sealed record VoiceSettings
         {
             if (Model.Length > 0) return Model;
             var own = Profiles.Shared(Path.Combine("models", "ggml-small-q5_1.bin"));
-            return File.Exists(own) ? own : KeptModel;
+            // with neither there, the card names the settings folder: that is where a model goes on any other PC
+            return File.Exists(own) || !File.Exists(KeptModel) ? own : KeptModel;
         }
     }
 
