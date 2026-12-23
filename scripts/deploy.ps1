@@ -21,5 +21,7 @@ if ($LASTEXITCODE -ne 0) { throw "shader prebuild failed" }
 dotnet build (Join-Path $root "src\Floe.App\Floe.App.csproj") -c $Configuration -r win-x64 --self-contained true "-p:OutDir=$install\" | Select-String -Pattern " error |Hata|Uyarı|Warn"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-Start-Process (Join-Path $install "FloeOne.exe")
+# through the shell, not as our own child: started from inside another app (Claude, an editor) the dock would be
+# closed along with that app when it updates or quits
+Start-Process explorer.exe ("`"" + (Join-Path $install "FloeOne.exe") + "`"")
 "Floe One running from $install"

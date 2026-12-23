@@ -414,7 +414,8 @@ public partial class DockWindow
             return;
         }
 
-        Log($"click {item.Name} -> activate failed for window {hwnd} (minimized={ScreenInput.IsWindowMinimized(hwnd)}), not relaunching");
+        Log($"click {item.Name} -> activate failed for window {hwnd} (minimized={ScreenInput.IsWindowMinimized(hwnd)}, {WindowActivator.Describe(hwnd)}), raised without focus");
+        WindowActivator.Raise(hwnd);
     }
 
     private void Bounce(IconSlot slot)
