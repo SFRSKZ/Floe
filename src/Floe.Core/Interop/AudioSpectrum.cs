@@ -610,7 +610,7 @@ public sealed class AudioSpectrum : IDisposable
     {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} {text}{Environment.NewLine}");
+            Floe.Core.Services.FloeLog.Write(text);
         }
         catch
         {

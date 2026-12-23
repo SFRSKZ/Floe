@@ -367,12 +367,15 @@ public partial class DockWindow
         if (!GlassSettings.Cyber && points.Count >= 2)
         {
             _shapeFigure.StartPoint = points[0];
-            var segmentPoints = _shapeSegment.Points;
-            segmentPoints.Clear();
+            // handed over whole: added one by one, each of the ~400 points told every layer that uses the shape
+            var segmentPoints = new PointCollection(points.Count);
             for (var i = 1; i < points.Count; i++)
             {
                 segmentPoints.Add(points[i]);
             }
+
+            segmentPoints.Freeze();
+            _shapeSegment.Points = segmentPoints;
         }
 
         UpdateGlassShape();

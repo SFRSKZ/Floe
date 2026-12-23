@@ -831,7 +831,7 @@ internal sealed class VisualizerWindow : Window
 
     private static void GpuLog(string line)
     {
-        try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} {line}{Environment.NewLine}"); }
+        try { Floe.Core.Services.FloeLog.Write(line); }
         catch { }
     }
 

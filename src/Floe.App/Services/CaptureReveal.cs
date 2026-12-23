@@ -164,7 +164,9 @@ internal static class CaptureReveal
         {
             if (!IsWindowVisible(hwnd)) return true;
             title.Clear();
-            if (GetWindowText(hwnd, title, title.Capacity) == 0) return true;
+            // GetWindowText on a window of this process sends it a message and waits for the thread it belongs to; a busy
+            // GPU layer froze the dock that way. This one reads the title Windows itself keeps and never waits.
+            if (InternalGetWindowText(hwnd, title, title.Capacity) == 0) return true;
             var text = title.ToString();
             if (!SnipToolbarTitles.Any(t => text.Equals(t, StringComparison.OrdinalIgnoreCase))) return true;
             GetWindowThreadProcessId(hwnd, out var pid);
@@ -186,7 +188,7 @@ internal static class CaptureReveal
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int count);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int InternalGetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int count);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
     [DllImport("user32.dll")] private static extern bool AddClipboardFormatListener(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);

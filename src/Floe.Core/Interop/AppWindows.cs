@@ -128,6 +128,13 @@ public static class AppWindows
                 return true;
             }
 
+            // our own windows go first: asking one for its title waits for the thread it belongs to
+            GetWindowThreadProcessId(hWnd, out var processId);
+            if (processId == selfProcessId)
+            {
+                return true;
+            }
+
             var exStyle = GetWindowLongPtr(hWnd, GwlExStyle).ToInt64();
             if ((exStyle & WsExToolWindow) != 0
                 || (GetWindow(hWnd, GwOwner) != IntPtr.Zero && (exStyle & WsExAppWindow) == 0))
@@ -149,12 +156,6 @@ public static class AppWindows
 
             DwmGetWindowAttribute(hWnd, DwmwaCloaked, out var cloaked, sizeof(int));
             if (cloaked != 0)
-            {
-                return true;
-            }
-
-            GetWindowThreadProcessId(hWnd, out var processId);
-            if (processId == selfProcessId)
             {
                 return true;
             }

@@ -32,6 +32,8 @@ public sealed class PacedClock
     private readonly bool _everyFrameWhileDockAnimates;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private DispatcherTimer? _timer;
+    private PreciseTimer? _precise;
+    private double _preciseRate;
     private bool _frameHooked;
     private bool _running;
     private double _lastTick = double.NegativeInfinity;
@@ -81,6 +83,25 @@ public sealed class PacedClock
         UseTimer(false);
     }
 
+    private double _idleFps;
+
+    /// <summary>
+    /// A faster idle pace than <see cref="Performance.AmbientFps"/> for content that visibly drags at it (smoke); 0
+    /// keeps the ambient one. Only the full level grants it.
+    /// </summary>
+    public double IdleFps
+    {
+        get => _idleFps;
+        set
+        {
+            if (_idleFps == value) return;
+            _idleFps = value;
+            if (_running) Sync();
+        }
+    }
+
+    private double IdleRate => _idleFps > 0 && Performance.Level == PerformanceLevel.Full ? _idleFps : Performance.AmbientFps;
+
     /// <summary>
     /// Picks the tick source: the dock's own frames while it animates, a background timer while it
     /// rests, and nothing when the level holds idle decoration still.
@@ -89,8 +110,8 @@ public sealed class PacedClock
     {
         bool animate = VisualizerPacing.DockAnimating && Performance.AmbientMotion;
         UseFrames(animate);
-        // AmbientFps 0 means no idle ticks at all: the content keeps its last frame.
-        UseTimer(!animate && Performance.AmbientFps > 0);
+        // an idle rate of 0 means no idle ticks at all: the content keeps its last frame.
+        UseTimer(!animate && IdleRate > 0);
     }
 
     private void UseFrames(bool on)
@@ -114,7 +135,17 @@ public sealed class PacedClock
 
     private void UseTimer(bool on)
     {
-        if (!on)
+        // a pace past 30 needs a finer timer than the dispatcher's
+        double rate = on ? IdleRate : 0;
+        double fine = rate > 30 ? rate : 0;
+        if (fine != _preciseRate)
+        {
+            _precise?.Dispose();
+            _precise = fine > 0 ? PreciseTimer.Start(Dispatcher.CurrentDispatcher, fine, () => AmbientTick(_clock.Elapsed.TotalSeconds)) : null;
+            _preciseRate = _precise is null ? 0 : fine;
+        }
+
+        if (!on || _precise is not null)
         {
             _timer?.Stop();
             return;
@@ -127,7 +158,9 @@ public sealed class PacedClock
         }
 
         // a level change keeps the timer, only its pace moves
-        var interval = TimeSpan.FromSeconds(1 / Performance.AmbientFps);
+        // without a fine timer: Windows wakes this one on its ~15.6 ms beat and always late, so a fast pace asks for
+        // less than a beat and AmbientTick holds it to the rate
+        var interval = IdleRate > 30 ? TimeSpan.FromMilliseconds(10) : TimeSpan.FromSeconds(1 / IdleRate);
         if (_timer.Interval != interval)
         {
             _timer.Interval = interval;
@@ -169,8 +202,10 @@ public sealed class PacedClock
     /// <summary>Idle pace: <see cref="Performance.AmbientFps"/>, skipped while a visualizer repaints.</summary>
     private void AmbientTick(double now)
     {
-        double fps = Performance.AmbientFps;
-        if (!_running || fps <= 0 || now - _lastVisualizerRepaint <= VisualizerQuietSeconds || now - _lastTick < 1 / fps)
+        double fps = IdleRate;
+        // a fast pace is kept by its timer; a beat close behind a late one still counts, or every late one costs two
+        double gap = fps > 30 ? .5 / fps : 1 / fps;
+        if (!_running || fps <= 0 || now - _lastVisualizerRepaint <= VisualizerQuietSeconds || now - _lastTick < gap)
         {
             return;
         }

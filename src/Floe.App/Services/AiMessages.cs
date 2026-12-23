@@ -96,8 +96,12 @@ public static class AiMessages
                 _listener = listener;
             }
 
-            var toasts = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
-            var fresh = new List<UserNotification>();
+            // read off the UI thread: the calls into the notification service held the dock up for ~9 ms every time
+            var source = _listener;
+            var toasts = await Task.Run(async () =>
+                (await source.GetNotificationsAsync(NotificationKinds.Toast)).Select(t => (Toast: t, t.Id, Time: t.CreationTime)).ToList());
+            if (_timer is null) return; // turned off meanwhile
+            var fresh = new List<(UserNotification Toast, uint Id, DateTimeOffset Time)>();
             foreach (var toast in toasts)
             {
                 if (Seen.Add(toast.Id) && _primed) fresh.Add(toast);
@@ -105,9 +109,9 @@ public static class AiMessages
 
             // what is already in the action centre when the dock starts is old news
             _primed = true;
-            foreach (var toast in fresh.OrderBy(t => t.CreationTime))
+            foreach (var (toast, _, _) in fresh.OrderBy(t => t.Time))
             {
-                if (await ToMessageAsync(toast) is { } message) Arrived?.Invoke(message);
+                if (await Task.Run(() => ToMessageAsync(toast)) is { } message) Arrived?.Invoke(message);
             }
         }
         catch (Exception ex)
@@ -160,7 +164,7 @@ public static class AiMessages
 
     private static void Log(string message)
     {
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} {message}{Environment.NewLine}"); }
+        try { Floe.Core.Services.FloeLog.Write(message); }
         catch { /* the log is a courtesy */ }
     }
 }

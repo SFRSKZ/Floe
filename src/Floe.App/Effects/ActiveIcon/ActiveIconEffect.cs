@@ -87,6 +87,9 @@ public sealed class ActiveIconEffect : ShaderEffect
             // re-evaluated even for the same id: a study that was still compiling falls back to neon
             // until it is ready, and the next aura pass must pick the finished shader up
             _study = value;
+            // the unseen world's smoke drifts all the time, and dropping from the monitor's rate to the ambient one
+            // the moment the dock rests is plain to see
+            _clock.IdleFps = value is not null && value.StartsWith("F11.", StringComparison.Ordinal) ? SmokeFps : 0;
             PixelShader = value is null ? Shader.Value : StudyShader(value) ?? Shader.Value;
             if (value is not null) RequestStudy(value);
         }
@@ -128,6 +131,9 @@ public sealed class ActiveIconEffect : ShaderEffect
     public static readonly DependencyProperty PullProperty = Register(nameof(Pull), 0.0, 7);
     public double Pull { get => (double)GetValue(PullProperty); set => SetValue(PullProperty, value); }
 
+    /// <summary>The unseen world's smoke while the dock rests, on the icon and round the dock.</summary>
+    public const double SmokeFps = 60;
+
     private readonly PacedClock _clock;
     private double _lastTime = double.NegativeInfinity;
     private double _startedAt = double.NaN;
@@ -141,12 +147,14 @@ public sealed class ActiveIconEffect : ShaderEffect
             // the glass ripples move, and need twice that to glide
             // the film studies move all the time (rain, rings, light walls): they need a smooth rate
             double fps = Math.Min(_study is not null ? 30 : Mode >= 0.5 ? 24 : 12, Performance.AmbientFps);
-            if (!VisualizerPacing.DockAnimating && (fps <= 0 || now - _lastTime < 1.0 / fps))
+            // the unseen world's smoke is held to its own rate by the clock (see Study)
+            if (!VisualizerPacing.DockAnimating && (fps <= 0 || (_clock!.IdleFps <= 0 && now - _lastTime < 1.0 / fps)))
             {
                 return;
             }
 
             _lastTime = now;
+            FpsLog.Tick("ActiveIcon " + (_study ?? "neon"));
             if (double.IsNaN(_startedAt)) _startedAt = now;
             // capped: only the first second matters, and a small number keeps its precision
             Age = Math.Min(now - _startedAt, 60.0);

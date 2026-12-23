@@ -247,7 +247,7 @@ public static class GlassSettings
             double ms = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             if (ms > 150)
             {
-                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} slow {name} {ms:F0}ms{Environment.NewLine}"); }
+                try { Floe.Core.Services.FloeLog.Write($"slow {name} {ms:F0}ms"); }
                 catch { /* logging must never throw */ }
             }
         }

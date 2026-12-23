@@ -97,8 +97,7 @@ public partial class DockWindow
     {
         try
         {
-            var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "floe.log");
-            System.IO.File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss} {message}{Environment.NewLine}");
+            Floe.Core.Services.FloeLog.Write(message);
         }
         catch
         {

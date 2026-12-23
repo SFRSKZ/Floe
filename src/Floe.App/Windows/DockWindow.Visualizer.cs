@@ -113,6 +113,19 @@ public partial class DockWindow
     private void ApplyVisualizerState()
     {
         HangWatch.Mark("visualizer state");
+        try
+        {
+            ApplyVisualizerStateCore();
+        }
+        finally
+        {
+            // the poll runs every 1.5 s: left standing, its mark was named for every freeze, whatever caused it
+            HangWatch.Mark("after visualizer state");
+        }
+    }
+
+    private void ApplyVisualizerStateCore()
+    {
         // without music the looks play on a calm made-up spectrum
         IdleDream.Active = _visualizerRunning && !_musicPlaying && GlassSettings.IdleShow == IdleShow.Animation;
         if (!_visualizerRunning && _visualizerWindow is null)

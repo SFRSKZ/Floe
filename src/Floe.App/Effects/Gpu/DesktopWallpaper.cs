@@ -318,7 +318,7 @@ internal sealed class DesktopWallpaper : IDisposable
     {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} {line}{Environment.NewLine}");
+            Floe.Core.Services.FloeLog.Write(line);
         }
         catch
         {

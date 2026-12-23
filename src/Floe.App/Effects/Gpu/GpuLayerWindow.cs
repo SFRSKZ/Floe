@@ -702,6 +702,7 @@ internal sealed class GpuLayerWindow : IDisposable
     private void DrawFrame(float dt)
     {
         if (_swapChain is null || _renderTarget is null || _context is null) return;
+        FpsLog.Tick(_scene.GetType().Name);
         TakePendingScene();
 
         _frame.Dt = dt;
@@ -1116,7 +1117,7 @@ internal sealed class GpuLayerWindow : IDisposable
         if (_logged) return;
         _logged = true;
         Debug.WriteLine($"[Floe.Gpu] {exception}");
-        try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} gpu error {exception.GetType().Name}: {exception.Message}{Environment.NewLine}"); }
+        try { Floe.Core.Services.FloeLog.Write($"gpu error {exception.GetType().Name}: {exception.Message}"); }
         catch { }
     }
 

@@ -84,7 +84,9 @@ public partial class DockWindow
             Log($"edge smoke: {style}");
         }
 
-        _smokeLayer.Fps = EffectiveBulge > .05 ? 60 : Math.Min(30, Performance.AmbientFps);
+        // the same pace resting as under the pointer: a drop is plain to see in smoke. It is a layer of its own, so
+        // the rest of the dock is not drawn any faster for it
+        _smokeLayer.Fps = EffectiveBulge > .05 || Performance.Level == PerformanceLevel.Full ? Effects.ActiveIcon.ActiveIconEffect.SmokeFps : Math.Min(30, Performance.AmbientFps);
         FollowEdgeSmoke();
         if (show != _smokeShown)
         {

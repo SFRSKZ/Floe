@@ -157,7 +157,7 @@ internal static class ShaderCompiler
     internal static void Log(string message)
     {
         Trace.TraceError($"MetalRim: {message}");
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:O} MetalRim: {message}{Environment.NewLine}"); }
+        try { Floe.Core.Services.FloeLog.Write($"MetalRim: {message}"); }
         catch { /* Diagnostics must never terminate the dock. */ }
     }
 

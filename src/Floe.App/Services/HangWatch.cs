@@ -108,7 +108,7 @@ public static class HangWatch
     {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "floe.log"), $"{DateTime.Now:HH:mm:ss} [{Tag} {Pid}] {line}{Environment.NewLine}");
+            Floe.Core.Services.FloeLog.Write($"[{Tag} {Pid}] {line}");
         }
         catch
         {
