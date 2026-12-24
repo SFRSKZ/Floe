@@ -336,6 +336,7 @@ public partial class DockWindow
             image.Opacity = cyber ? 1 : 0.82;
         }
 
+        PaintNetwork();
         _cyberSettings.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
         _settingsGlyph.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
         if (cyber)

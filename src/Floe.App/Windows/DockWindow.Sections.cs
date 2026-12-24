@@ -133,6 +133,7 @@ public partial class DockWindow
         _clockLayer.Children.Add(_quickSettings);
         _clockLayer.Children.Add(_showDesktop);
         InitializeTray();
+        InitializeNetwork();
 
         _mediaTimer.Tick += async (_, _) => await PollMediaAsync();
         _mediaTimer.Start();
@@ -714,9 +715,12 @@ public partial class DockWindow
         Canvas.SetTop(_weather, RestTop + ((RestBarHeight - _weather.Height) / 2));
         if (!vertical) x += WeatherWidth;
 
-        // the ^ for the background apps sits before the clock, as Windows has it
+        // the ^ for the background apps sits before the clock, as Windows has it, with the network under it
         Canvas.SetLeft(_tray, x);
-        Canvas.SetTop(_tray, RestTop + ((RestBarHeight - StartWidth) / 2));
+        Canvas.SetTop(_tray, RestTop + 3);
+        // the cyber docks' weather text comes closer: there it moves right and passes under the divider's warning light
+        Canvas.SetLeft(_network, x + ((TrayWidth - NetworkWidth) / 2) + (GlassSettings.Cyber ? 3 : 0));
+        Canvas.SetTop(_network, RestTop + 3 + TrayHeight + (GlassSettings.Cyber ? 2 : 0));
         x += TrayWidth;
 
         _clockX = x + (ClockGap / 2);
