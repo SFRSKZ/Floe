@@ -12,10 +12,9 @@ namespace Floe.App.Windows;
 public partial class DockWindow
 {
     private const double TrayWidth = 28;
-    private const double TrayHeight = 28;
     private const double TrayGlyph = 22;
 
-    private readonly Grid _tray = new() { Width = TrayWidth, Height = TrayHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+    private readonly Grid _tray = new() { Width = TrayWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private TrayWindow? _trayWindow;
     private DateTime _trayClosed = DateTime.MinValue;
 

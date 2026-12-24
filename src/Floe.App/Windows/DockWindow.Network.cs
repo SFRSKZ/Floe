@@ -3,23 +3,21 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using Floe.App.Services;
-using Floe.Core.Interop;
 using Floe.Core.Services;
 
 namespace Floe.App.Windows;
 
-/// <summary>The network under the ^: a left click opens the Windows quick settings, a right click the network settings.</summary>
+/// <summary>The network, upright between the clock and the gear: a right click opens the network settings.</summary>
 public partial class DockWindow
 {
-    // wider than its slot: the gaps on both sides are its own, so the dock does not grow for it
-    private const double NetworkWidth = 34;
-    private const double NetworkHeight = 30;
+    // wider than its gap: the clock and the gear leave room on both sides, so the dock does not grow for it
+    private const double NetworkWidth = 22;
+    private const double NetworkHeight = 44;
 
-    private readonly Grid _network = new() { Width = NetworkWidth, Height = NetworkHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand };
-    private readonly NetworkGlyph _networkGlyph = new(NetworkWidth);
+    private readonly Grid _network = new() { Width = NetworkWidth, Height = NetworkHeight, Background = Brushes.Transparent };
+    private readonly NetworkGlyph _networkGlyph = new(NetworkHeight);
     private NetworkMonitor? _networkMonitor;
 
     private void InitializeNetwork()
@@ -30,11 +28,6 @@ public partial class DockWindow
         _network.Children.Add(_networkGlyph);
         _network.MouseEnter += (_, _) => AnimateGlyph(scale, _networkGlyph, 1.1, 1);
         _network.MouseLeave += (_, _) => AnimateGlyph(scale, _networkGlyph, 1, 1);
-        _network.MouseLeftButtonUp += (_, _) =>
-        {
-            var center = _network.PointToScreen(new Point(NetworkWidth / 2, NetworkHeight / 2));
-            QuickSettings.OpenAt((int)Math.Round(center.X));
-        };
         _networkGlyph.Awake = () => !_fullscreenHidden && !_trayHidden && !FxAsleep;
         _clockLayer.Children.Add(_network);
 
@@ -76,16 +69,16 @@ public partial class DockWindow
         var look = CyberLook.Current;
         if (Product.Br)
         {
-            _networkGlyph.Paint(NetworkGlyphStyle.Br, CyberLook.Readable(look.Accent, look.Body), Color.FromRgb(0xFF, 0x4A, 0x2A), CyberLook.Readable(look.Strip, look.Body), look.Body);
+            _networkGlyph.Paint(NetworkGlyphStyle.Br, CyberLook.Readable(look.Accent, look.Body), Color.FromRgb(0xFF, 0x4A, 0x2A), CyberLook.Readable(look.Strip, look.Body));
         }
         else if (GlassSettings.Cyber)
         {
-            _networkGlyph.Paint(NetworkGlyphStyle.Cyber, look.Ink, CyberLook.Readable(look.Accent, look.Body), look.Ink, look.Body);
+            _networkGlyph.Paint(NetworkGlyphStyle.Cyber, look.Ink, CyberLook.Readable(look.Accent, look.Body), look.Ink);
         }
         else
         {
             var ink = LitPlateInk() ?? Colors.White;
-            _networkGlyph.Paint(NetworkGlyphStyle.Glass, ink, Color.FromRgb(0xFF, 0xC5, 0x3D), ink, Colors.Black);
+            _networkGlyph.Paint(NetworkGlyphStyle.Glass, ink, Color.FromRgb(0xFF, 0xC5, 0x3D), ink);
         }
     }
 

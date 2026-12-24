@@ -16,25 +16,26 @@ public enum NetworkGlyphStyle
 }
 
 /// <summary>
-/// The network as one live line: a wave as tall as the signal on Wi-Fi, a taut cable with a burst running to its plug
-/// on Ethernet, two loose ends when the link is gone. Drawn on an 80 x 48 board, scaled to the element.
+/// The network as one live line: a wave as tall as the signal on Wi-Fi, a taut cable with a burst running down it
+/// on Ethernet, two loose ends when the link is gone. Drawn on an 80 x 52 board
+/// that is turned upright: the line runs down.
 /// </summary>
 public sealed class NetworkGlyph : FrameworkElement
 {
-    private const double BoardWidth = 80, BoardHeight = 48, Middle = 26;
-    private static readonly double[] Heights = { 0, 4, 10, 14, 18 };
+    private const double BoardWidth = 80, Middle = 26;
+    private static readonly double[] Heights = { 0, 3.5, 8, 11.5, 15 };
 
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Dictionary<(Color, double, bool), Pen> _pens = new();
     private NetworkState _state = new(NetworkLink.Ethernet, true, true);
     private NetworkGlyphStyle _style;
-    private Color _ink = Colors.White, _alert = Colors.Orange, _wave = Colors.White, _body = Colors.Black;
+    private Color _ink = Colors.White, _alert = Colors.Orange, _wave = Colors.White;
 
-    public NetworkGlyph(double width)
+    public NetworkGlyph(double length)
     {
-        Width = width;
-        Height = width * BoardHeight / BoardWidth;
+        Width = length / 2;
+        Height = length;
         IsHitTestVisible = false;
         _timer.Tick += (_, _) => Tick();
         Loaded += (_, _) => UpdateMotion();
@@ -59,9 +60,9 @@ public sealed class NetworkGlyph : FrameworkElement
         }
     }
 
-    public void Paint(NetworkGlyphStyle style, Color ink, Color alert, Color wave, Color body)
+    public void Paint(NetworkGlyphStyle style, Color ink, Color alert, Color wave)
     {
-        (_style, _ink, _alert, _wave, _body) = (style, ink, alert, wave, body);
+        (_style, _ink, _alert, _wave) = (style, ink, alert, wave);
         _pens.Clear();
         InvalidateVisual();
     }
@@ -95,7 +96,8 @@ public sealed class NetworkGlyph : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         var t = Still ?? _clock.Elapsed.TotalSeconds;
-        dc.PushTransform(new ScaleTransform(ActualWidth / BoardWidth, ActualHeight / BoardHeight));
+        var scale = ActualHeight / BoardWidth;
+        dc.PushTransform(new MatrixTransform(0, scale, -scale, 0, (ActualWidth / 2) + (Middle * scale), 0));
         if (_state.Link == NetworkLink.Wifi) DrawWifi(dc, t);
         else DrawCable(dc, t);
         dc.Pop();
@@ -147,76 +149,51 @@ public sealed class NetworkGlyph : FrameworkElement
     private void DrawCable(DrawingContext dc, double t)
     {
         bool cyber = _style == NetworkGlyphStyle.Cyber;
+        double width = cyber ? 3.6 : 2.6;
         if (!_state.Connected)
         {
             if (cyber)
             {
                 var jump = Snap(9 * Math.Sin(Math.Floor(t * 6) * 1.7));
-                Ghosted(dc, Stairs(0, 20, x => Middle + (x > 9 ? jump : 0)));
+                Ghosted(dc, Stairs(3, 28, x => Middle + (x > 16 ? jump : 0)));
             }
             else
             {
                 // the loose end shivers, in bursts
                 var shake = Math.Sin(t * 2.3) > .2 ? 4.0 : .6;
-                Stroke(dc, Curve(0, 20, 1, x => Middle + (Math.Pow(x / 20, 3) * (3 + (shake * Math.Sin((t * 17) + (x * .9)))))), _ink, 2.6);
+                Stroke(dc, Curve(3, 28, 1, x => Middle + (Math.Pow((x - 3) / 25, 3) * (3 + (shake * Math.Sin((t * 17) + (x * .9)))))), _ink, width);
             }
-            dc.PushOpacity(.6);
-            Stroke(dc, Line(42, 50), _ink, cyber ? 3.6 : 2.6);
-            Plug(dc, _ink);
-            Contacts(dc);
+            dc.PushOpacity(.55);
+            Stroke(dc, Line(52, 77), _ink, width);
             dc.Pop();
-            Cross(dc, 31);
+            Cross(dc, 40);
             return;
         }
 
         if (!_state.Online)
         {
             dc.PushOpacity(.6);
-            Stroke(dc, Line(0, 50), _ink, cyber ? 3.6 : 2.6);
+            Stroke(dc, Line(3, 60), _ink, width);
             dc.Pop();
-            Plug(dc, _alert);
-            Bang(dc, 63, cyber ? _body : _alert);
+            Bang(dc, 73, _alert);
             return;
         }
 
-        // the burst: a short wave that runs along the cable into the plug, then a pause
-        var at = ((t * 26) % 84) - 16;
-        double Burst(double x) => Math.Exp(-((x - at) * (x - at)) / 70) * Math.Min(1, (50 - x) / 8);
-        if (cyber) Ghosted(dc, Stairs(0, 50, x => Middle - Snap(11 * Math.Sin((x - at) * .65) * Burst(x))));
-        else Stroke(dc, Curve(0, 50, 1, x => Middle - (10 * Math.Sin((x - at) * .62) * Burst(x))), _ink, 2.6);
-        Plug(dc, _ink);
-        Contacts(dc);
-    }
-
-    // the plug from the side: its latch above, the contacts at the front; the latch takes the alert colour
-    private void Plug(DrawingContext dc, Color latch)
-    {
-        if (_style == NetworkGlyphStyle.Cyber)
-        {
-            dc.DrawGeometry(Solid(_ink), null, Path(true, (49, 14), (72, 14), (78, 20), (78, 38), (55, 38), (49, 32)));
-            dc.DrawGeometry(Solid(latch), null, Path(true, (52, 14), (56, 7.5), (67, 7.5), (67, 14)));
-            return;
-        }
-        double round = _style == NetworkGlyphStyle.Glass ? 5 : 1.2;
-        var box = new RectangleGeometry(new Rect(49, 14.5, 28.5, 23), round, round);
-        dc.PushOpacity(.13);
-        dc.DrawGeometry(Solid(_ink), null, box);
-        dc.Pop();
-        Stroke(dc, box, _ink, 2.4);
-        Stroke(dc, Path(false, (54, 14.5), (57.5, 9), (67.5, 9)), _ink, 2.4);
-    }
-
-    private void Contacts(DrawingContext dc)
-    {
-        var pen = Pen(_style == NetworkGlyphStyle.Cyber ? _body : _ink, 2.4);
-        foreach (var y in new[] { 20.5, 26, 31.5 }) dc.DrawLine(pen, new Point(63, y), new Point(72.5, y));
+        // the burst: a short wave that runs down the cable, then a pause
+        var at = ((t * 30) % 125) - 20;
+        double Burst(double x) => Math.Exp(-((x - at) * (x - at)) / 90) * Math.Clamp(Math.Min(x - 3, 77 - x) / 8, 0, 1);
+        if (cyber) Ghosted(dc, Stairs(3, 77, x => Middle - Snap(12 * Math.Sin((x - at) * .35) * Burst(x))));
+        else Stroke(dc, Curve(3, 77, 1, x => Middle - (12 * Math.Sin((x - at) * .56) * Burst(x))), _ink, width);
     }
 
     private void Bang(DrawingContext dc, double x, Color color)
     {
+        // the board is turned: the mark turns back to be read
         var pen = Pen(color, 3.8, flat: true);
-        dc.DrawLine(pen, new Point(x, 17.5), new Point(x, 27));
-        dc.DrawLine(pen, new Point(x, 30.5), new Point(x, 34));
+        dc.PushTransform(new RotateTransform(-90, x, Middle));
+        dc.DrawLine(pen, new Point(x, 17.75), new Point(x, 27.25));
+        dc.DrawLine(pen, new Point(x, 30.75), new Point(x, 34.25));
+        dc.Pop();
     }
 
     private void Cross(DrawingContext dc, double x)
