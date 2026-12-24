@@ -27,7 +27,8 @@ namespace Floe.App.Services;
 public sealed class GpuBackdropCapture : IDisposable
 {
     private const int PoolBuffers = 2;
-    private const int IdleIntervalMs = 33;
+    // a dock out of sight this long lets go of the screen; Windows copies every frame of it for an open capture
+    private const double HiddenSeconds = 2;
     private const int PollIntervalMs = 100;
     private const float MaxRadius = 40;
     private const int NrOfFloats = 16;
@@ -94,6 +95,16 @@ public sealed class GpuBackdropCapture : IDisposable
     public bool Fine { get => _fine; set => _fine = value; }
 
     private volatile bool _fine;
+
+    /// <summary>A moving light plays behind the glass: it is seen only through these pictures, so they come quicker.</summary>
+    public bool Lit { get => _lit; set => _lit = value; }
+
+    private volatile bool _lit;
+
+    // the newest frame, waiting for its turn: dropped instead, the last change on the screen would never reach the glass
+    private Direct3D11CaptureFrame? _held;
+    private int _waitMs = PollIntervalMs;
+    private long _hiddenSince;
 
     private GpuBackdropCapture(Window window, IntPtr hwnd, Action<byte[], int, int, int> present, Func<bool>? isActive, Func<double> blurRadiusPx)
     {
@@ -248,6 +259,7 @@ public sealed class GpuBackdropCapture : IDisposable
 
     private void CloseCapture()
     {
+        DropHeld();
         if (_pool is not null)
         {
             try
@@ -330,7 +342,7 @@ public sealed class GpuBackdropCapture : IDisposable
         {
             try
             {
-                _wake.WaitOne(PollIntervalMs);
+                _wake.WaitOne(_waitMs);
             }
             catch (Exception)
             {
@@ -353,34 +365,65 @@ public sealed class GpuBackdropCapture : IDisposable
         }
     }
 
+    private void DropHeld()
+    {
+        try { _held?.Dispose(); }
+        catch (Exception) { /* its pool is already gone */ }
+        _held = null;
+    }
+
     private void Pump()
     {
+        _waitMs = PollIntervalMs;
+        if (!IsWindowVisible(_hwnd))
+        {
+            if (_hiddenSince == 0) _hiddenSince = Stopwatch.GetTimestamp();
+            if (_pool is not null && Stopwatch.GetElapsedTime(_hiddenSince).TotalSeconds > HiddenSeconds)
+            {
+                CloseCapture();
+                Floe.Core.Services.FloeLog.Write("glass: the dock is hidden, screen capture closed");
+            }
+            return;
+        }
+
+        _hiddenSince = 0;
         var monitor = ScreenInput.GetMonitorForWindow(_hwnd);
         var pool = _pool;
         if (pool is null || _itemClosed || monitor != _monitor)
         {
             // a new monitor, a closed item or a failed first attempt: build the capture again
+            bool closed = pool is null;
             RebuildCapture(monitor);
+            if (closed) Floe.Core.Services.FloeLog.Write("glass: screen capture open again");
             return;
         }
 
         // the pool keeps two buffers; only the newest frame matters, the rest has to be drained
-        Direct3D11CaptureFrame? frame = null;
         Direct3D11CaptureFrame? next;
         while ((next = pool.TryGetNextFrame()) is not null)
         {
-            frame?.Dispose();
-            frame = next;
+            DropHeld();
+            _held = next;
         }
 
-        if (frame is null)
+        if (_held is null)
         {
             return;
         }
 
+        double early = Performance.BackdropInterval(_isActive?.Invoke() ?? false, _lit) - Stopwatch.GetElapsedTime(_lastPresent).TotalMilliseconds;
+        if (early > 0)
+        {
+            // looked at again soon even while it waits: the dock may start to move, and then it is due at once
+            _waitMs = Math.Clamp((int)Math.Ceiling(early), 1, PollIntervalMs);
+            return;
+        }
+
+        var frame = _held;
+        _held = null;
         using (frame)
         {
-            if (BackdropCapture.Frozen || !IsWindowVisible(_hwnd))
+            if (BackdropCapture.Frozen)
             {
                 return;
             }
@@ -400,14 +443,7 @@ public sealed class GpuBackdropCapture : IDisposable
                 return;
             }
 
-            var active = _isActive?.Invoke() ?? false;
-            long now = Stopwatch.GetTimestamp();
-            if (!active && (now - _lastPresent) * 1000.0 / Stopwatch.Frequency < IdleIntervalMs)
-            {
-                return;
-            }
-
-            _lastPresent = now;
+            _lastPresent = Stopwatch.GetTimestamp();
             Render(frame);
         }
     }
@@ -579,7 +615,8 @@ public sealed class GpuBackdropCapture : IDisposable
             if (!_pending && !_dispatcher.HasShutdownStarted)
             {
                 _pending = true;
-                _dispatcher.BeginInvoke(DispatcherPriority.Render, _presentLatest);
+                // with the rest of what moves in the dock's window, so it is drawn once for both
+                Floe.App.Effects.Visualizer.DecorBeat.Post(_dispatcher, _presentLatest);
             }
         }
 

@@ -164,6 +164,8 @@ public partial class DockWindow
 
     private void OnWeatherCityChanged() => _ = RefreshWeatherAsync();
 
+    private readonly StackPanel _mediaButtons = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
     private void BuildMedia()
     {
         _media.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -182,7 +184,8 @@ public partial class DockWindow
         Grid.SetColumn(_mediaText, 0);
         _media.Children.Add(_mediaText);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, LayoutTransform = _mediaButtonsScale };
+        var buttons = _mediaButtons;
+        buttons.LayoutTransform = _mediaButtonsScale;
         _mediaButtonsScale.ScaleX = _mediaButtonsScale.ScaleY = MediaButtonScale;
         buttons.Children.Add(GlyphButton(MediaGlyph("previous", 20), MediaButton, () => _ = MediaService.PreviousAsync()));
         _playGlyph.Source = MediaGlyphSource("play", 22);
@@ -265,7 +268,8 @@ public partial class DockWindow
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(_weatherTemp);
         text.Children.Add(_weatherPlace);
-        _weather.Children.Add(_weatherIcon);
+        _weatherIconHost.Children.Add(_weatherIcon);
+        _weather.Children.Add(_weatherIconHost);
         _weather.Children.Add(text);
     }
 

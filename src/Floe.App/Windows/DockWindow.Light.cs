@@ -22,6 +22,10 @@ public partial class DockWindow
     private DispatcherTimer? _lightTimer;
     private DateTime _lightFailed = DateTime.MinValue;
     private bool _lightShown;
+    // the still light of the lite level: it plays until here, then holds its picture
+    private DateTime _lightSettled = DateTime.MinValue;
+    private DockOutline? _lightOutline;
+    private Int32Rect _lightPixels;
 
     /// <summary>The window the visualizer goes under: the light keeps its place between it and the dock.</summary>
     /// <remarks>A new light is born on top of everything and moves under the dock on its own thread: until it is there,
@@ -43,7 +47,18 @@ public partial class DockWindow
         };
     }
 
-    private void OnLightSettingChanged() => Dispatcher.BeginInvoke(ApplyLight);
+    private void OnLightSettingChanged() => Dispatcher.BeginInvoke(() =>
+    {
+        SettleLight();
+        ApplyLight();
+    });
+
+    // a light that holds still plays a moment first, so it has faded in and taken on a change
+    private void SettleLight()
+    {
+        _lightSettled = DateTime.UtcNow + TimeSpan.FromSeconds(1.5);
+        PaceLight();
+    }
 
     private void ApplyLight()
     {
@@ -94,6 +109,7 @@ public partial class DockWindow
         if (show != _lightShown)
         {
             _lightShown = show;
+            SettleLight();
             _lightLayer.SetRunning(show);
             if (show)
             {
@@ -116,6 +132,9 @@ public partial class DockWindow
     // a tube has to stay on the swell while it moves, so then it is drawn at the full rate, not at the animating dock's half
     private void PaceLight()
     {
+        bool still = !Performance.AmbientMotion && DateTime.UtcNow > _lightSettled;
+        if (_backdropCapture is GpuBackdropCapture capture) capture.Lit = _lightShown && !still;
+        if (_lightLayer is { } held) held.OnDemand = still;
         if (_lightLayer is { } layer && _lightScene is { } scene) layer.Fps = DockLightScene.Fine(_lightKind) && EffectiveBulge > .05 ? 60 : scene.Quiet ? 24 : 0;
     }
 
@@ -148,6 +167,11 @@ public partial class DockWindow
             if (scene is DockLightScene inside) inside.Start = _startDivider.IsVisible ? (float)(Canvas.GetLeft(_startDivider) + (_startDivider.Width / 2) - _capsuleLeft - .5) : 0;
             if (DockLightScene.Fine(_lightKind)) PaceLight();
             layer.Place(pixels, pixels.Height / (room + RestBarHeight), _hwnd);
+            // a held light is drawn again only when the capsule moves
+            if (scene.Dock == _lightOutline && pixels == _lightPixels) return;
+            _lightOutline = scene.Dock;
+            _lightPixels = pixels;
+            if (layer.OnDemand) layer.RequestFrame();
         }
         catch (InvalidOperationException)
         {

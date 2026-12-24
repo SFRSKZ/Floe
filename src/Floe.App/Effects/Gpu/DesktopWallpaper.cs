@@ -18,7 +18,10 @@ namespace Floe.App.Effects.Gpu;
 /// </summary>
 internal sealed class DesktopWallpaper : IDisposable
 {
-    private const double FrameRate = 60;
+    // the lite level plays the scene this long, then holds the picture
+    private const double StillAfter = 3;
+    // a paused scene lets go of the sound after this long; a window dragged over the desktop does not
+    private const double DeafAfter = 3;
 
     private readonly Func<IGpuScene> _makeScene;
     private readonly Thread _thread;
@@ -79,11 +82,10 @@ internal sealed class DesktopWallpaper : IDisposable
             scene.Initialize(device);
             scene.Resize(w, h);
             using (var back = chain.Chain.GetBuffer<ID3D11Texture2D>(0)) target = device.CreateRenderTargetView(back, null);
-            audio = new AudioSpectrum { Dreams = false }; // the wallpaper rests without music; only the strip dreams
             Running = true;
             Log($"wallpaper: on {w}x{h} in 0x{_host.ToInt64():X}");
             _ready.Set();
-            Loop(device, chain, target, scene, audio, w, h);
+            Loop(device, chain, target, scene, ref audio, w, h);
         }
         catch (Exception ex)
         {
@@ -105,13 +107,12 @@ internal sealed class DesktopWallpaper : IDisposable
         }
     }
 
-    private void Loop(ID3D11Device device, GpuSwapChain chain, ID3D11RenderTargetView target, IGpuScene scene, AudioSpectrum audio, int w, int h)
+    private void Loop(ID3D11Device device, GpuSwapChain chain, ID3D11RenderTargetView target, IGpuScene scene, ref AudioSpectrum? audio, int w, int h)
     {
         var context = device.ImmediateContext;
         var frame = new GpuFrame { Width = w, Height = h, PixelsPerDip = 1, Fade = 1, DockLeft = 0, DockRight = 0 };
         var calm = new AudioCalm();
-        long interval = (long)(Stopwatch.Frequency / FrameRate);
-        long last = Stopwatch.GetTimestamp(), lastCheck = 0;
+        long last = Stopwatch.GetTimestamp(), lastCheck = 0, drawn = last;
         bool covered = false;
         double time = 0;
         while (!_stop)
@@ -127,15 +128,22 @@ internal sealed class DesktopWallpaper : IDisposable
                 if (covered != was) Log(covered ? "wallpaper: paused, " + why : "wallpaper: resumed");
             }
 
-            if (covered)
+            double fps = Services.Performance.WallpaperFps;
+            if (covered || (fps <= 0 && time >= StillAfter))
             {
+                if (audio is not null && now - drawn > DeafAfter * Stopwatch.Frequency)
+                {
+                    audio.Dispose();
+                    audio = null;
+                }
+
                 // nothing to draw for: sleep, but keep the clock from jumping when it comes back
                 MsgWaitForMultipleObjects(0, null, false, 250, QsAllInput);
                 last = Stopwatch.GetTimestamp();
                 continue;
             }
 
-            long wait = interval - (now - last);
+            long wait = (long)(Stopwatch.Frequency / (fps > 0 ? fps : 30)) - (now - last);
             if (wait > 0)
             {
                 MsgWaitForMultipleObjects(0, null, false, (uint)Math.Max(1, wait * 1000 / Stopwatch.Frequency), QsAllInput);
@@ -145,8 +153,9 @@ internal sealed class DesktopWallpaper : IDisposable
             WaitForSingleObject(chain.FrameLatency, 100);
             now = Stopwatch.GetTimestamp();
             float dt = (float)Math.Min(.1, (now - last) / (double)Stopwatch.Frequency);
-            last = now;
+            last = drawn = now;
             time += dt;
+            audio ??= new AudioSpectrum { Dreams = false }; // the wallpaper rests without music; only the strip dreams
 
             frame.Dt = dt;
             frame.Time = (float)time;

@@ -40,6 +40,7 @@ public partial class DockWindow
     private void UpdateEffectVisibility()
     {
         var visible = IsVisible && _shown && !_fullscreenHidden;
+        Effects.Visualizer.DecorBeat.Paused = !visible;
         _activeFx?.SetVisible(visible && _fxImage is not null);
         SetGlassLoopVisible(visible);
         _coverCard.DockVisible = visible;
@@ -85,7 +86,7 @@ public partial class DockWindow
         _auraPaused = true;
         for (var k = 0; k < _auraEffects.Length; k++)
         {
-            _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+            Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
         }
 
         SetSpectralVisible(false);
@@ -300,7 +301,7 @@ public partial class DockWindow
             SetSpectralVisible(false);
             for (var k = 0; k < _auraEffects.Length; k++)
             {
-                _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+                Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
             }
 
             return;
@@ -314,7 +315,7 @@ public partial class DockWindow
             SetSpectralVisible(false);
             for (var k = 0; k < _auraEffects.Length; k++)
             {
-                _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+                Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
             }
 
             SetIconEffect(null, null);
@@ -331,7 +332,7 @@ public partial class DockWindow
             SetSpectralVisible(false);
             for (var k = 0; k < _auraEffects.Length; k++)
             {
-                _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+                Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
             }
 
             SetIconEffect((Image)((Grid)_slots[_activeIndex].Button.Content).Children[0], item);
@@ -345,7 +346,7 @@ public partial class DockWindow
             _auraGrid.Visibility = Visibility.Collapsed;
             for (var k = 0; k < _auraEffects.Length; k++)
             {
-                _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+                Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
             }
 
             UpdateSpectral(item);
@@ -361,7 +362,7 @@ public partial class DockWindow
         {
             _auraImages[k].Source = icon;
             _auraEffects[k].Color = colors[k % colors.Length];
-            _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, _auraDirAnims[k]);
+            Effects.Visualizer.DecorBeat.Loop(_auraEffects[k], DropShadowEffect.DirectionProperty, _auraDirAnims[k]);
         }
 
         _auraGrid.Visibility = Visibility.Visible;
@@ -390,23 +391,23 @@ public partial class DockWindow
 
         if (visible)
         {
-            _spectralLayer.BeginAnimation(OpacityProperty, _auraAttention ? _spectralBreathFast : _spectralBreath);
+            Effects.Visualizer.DecorBeat.Loop(_spectralLayer, OpacityProperty, _auraAttention ? _spectralBreathFast : _spectralBreath);
             _spectralRim.Opacity = _auraAttention ? 1.0 : 0.82;
-            _spectralRim.BeginAnimation(Shape.StrokeDashOffsetProperty, _spectralDash);
-            _spectralWaveSpin.BeginAnimation(RotateTransform.AngleProperty, _spectralWaveAnim);
+            Effects.Visualizer.DecorBeat.Loop(_spectralRim, Shape.StrokeDashOffsetProperty, _spectralDash);
+            Effects.Visualizer.DecorBeat.Loop(_spectralWaveSpin, RotateTransform.AngleProperty, _spectralWaveAnim);
             for (var i = 0; i < _spectralWisps.Count; i++)
             {
-                _spectralWisps[i].Spin.BeginAnimation(RotateTransform.AngleProperty, _spectralWispSpins[i]);
+                Effects.Visualizer.DecorBeat.Loop(_spectralWisps[i].Spin, RotateTransform.AngleProperty, _spectralWispSpins[i]);
             }
         }
         else
         {
-            _spectralLayer.BeginAnimation(OpacityProperty, null);
-            _spectralRim.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
-            _spectralWaveSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+            Effects.Visualizer.DecorBeat.End(_spectralLayer, OpacityProperty);
+            Effects.Visualizer.DecorBeat.End(_spectralRim, Shape.StrokeDashOffsetProperty);
+            Effects.Visualizer.DecorBeat.End(_spectralWaveSpin, RotateTransform.AngleProperty);
             for (var i = 0; i < _spectralWisps.Count; i++)
             {
-                _spectralWisps[i].Spin.BeginAnimation(RotateTransform.AngleProperty, null);
+                Effects.Visualizer.DecorBeat.End(_spectralWisps[i].Spin, RotateTransform.AngleProperty);
             }
         }
     }
