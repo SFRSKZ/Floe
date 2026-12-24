@@ -42,6 +42,7 @@ public partial class DockWindow
         var visible = IsVisible && _shown && !_fullscreenHidden;
         _activeFx?.SetVisible(visible && _fxImage is not null);
         SetGlassLoopVisible(visible);
+        _coverCard.DockVisible = visible;
         if (visible && AuraSettings.ActiveEffect == AuraEffect.Aurora && _activeIndex >= 0) _aurora?.Begin();
         else _aurora?.End();
 

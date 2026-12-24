@@ -159,8 +159,10 @@ internal sealed class CubesIntroVisual : FrameworkElement
 
     // The now-playing slot, matching DockWindow's section: the cover strip bleeds to the dividers
     // and nearly the bar's height, the buttons sit in the last 90 DIP.
-    private const double MediaWidth = 250;
-    private const double StripWidth = 260;
+    // The dock says how wide the section is: the drawn covers take more room.
+    internal static double SlotWidth { get; set; } = 250;
+    private static double MediaWidth => SlotWidth;
+    private static double StripWidth => MediaWidth + 10;
     private const double StripHeight = 56;
     private const int StripRows = 7;
     private const int StripCols = 36;

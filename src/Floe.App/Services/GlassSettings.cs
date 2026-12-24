@@ -378,6 +378,9 @@ public static class GlassSettings
 
     public static NowPlayingIntro Intro { get; private set; } = NowPlayingIntro.Drop;
 
+    /// <summary>How the glass dock's song card shows the album cover; the cyber docks have their own plate.</summary>
+    public static Effects.Cover.CoverStyle Cover { get; private set; }
+
     public static DustPalette DustColors { get; private set; } = DustPalette.Tint;
 
     /// <summary>The colour the <see cref="HologramColor.Custom"/> tint takes its hue from.</summary>
@@ -448,6 +451,7 @@ public static class GlassSettings
             HologramTint = Enum.TryParse<HologramColor>(model.HologramTint, true, out var tint) ? tint : HologramColor.Blue;
             if (!string.IsNullOrWhiteSpace(model.PluginId)) PluginId = model.PluginId!;
             Intro = Enum.TryParse<NowPlayingIntro>(model.Intro, true, out var intro) ? intro : NowPlayingIntro.Drop;
+            Cover = Enum.TryParse<Effects.Cover.CoverStyle>(model.Cover, true, out var cover) && Enum.IsDefined(cover) ? cover : Effects.Cover.CoverStyle.Classic;
             DustColors = Enum.TryParse<DustPalette>(model.DustColors, true, out var dust) ? dust : DustPalette.Tint;
             if (TryParseColor(model.CustomTint, out var custom)) CustomTint = custom;
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
@@ -503,6 +507,8 @@ public static class GlassSettings
             if (rainTimeArg is not null && double.TryParse(rainTimeArg[11..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRainTime)) RainHold = previewRainTime;
             var lightArg = args.FirstOrDefault(a => a.StartsWith("--docklight=", StringComparison.OrdinalIgnoreCase));
             if (lightArg is not null && Enum.TryParse<Effects.Gpu.DockLight>(lightArg[12..], true, out var previewLight)) DockLight = previewLight;
+            var coverArg = args.FirstOrDefault(a => a.StartsWith("--cover=", StringComparison.OrdinalIgnoreCase));
+            if (coverArg is not null && Enum.TryParse<Effects.Cover.CoverStyle>(coverArg[8..], true, out var previewCover)) Cover = previewCover;
             var tubeArg = args.FirstOrDefault(a => a.StartsWith("--neontint=", StringComparison.OrdinalIgnoreCase));
             if (tubeArg is not null && Enum.TryParse<Effects.Gpu.NeonTint>(tubeArg[11..], true, out var previewTube)) NeonTint = previewTube;
             var rimArg = args.FirstOrDefault(a => a.StartsWith("--rim=", StringComparison.OrdinalIgnoreCase));
@@ -1005,6 +1011,14 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetCover(Effects.Cover.CoverStyle cover)
+    {
+        if (Cover == cover) return;
+        Cover = cover;
+        Save();
+        RaiseChanged();
+    }
+
     public static void SetDustColors(DustPalette palette)
     {
         if (DustColors == palette)
@@ -1107,6 +1121,7 @@ public static class GlassSettings
                 PluginId = PluginId,
                 HologramTint = HologramTint.ToString(),
                 Intro = Intro.ToString(),
+                Cover = Cover.ToString(),
                 CubeSize = CubeSize,
                 DustColors = DustColors.ToString(),
                 CustomTint = Hex(CustomTint),
@@ -1217,6 +1232,8 @@ public static class GlassSettings
         public string HologramTint { get; set; } = nameof(HologramColor.Blue);
 
         public string Intro { get; set; } = nameof(NowPlayingIntro.Drop);
+
+        public string? Cover { get; set; }
 
         public string DustColors { get; set; } = nameof(DustPalette.Tint);
 

@@ -446,11 +446,15 @@ public partial class DockWindow
         _cover.Margin = cyber ? new Thickness(0, -8, 0, -8) : CoverBleed;
         _cover.HorizontalAlignment = cyber ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
         _cover.Width = cyber ? CoverSquare : double.NaN;
-        _cover.OpacityMask = cyber ? null : _coverMelt;
-        _cover.Clip = cyber ? CyberFxLayer.Plate(new Rect(0, 0, CoverSquare, CoverSquare), CoverChamfer) : _coverClip;
-        foreach (var glass in _coverGlass) glass.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
+        bool fx = CoverFxOn;
+        _cover.OpacityMask = cyber || fx ? null : _coverMelt;
+        _cover.Clip = cyber ? CyberFxLayer.Plate(new Rect(0, 0, CoverSquare, CoverSquare), CoverChamfer) : fx ? null : _coverClip;
+        foreach (var glass in _coverGlass) glass.Visibility = cyber || fx ? Visibility.Collapsed : Visibility.Visible;
+        // the crystal and the record draw the cover themselves; the pictures stay loaded for the intros
+        _mediaArt.Visibility = _mediaArtBehind.Visibility = fx ? Visibility.Collapsed : Visibility.Visible;
+        ApplyCoverCard();
 
-        _mediaText.Margin = cyber ? new Thickness(CoverSquare + 8, 0, 2, 0) : new Thickness(6, 0, 6, 0);
+        _mediaText.Margin = cyber ? new Thickness(CoverSquare + 8, 0, 2, 0) : fx ? new Thickness(59, 0, 6, 0) : new Thickness(6, 0, 6, 0);
         _mediaTitle.Foreground = Tone(0xFF);
         _mediaArtist.Foreground = Tone(cyber ? (byte)0xFF : (byte)0xB0);
         _mediaTitle.FontSize = cyber ? 16 : 12.5;

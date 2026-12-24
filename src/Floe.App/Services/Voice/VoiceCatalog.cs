@@ -195,6 +195,16 @@ public static class VoiceCatalog
                 (DustPalette.Ocean, "Okyanus", ["okyanus"]), (DustPalette.Neon, "Neon", ["neon"]), (DustPalette.Rainbow, "Gökkuşağı", ["gökkuşağı"]), (DustPalette.Silk, "İpek", ["ipek"]),
             ],
             "toz rengi", "renk paleti", "renk"));
+        if (!GlassSettings.Cyber)
+        {
+            list.Add(Pick("Albüm kapağı", () => GlassSettings.Cover, GlassSettings.SetCover,
+                [
+                    (Effects.Cover.CoverStyle.Classic, "Klasik", ["klasik"]), (Effects.Cover.CoverStyle.Crystal, "Kristal blok", ["kristal blok", "kristal"]),
+                    (Effects.Cover.CoverStyle.Record, "Işık plağı", ["ışık plağı", "plak"]),
+                ],
+                "albüm kapağı", "kapak") with { NeedsName = true });
+        }
+
         list.Add(Pick("Şarkı girişi", () => GlassSettings.Intro, GlassSettings.SetIntro,
             [(NowPlayingIntro.Drop, "Damla", ["damla"]), (NowPlayingIntro.Cubes, "Küpler", ["küp"]), (NowPlayingIntro.Dust, "Toz", ["toz"])],
             "şarkı girişi", "şarkı") with { NeedsName = true });

@@ -20,7 +20,7 @@ namespace Floe.App.Windows;
 public partial class DockWindow
 {
     // the taskbar's buttons are drawn larger, and the card grows by what they take
-    private static double MediaWidth => (GlassSettings.Cyber ? 286 : 250) + (MediaButton * 3 * (MediaButtonScale - 1));
+    private static double MediaWidth => (GlassSettings.Cyber || CoverFxOn ? 286 : 250) + (MediaButton * 3 * (MediaButtonScale - 1));
 
     private static double MediaButtonScale => DockSettings.TaskbarOn ? TaskbarMediaButtonScale : 1;
     private const double WeatherWidth = 84;
@@ -133,6 +133,7 @@ public partial class DockWindow
         _clockLayer.Children.Add(_quickSettings);
         _clockLayer.Children.Add(_showDesktop);
         InitializeTray();
+        InitializeCover();
 
         _mediaTimer.Tick += async (_, _) => await PollMediaAsync();
         _mediaTimer.Start();
@@ -203,6 +204,7 @@ public partial class DockWindow
         cover.Margin = new Thickness(0, 4, 0, 4);
         _coverClip.RadiusX = _coverClip.RadiusY = 12;
         Grid.SetColumnSpan(cover, 2);
+        cover.Children.Add(_coverCard);
         cover.Children.Add(_mediaArtBehind);
         cover.Children.Add(_mediaArt);
 
@@ -237,6 +239,7 @@ public partial class DockWindow
     {
         _mediaArtBehind.Source = _mediaArt.Source;
         _mediaArt.Source = artwork;
+        _coverCard.Show(artwork);
         if (GlassSettings.Cyber)
         {
             // the block swap is a cyber effect: nothing of it plays while the dock is dozed
@@ -472,7 +475,7 @@ public partial class DockWindow
 
             if (playing != _mediaPlaying)
             {
-                _mediaPlaying = playing;
+                _mediaPlaying = _coverCard.Playing = playing;
                 _playGlyph.Source = MediaGlyphSource(playing ? "pause" : "play", 22);
             }
 
@@ -701,6 +704,7 @@ public partial class DockWindow
         // while the cubes stand in for the section the real one stays hidden under them
         var veil = _introIsCubes && _cubesIntroWindow is not null ? _cubesIntroWindow.ContentVeil : 1;
         _media.Opacity = GlassSettings.Cyber ? (reveal > 0.5 && !_coverGone ? 1 : 0) : Math.Clamp((reveal - 0.55) / 0.4, 0, 1) * veil;
+        _coverCard.Open = CoverFxOn && _media.Opacity > 0;
         _media.IsHitTestVisible = reveal > 0.9;
         _media.Visibility = reveal > 0.01 ? Visibility.Visible : Visibility.Collapsed;
         x += mediaSpan;
