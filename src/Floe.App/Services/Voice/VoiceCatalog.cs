@@ -19,6 +19,7 @@ public static class VoiceCatalog
         (VisualizerStyle.Stardust, "Yıldız tozu", ["Yıldız tozu"]),
         (VisualizerStyle.DustWave, "Toz dalgası", ["Toz dalgası"]),
         (VisualizerStyle.DustMilk, "Toz girdabı", ["Toz girdabı"]),
+        (VisualizerStyle.TimeMachine, "Zaman makinesi", ["Zaman makinesi", "zaman makinası"]),
         (VisualizerStyle.Fireflies, "Ateşböcekleri", ["Ateşböcekleri", "ateş böceği"]),
         (VisualizerStyle.Ferrofluid, "Ferrosıvı", ["Ferrosıvı", "ferro sıvı", "ferrofluid"]),
         (VisualizerStyle.Clouds, "Bulutlar", ["Bulutlar", "bulut"]),

@@ -115,6 +115,8 @@ public static partial class Loc
         ["Dock içi ışıktan: ikonun arkasında kenarı renklere ayrılan ışıklı cam durur; tıklayınca ışık ikonun ortasından kapı gibi açılır"] = "From the light inside the dock: a slab of lit glass behind the icon, its edges parting into colours; a click opens a door of light through the icon",
         ["Dock içi ışıktan: yatay ışık katları ikonun arkasında durur, hafifçe üstüne düşer; tıklayınca ikon dilimlenip yerine oturur"] = "From the light inside the dock: level bands of light behind the icon and faintly across it; a click slices the icon and brings it home",
         ["Spektrogram"] = "Spectrogram",
+        ["Zaman makinesi"] = "Time machine",
+        ["Pirinç bir makine: dock'un iki yanında cam kanatlı çarklar, sesle yükselen kehribar tüpler, birbirini çeviren dişliler ve yılları sayan tamburlar. Şarkı yükseldikçe mercekler soğuk ışık saçar"] = "A brass machine: wheels with glass blades on both sides of the dock, amber tubes that rise with the sound, gears that turn each other and drums that count the years. As the song builds the lenses throw a cold light",
         ["Sesin ısı haritası: altta bas çubuğu, üstünde ekranın bir ucundan öbürüne giden yatay çizgiler; her biri kendi sesiyle yükselip söner, vuruşta mor perde iner. Her temada çalışır"] = "The sound's heat map: a bass bar below, and over it horizontal lines from one end of the screen to the other, each rising and fading with its own pitch; a violet curtain on the beat. Plays in every theme",
         ["Dock içi ışık"] = "Light inside the dock",
         ["Dock'un camının içinde, müzikle yanan ışık; dock'un sınırından taşmaz"] = "Light inside the dock's glass that burns with the music; it never leaves the dock's outline",

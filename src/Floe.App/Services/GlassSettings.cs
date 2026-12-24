@@ -169,6 +169,8 @@ public enum VisualizerStyle
     CyberAldecaldos,
     // the sound's own spectrogram flowing out of the dock; it plays in every profile
     Spectrogram,
+    // the brass machine of The Time Machine (2002): glass wheels round the dock, columns, gears and year counters
+    TimeMachine,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
 }
@@ -520,6 +522,8 @@ public static class GlassSettings
             if (rimArg is not null && Enum.TryParse<RimStyle>(rimArg[6..], true, out var previewRim)) Rim = previewRim;
             var lookArg = args.FirstOrDefault(a => a.StartsWith("--look=", StringComparison.OrdinalIgnoreCase));
             if (lookArg is not null && Enum.TryParse<VisualizerStyle>(lookArg[7..], true, out var previewLook)) VisualizerLook = previewLook;
+            // with --look: the strip shows even where the settings keep it off
+            if (args.Contains("--viz", StringComparer.OrdinalIgnoreCase)) Visualizer = true;
             if (args.Contains("--filmgrain", StringComparer.OrdinalIgnoreCase)) FilmGrain = true;
             if (args.Contains("--english", StringComparer.OrdinalIgnoreCase)) Language = AppLanguage.English;
             if (args.Contains("--negative", StringComparer.OrdinalIgnoreCase)) GlyphNegative = true;
