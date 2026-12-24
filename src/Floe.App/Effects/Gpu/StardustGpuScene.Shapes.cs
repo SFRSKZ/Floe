@@ -28,8 +28,10 @@ public sealed partial class StardustGpuScene
         float lite = performance == PerformanceLevel.Lite ? .5f : 1;
         return Shape switch
         {
-            DustShape.Fireflies => (int)(130 * lite),
-            _ => Math.Clamp((int)(_width * 1.9f * lite), 400, 4200),
+            // one for every 8 DIP or so, so a wide screen is as alive as a narrow one
+            DustShape.Fireflies => (int)(Math.Clamp(_width / 8, 90, 340) * lite),
+            // the liquid is a surface the composite shades; only the springs under it live here
+            _ => 60,
         };
     }
 
@@ -78,7 +80,7 @@ public sealed partial class StardustGpuScene
     // trails and how much aurora shows behind each shape
     private float ShapeDecayTau => Shape switch { DustShape.Fireflies => .08f, _ => .12f };
 
-    private float ShapeAura => Shape switch { DustShape.Fireflies => .22f, DustShape.Ferro => .5f, _ => 1 };
+    private float ShapeAura => Shape switch { DustShape.Fireflies => .5f, DustShape.Ferro => .5f, _ => 1 };
 
     // ---- fireflies --------------------------------------------------------------------------------
 
@@ -137,7 +139,7 @@ public sealed partial class StardustGpuScene
             _theta[i] = next;
         }
 
-        float decay = MathF.Exp(-dt / .22f);
+        float decay = MathF.Exp(-dt / .38f);
         for (int i = 0; i < n; i++)
         {
             _flash[i] *= decay;
@@ -161,9 +163,9 @@ public sealed partial class StardustGpuScene
 
     private void PlaceSpikes()
     {
-        // a loose lattice: a spike every ~24 DIP, nudged, of varied girth and strength
+        // a loose lattice: a spike every ~34 DIP, nudged, of varied girth and strength
         var xs = new List<float>();
-        for (float x = 10; x < _width - 6; x += 18 + (float)(_random.NextDouble() * 12)) xs.Add(x);
+        for (float x = 10; x < _width - 6; x += 24 + (float)(_random.NextDouble() * 20)) xs.Add(x);
         _spikes = xs.Count;
         _spikeX = xs.ToArray();
         _spikeR = new float[_spikes];
@@ -172,7 +174,7 @@ public sealed partial class StardustGpuScene
         _spikeV = new float[_spikes];
         for (int k = 0; k < _spikes; k++)
         {
-            _spikeR[k] = 8 + (float)(_random.NextDouble() * 7);
+            _spikeR[k] = 17 + (float)(_random.NextDouble() * 13);
             _spikeGain[k] = .55f + (float)(_random.NextDouble() * .6);
         }
 
@@ -191,10 +193,10 @@ public sealed partial class StardustGpuScene
             float at = xn * (Bands - 1);
             int b0 = Math.Min(Bands - 2, (int)at);
             float band = _band[b0] + ((_band[b0 + 1] - _band[b0]) * (at - b0));
-            float target = (.06f + (.8f * MathF.Pow(band, 1.25f) * (.55f + (.45f * level)) * _spikeGain[k])) * height * .82f;
+            float target = (.05f + (1.15f * MathF.Pow(band, .6f) * (.45f + (.55f * level)) * _spikeGain[k])) * height * .95f;
             // underdamped: a spike overshoots and wobbles like a liquid
             _spikeV[k] += ((240 * (target - _spikeH[k])) - (11 * _spikeV[k])) * dt;
-            _spikeH[k] = Math.Clamp(_spikeH[k] + (_spikeV[k] * dt), 0, height - 3);
+            _spikeH[k] = Math.Clamp(_spikeH[k] + (_spikeV[k] * dt), 0, height * .86f);
 
             // a spike shot up hard throws a spark from its tip
             if (_spikeV[k] > height * 5 && _count < 500 && _random.NextDouble() < .35)
@@ -206,34 +208,40 @@ public sealed partial class StardustGpuScene
         }
 
         // the surface: a shallow pool with sharp cones on it
-        float floor = 5 + (2 * level);
+        float floor = 7 + (4 * level);
         for (int x = 0; x < _surface.Length; x++) _surface[x] = floor;
         for (int k = 0; k < _spikes; k++)
         {
-            float r = _spikeR[k] * (1 + (_spikeH[k] / height * .6f));
+            float r = _spikeR[k] * (1 + (_spikeH[k] / height * .5f));
             int from = Math.Max(0, (int)(_spikeX[k] - r)), to = Math.Min(_surface.Length - 1, (int)(_spikeX[k] + r) + 1);
             for (int x = from; x <= to; x++)
             {
                 float d = 1 - (MathF.Abs(x - _spikeX[k]) / r);
                 if (d <= 0) continue;
-                float h = floor + (_spikeH[k] * MathF.Pow(d, 1.8f));
-                if (h > _surface[x]) _surface[x] = h;
+                float h = floor + (_spikeH[k] * MathF.Pow(d, 2.5f));
+                // neighbours run together at the foot as a liquid does, instead of meeting in a crease
+                float a = _surface[x] - floor, b = h - floor;
+                _surface[x] = floor + MathF.Sqrt((a * a) + (b * b));
             }
         }
+    }
 
-        for (int i = 0; i < _waveCount; i++)
-        {
-            float x = _gu[i] * _width;
-            int c = Math.Clamp((int)x, 0, _surface.Length - 2);
-            float s = _surface[c] + ((_surface[c + 1] - _surface[c]) * (x - c));
-            // most grains sit at the skin, so the surface reads as one bright line over a dark body
-            float depth = 1 - MathF.Pow(_gv[i], 2.8f);
-            float hy = height - 1.5f - (depth * s);
-            _wvx[i] += ((150 * (x - _wx[i])) - (12 * _wvx[i])) * dt;
-            _wvy[i] += ((150 * (hy - _wy[i])) - (12 * _wvy[i])) * dt;
-            _wx[i] += _wvx[i] * dt;
-            _wy[i] += _wvy[i] * dt;
-        }
+    // What the composite needs to know of the shape, in its spare constant: 0 nothing, 1..2 the liquid and where its
+    // lamp stands, below 0 the meadow's clock
+    private float ShapeMark => Shape switch
+    {
+        DustShape.Ferro => 1 + (float)(_sheen % 1.4 / 1.4),
+        DustShape.Fireflies => -1 - (float)(_time % 600),
+        _ => 0,
+    };
+
+    // the height of the liquid at a pixel column, in pixels
+    private float SurfaceAt(int pixel)
+    {
+        if (_surface.Length < 2) return 0;
+        float x = Math.Clamp(pixel / _ppd, 0, _surface.Length - 1.001f);
+        int c = (int)x;
+        return (_surface[c] + ((_surface[c + 1] - _surface[c]) * (x - c))) * _ppd;
     }
 
     // ---- drawing ----------------------------------------------------------------------------------
@@ -249,42 +257,21 @@ public sealed partial class StardustGpuScene
                 for (int i = 0; i < _waveCount; i++)
                 {
                     float flash = _flash[i];
-                    // an ember between flashes, a soft bloom when it lights
-                    float glow = (.12f + (2.4f * flash)) * trail;
+                    // near ones are larger and brighter, most are far off in the dark
+                    float near = _gu[i] * 7.31f % 1;
+                    int s = near > .86f ? 2 : near > .55f ? 1 : 0;
+                    float glow = (.30f + (1.25f * flash)) * (.5f + (.6f * near)) * trail;
                     int hue = (int)(_gu[i] * (PaletteSize - 1));
-                    float warm = flash * .55f;
-                    float r = (_palR[hue] * (1 - warm)) + warm, g = (_palG[hue] * (1 - warm)) + (warm * .9f), bl = (_palB[hue] * (1 - warm)) + (warm * .62f);
+                    // the insect's own light, amber to lime, with a breath of the chosen colours
+                    float lime = _gv[i];
+                    float r = (1f - (.42f * lime)) * .8f + (_palR[hue] * .2f), g = (.72f + (.24f * lime)) * .8f + (_palG[hue] * .2f), bl = .14f * .8f + (_palB[hue] * .2f);
+                    float hot = flash * flash * .28f;
                     _instanceCount = n;
-                    n = Add(_wx[i] * ppd, _wy[i] * ppd, 0, r * glow * _norm[0], g * glow * _norm[0], bl * glow * _norm[0]);
-                    if (flash > .05f)
-                    {
-                        float halo = flash * flash * 1.2f * trail;
-                        _instanceCount = n;
-                        n = Add(_wx[i] * ppd, _wy[i] * ppd, 1, r * halo * _norm[1], g * halo * _norm[1], bl * halo * _norm[1]);
-                    }
-                }
-                break;
-            }
-
-            case DustShape.Ferro:
-            {
-                // a highlight sliding along the liquid, like a lamp moving over polished metal
-                float sweep = (float)((_sheen % 1.4) / 1.4 * (_width + 400)) - 200;
-                for (int i = 0; i < _waveCount; i++)
-                {
-                    float depth = 1 - MathF.Pow(_gv[i], 2.8f);
-                    float skin = MathF.Pow(MathF.Max(0, (depth - .8f) / .2f), 2);
-                    float lift = (_height - _wy[i]) / _height;
-                    float xn = MathF.Abs((_wx[i] / _width) - .5f) * 2;
-                    int hue = Math.Clamp((int)(xn * (PaletteSize - 1)), 0, PaletteSize - 1);
-                    float sheen = MathF.Exp(-MathF.Pow((_wx[i] - sweep) / 90, 2));
-                    // a dark body, a lit skin, the tips burning white
-                    float b = ((.07f + (1.2f * skin)) * (.6f + (.4f * level)) + (sheen * skin * .8f)) * trail;
-                    float white = MathF.Min(1, (lift * lift * 2.2f * skin) + (sheen * skin * .5f));
-                    float r = (_palR[hue] * (1 - white)) + white, g = (_palG[hue] * (1 - white)) + white, bl = (_palB[hue] * (1 - white)) + white;
-                    int s = skin > .3f ? 0 : 1;
+                    n = Add(_wx[i] * ppd, _wy[i] * ppd, s, (r + hot) * glow * _norm[s], (g + hot) * glow * _norm[s], (bl + (hot * .7f)) * glow * _norm[s]);
+                    float halo = (.08f + (.60f * flash)) * (.4f + (.6f * near)) * trail;
+                    int wide = Math.Min(Sigmas.Length - 1, s + 2);
                     _instanceCount = n;
-                    n = Add(_wx[i] * ppd, _wy[i] * ppd, s, r * b * _norm[s], g * b * _norm[s], bl * b * _norm[s]);
+                    n = Add(_wx[i] * ppd, _wy[i] * ppd, wide, r * halo * _norm[wide], g * halo * _norm[wide], bl * halo * _norm[wide]);
                 }
                 break;
             }

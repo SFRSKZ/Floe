@@ -264,7 +264,7 @@ public sealed partial class StardustGpuScene : IGpuScene
         _cb[4] = lift;
         _cb[5] = decay;
         _cb[6] = Math.Clamp(frame.Fade, 0, 1);
-        _cb[7] = 0;
+        _cb[7] = ShapeMark;
         _cb[8] = milk ? 1 : 0;
         _cb[9] = _ppd;
         _cb[10] = dt;
@@ -752,10 +752,12 @@ public sealed partial class StardustGpuScene : IGpuScene
             float at = xn * (Bands - 1);
             int b0 = Math.Min(Bands - 2, (int)at);
             float band = _band[b0] + ((_band[b0 + 1] - _band[b0]) * (at - b0));
-            float reach = (.13f + (.80f * MathF.Pow(band, 1.2f) * (.6f + (.4f * level))) + (.25f * (bass + pulse))) * height;
+            float reach = (.13f + (.80f * MathF.Pow(band, 1.2f) * (.6f + (.4f * level))) + (.25f * (bass + pulse)));
+            // the light bends over instead of standing up as a block where the bass sits
+            reach = .80f * (1 - MathF.Exp(-reach * 1.35f)) * height;
             _auraReach[x] = Math.Max(_ppd, wave && !Milk ? reach * .45f : reach);
             int hue = (int)(xn * (PaletteSize - 1));
-            float glow = (.24f + (.40f * band) + (.28f * pulse)) * ShapeAura;
+            float glow = (.23f + (.36f * band) + (.24f * pulse)) * ShapeAura;
             if (wave) glow *= Milk ? .18f + (.58f * MilkCluster(x * _width / w)) : .55f;
             _auraR[x] = _palR[hue] * glow;
             _auraG[x] = _palG[hue] * glow;
@@ -763,7 +765,7 @@ public sealed partial class StardustGpuScene : IGpuScene
         }
 
         // neighbouring bands can differ a lot; smooth the ridge into rolling light
-        int radius = Math.Max(2, w / 70);
+        int radius = Math.Max(2, w / 42);
         for (int pass = 0; pass < 3; pass++)
         {
             BoxBlur(_auraReach, _auraScratch, radius);
@@ -782,7 +784,7 @@ public sealed partial class StardustGpuScene : IGpuScene
             _auraData[o] = _auraR[x];
             _auraData[o + 1] = _auraG[x];
             _auraData[o + 2] = _auraB[x];
-            _auraData[o + 3] = _auraReach[x];
+            _auraData[o + 3] = Shape == DustShape.Ferro ? SurfaceAt(x) : _auraReach[x];
         }
     }
 
@@ -957,7 +959,9 @@ public sealed partial class StardustGpuScene : IGpuScene
             float Lift;
             float Decay;
             float Fade;
-            float Pad;
+            float Mark;      // 0, or 1..2: the liquid and its lamp, or below 0: the meadow and its clock
+            float MilkOn;
+            float Ppd;
         };
 
         Texture2D Dust : register(t1);
@@ -969,13 +973,68 @@ public sealed partial class StardustGpuScene : IGpuScene
             return v <= 0 ? 0 : (v < .7 ? v : min(1, .7 + (.3 * (1 - exp(-(v - .7) * 3)))));
         }
 
+        float Rand(float n) { return frac(sin(n * 127.1) * 43758.5453); }
+
+        float Column(float x) { return Aura.SampleLevel(PointClamp, float2(saturate(x / Size.x), .5), 0).a; }
+
+        // Ferrofluid: a black liquid drawn up into spikes. Its skin is round towards the edge, so it mirrors a room: light
+        // from above, a bright line at the horizon, and a lamp that passes along it. Nothing else lights the body.
+        float4 Liquid(float2 p, float4 aura, float3 dust)
+        {
+            float above = Size.y - p.y, h = aura.a;
+            float slope = (Column(p.x + 2) - Column(p.x - 2)) / 4;
+            float depth = (h - above) / sqrt(1 + slope * slope);
+            float body = saturate(depth + .5);
+            float3 tint = aura.rgb / max(max(aura.r, max(aura.g, aura.b)), 1e-3);
+            float z = saturate(depth / (9 * Ppd));
+            float3 n = float3(normalize(float2(-slope, 1)) * sqrt(1 - z * z), z);
+            float3 r = float3(2 * n.z * n.xy, 2 * n.z * n.z - 1);
+            float sky = smoothstep(.25, 1, r.y) * smoothstep(-.9, .2, r.z);
+            float horizon = exp(-pow((r.y - .52) / .13, 2));
+            float lampAt = (Mark - 1) * (Size.x + 500 * Ppd) - 250 * Ppd;
+            float lamp = exp(-pow((p.x - lampAt) / (130 * Ppd), 2));
+            float spec = pow(saturate(dot(n, normalize(float3(-.55, .62, .56)))), 26);
+            float rim = exp(-max(depth, 0) / (.9 * Ppd));
+            float tall = saturate(h / Size.y);
+            float3 c = float3(.010, .012, .018) + tint * .035;
+            c += tint * sky * (.16 + .30 * tall);
+            c += lerp(tint, 1, .55) * horizon * (.20 + .45 * tall + .5 * lamp);
+            c += spec * (.55 + .6 * lamp) + rim * (tint * .55 + .25) * (.45 + .55 * tall);
+            // what it throws on the air right over it
+            float air = exp(-max(above - h, 0) / (11 * Ppd)) * (1 - body);
+            float3 rgb = c * body + tint * air * .16 + dust * (1 - body);
+            float alpha = max(body, saturate(max(rgb.r, max(rgb.g, rgb.b))));
+            return float4(min(rgb, 1), alpha) * smoothstep(0, .06, p.y / Size.y) * Fade;
+        }
+
+        // One row of grass: how much of the pixel its blades cover
+        float Grass(float2 p, float cell, float tallest, float seed, float clock)
+        {
+            float above = Size.y - p.y, c = 0;
+            float at = floor(p.x / cell);
+            [unroll] for (int k = -3; k <= 3; k++)
+            {
+                float id = at + k + seed;
+                float len = (.35 + .65 * Rand(id * 1.7)) * (.55 + .45 * sin(id * .11 + seed)) * tallest * Size.y;
+                float y = above / max(len, 1);
+                if (y > 1) continue;
+                float bend = ((Rand(id * 3.1) - .5) * .9 + .10 * sin(clock * .9 + id * .13)) * len * .55;
+                float x = (at + k + Rand(id)) * cell + bend * y * y;
+                c = max(c, saturate(cell * .20 * (1 - y) + .5 - abs(p.x - x)));
+            }
+            return c;
+        }
+
         float4 main(float4 position : SV_Position) : SV_Target
         {
             float2 p = position.xy;
             float2 uv = p / Size;
             // the aurora is one column per pixel, so point sampling keeps the CPU values exact
             float4 aura = Aura.SampleLevel(PointClamp, float2(uv.x, .5), 0);
-            float3 dust = Knee(Dust.SampleLevel(PointClamp, uv, 0).rgb);
+            float3 grain = Dust.SampleLevel(PointClamp, uv, 0).rgb;
+            // the dust and the waves are white by design; the fireflies keep the colour of their light
+            float3 dust = Mark < -.5 ? float3(Knee(grain.r), Knee(grain.g), Knee(grain.b)) : (float3)Knee(grain.r);
+            [branch] if (Mark > .5) return Liquid(p, aura, dust);
 
             // a soft column of light, brightest on the edge and fading smoothly upwards
             float above = Size.y - p.y;
@@ -987,6 +1046,17 @@ public sealed partial class StardustGpuScene : IGpuScene
             float top = smoothstep(0, 1, min(1, p.y / (Size.y * .45))) * Fade;
             float3 rgb = (dust + (aura.rgb * glow * cover)) * top;
             float alpha = min(1, max(rgb.r, max(rgb.g, rgb.b)));
+            // the fireflies hang over a meadow: a far row of grass behind them, a near one in front
+            [branch] if (Mark < -.5)
+            {
+                float far = Grass(p, 5 * Ppd, .40, 40, -Mark) * Fade, close = Grass(p, 9 * Ppd, .58, 900, -Mark) * Fade;
+                float3 leaf = float3(.020, .050, .040) + aura.rgb * .10;
+                float gap = 1 - max(dust.r, max(dust.g, dust.b));
+                rgb = lerp(rgb, leaf * 1.5, far * gap * .8);
+                alpha = max(alpha, far * .8);
+                rgb = lerp(rgb, leaf * .55, close * .94);
+                alpha = max(alpha, close * .94);
+            }
             return float4(rgb, alpha);
         }
         """;

@@ -333,7 +333,6 @@ public partial class DockWindow
         {
             var drawn = image == _settingsGlyph ? _appliedButtonGlyph : size;
             image.Source = cyber ? CyberIcons.Draw(CyberGlyph(key), brush) : ThemeGlyphs.Render(key, drawn, InkGlyphColor, DpiScale);
-            image.Opacity = cyber ? 1 : 0.82;
         }
 
         _cyberSettings.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
@@ -465,6 +464,19 @@ public partial class DockWindow
 
         foreach (var (image, key, size) in _mediaGlyphs) image.Source = MediaGlyphSource(key, size);
         _playGlyph.Source = MediaGlyphSource(_mediaPlaying ? "pause" : "play", 22);
+
+        // under the text the cover is only its colours: lettering on it would run into the title and the buttons
+        _mediaArt.Effect = cyber ? null : CoverBlur;
+        _mediaArtBehind.Effect = cyber ? null : CoverBlur;
+    }
+
+    private static readonly System.Windows.Media.Effects.BlurEffect CoverBlur = MakeCoverBlur();
+
+    private static System.Windows.Media.Effects.BlurEffect MakeCoverBlur()
+    {
+        var blur = new System.Windows.Media.Effects.BlurEffect { Radius = 14, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
+        blur.Freeze();
+        return blur;
     }
 
     private double _weatherPlaceSize = 10;

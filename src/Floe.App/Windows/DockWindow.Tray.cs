@@ -22,14 +22,14 @@ public partial class DockWindow
     {
         var glyph = Glyph("chevron", TrayGlyph);
         _inkGlyphs.Add((glyph, "chevron", TrayGlyph));
-        glyph.Opacity = 0.82;
+        glyph.Effect = GlyphShadow;
         _tray.ToolTip = Loc.T("Arka planda çalışanlar");
         _tray.RenderTransformOrigin = new Point(0.5, 0.5);
         var scale = new ScaleTransform(1, 1);
         _tray.RenderTransform = scale;
         _tray.Children.Add(glyph);
         _tray.MouseEnter += (_, _) => AnimateGlyph(scale, glyph, 1.12, 1);
-        _tray.MouseLeave += (_, _) => AnimateGlyph(scale, glyph, 1, 0.82);
+        _tray.MouseLeave += (_, _) => AnimateGlyph(scale, glyph, 1, 1);
         _tray.MouseLeftButtonUp += async (_, _) => await ToggleTrayAsync();
         _clockLayer.Children.Add(_tray);
         Closed += (_, _) => _trayWindow?.Close();

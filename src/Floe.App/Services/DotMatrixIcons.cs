@@ -20,6 +20,7 @@ public static class DotMatrixIcons
     // A dot is ~70% of a cell; the glow pass repeats the same dots at 25% alpha
     // and a slightly larger radius so the LED look keeps a faint halo.
     private const double DotDiameterRatio = 0.70;
+    private const double SmallDotDiameterRatio = 1.05;
     private const double GlowDiameterRatio = 1.60;
     private const byte GlowAlpha = 64; // 25% of 255
 
@@ -705,7 +706,8 @@ public static class DotMatrixIcons
     {
         int pixels = Math.Max(1, (int)Math.Round(sizeDip * dpiScale));
         double cell = (double)pixels / GridSize;
-        double radius = cell * DotDiameterRatio / 2.0;
+        // where a cell is a pixel or two, dots with gaps between them only cover half of it and the glyph turns grey
+        double radius = cell * (cell < 2.4 ? SmallDotDiameterRatio : DotDiameterRatio) / 2.0;
         double glowRadius = radius * GlowDiameterRatio;
 
         var dotBrush = new SolidColorBrush(color);

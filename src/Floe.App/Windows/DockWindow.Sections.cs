@@ -214,9 +214,9 @@ public partial class DockWindow
         cover.Children.Add(_mediaArt);
 
         var shade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0x88, 0, 0, 0), 0));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0x5C, 0, 0, 0), 0.45));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0x90, 0, 0, 0), 1));
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0xA0, 0, 0, 0), 0));
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0x84, 0, 0, 0), 0.45));
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0xA8, 0, 0, 0), 1));
         shade.Freeze();
         _coverGlass.Add(new Border { Background = shade });
 
@@ -273,7 +273,7 @@ public partial class DockWindow
     {
         _settingsGlyph.Source = ThemeGlyphs.Render("settings", StartGlyph, GlyphColor, DpiScale);
         _inkGlyphs.Add((_settingsGlyph, "settings", StartGlyph));
-        _settingsGlyph.Opacity = 0.82;
+        _settingsGlyph.Effect = GlyphShadow;
         _quickSettings.ToolTip = Loc.T("Hızlı ayarlar");
         _quickSettings.RenderTransformOrigin = new Point(0.5, 0.5);
         var scale = new ScaleTransform(1, 1);
@@ -287,7 +287,7 @@ public partial class DockWindow
         };
         _quickSettings.MouseLeave += (_, _) =>
         {
-            AnimateGlyph(scale, _settingsGlyph, 1, GlassSettings.Cyber ? 1 : 0.82);
+            AnimateGlyph(scale, _settingsGlyph, 1, 1);
             _cyberSettings.Engage(false);
         };
         _quickSettings.MouseLeftButtonUp += (_, _) =>
@@ -300,8 +300,7 @@ public partial class DockWindow
     private void BuildShowDesktop()
     {
         _showDesktop.ToolTip = Loc.T("Masaüstünü göster");
-        _desktopGlyph.Opacity = 0.82;
-        _desktopBase.Opacity = 0.82;
+        _desktopGlyph.Effect = _desktopBase.Effect = GlyphShadow;
         RenderOptions.SetBitmapScalingMode(_desktopGlyph, BitmapScalingMode.HighQuality);
         RenderOptions.SetBitmapScalingMode(_desktopBase, BitmapScalingMode.HighQuality);
         _desktopGlyph.RenderTransform = _desktopDrop;
@@ -346,7 +345,7 @@ public partial class DockWindow
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
-        _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(0.82, duration) { EasingFunction = ease });
+        _desktopBase.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
         _desktopEdgeBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.75, duration) { EasingFunction = ease });
         _desktopSlab.Peek(false);
         _desktopSlab.Pressed(false);
@@ -378,8 +377,16 @@ public partial class DockWindow
 
         _desktopGlyph.Source = ThemeGlyphs.Render("show-desktop", StartGlyph, InkGlyphColor, DpiScale);
         _desktopBase.Source = ThemeGlyphs.Render("show-desktop-base", StartGlyph, InkGlyphColor, DpiScale);
-        _desktopGlyph.Opacity = 0.82;
-        _desktopBase.Opacity = 0.82;
+    }
+
+    // thin glyphs stand on whatever light runs through the glass: a tight dark edge keeps them apart from it
+    private static readonly System.Windows.Media.Effects.DropShadowEffect GlyphShadow = MakeGlyphShadow();
+
+    private static System.Windows.Media.Effects.DropShadowEffect MakeGlyphShadow()
+    {
+        var shadow = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, ShadowDepth = 0, BlurRadius = 5, Opacity = 0.75 };
+        shadow.Freeze();
+        return shadow;
     }
 
     private double DpiScale => VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -398,10 +405,10 @@ public partial class DockWindow
         var scale = new ScaleTransform(1, 1);
         button.RenderTransformOrigin = new Point(0.5, 0.5);
         button.RenderTransform = scale;
-        glyph.Opacity = 0.95;
+        glyph.Effect = GlyphShadow;
         button.Children.Add(glyph);
         button.MouseEnter += (_, _) => AnimateGlyph(scale, glyph, 1.15, 1);
-        button.MouseLeave += (_, _) => AnimateGlyph(scale, glyph, 1, 0.95);
+        button.MouseLeave += (_, _) => AnimateGlyph(scale, glyph, 1, 1);
         button.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;

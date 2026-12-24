@@ -153,7 +153,7 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
         var dock = _dock ?? DockOutline.Whole(frame, CornerRadius);
         d[10] = dock.Radius;
         dock.Put(d, 12, 40);
-        d[44] = _kind switch { DockLight.Masses => .66f, DockLight.Neon or DockLight.Tube => .84f, DockLight.Dunes => .95f, DockLight.Room => .90f, DockLight.Wires => .74f, DockLight.Shadows => .86f, DockLight.Layers => .80f, DockLight.Bounce or DockLight.Crystal or DockLight.Caustic or DockLight.Film or DockLight.Columns or DockLight.Drops => .86f, _ => .46f };
+        d[44] = _kind switch { DockLight.Masses => .82f, DockLight.Neon or DockLight.Tube => .84f, DockLight.Dunes => .95f, DockLight.Room => .90f, DockLight.Wires => .74f, DockLight.Shadows => .86f, DockLight.Layers => .80f, DockLight.Bounce or DockLight.Crystal or DockLight.Caustic or DockLight.Film or DockLight.Columns or DockLight.Drops => .86f, _ => .82f };
         (d[45], d[46], d[47]) = Tint switch
         {
             NeonTint.Pink => (1f, .07f, .36f),
