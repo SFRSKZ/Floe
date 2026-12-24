@@ -30,7 +30,6 @@
     <EmbeddedResource Include="Effects\Glass\Rain.hlsl" LogicalName="Floe.Rain.hlsl" />
     <EmbeddedResource Include="Effects\Glass\Crt.hlsl" LogicalName="Floe.Crt.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DropLens.hlsl" LogicalName="Floe.DropLens.hlsl" />
-    <EmbeddedResource Include="Effects\Gpu\TimeMachine\*.*" Exclude="Effects\Gpu\TimeMachine\*.cs" LogicalName="Floe.TimeMachine.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Effects\Cover\Cover.hlsl" LogicalName="Floe.Cover.hlsl" />
     <EmbeddedResource Include="Effects\SongIntro\SongIntro.hlsl" LogicalName="Floe.SongIntro.hlsl" />
     <EmbeddedResource Include="Effects\Derezz\Smoke.hlsl" LogicalName="Floe.Smoke.hlsl" />

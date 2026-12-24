@@ -31,6 +31,9 @@ public sealed class GlassSettingsTests : IDisposable
 
     [Theory]
     [InlineData("Chladni")]
+    [InlineData("TimeMachine")]
+    [InlineData("Fireflies")]
+    [InlineData("Ferrofluid")]
     [InlineData("Oled")]
     [InlineData("Led")]
     public void RemovedGlassLookFallsBackAndKeepsOtherSettings(string saved)
@@ -73,7 +76,7 @@ public sealed class GlassSettingsTests : IDisposable
     {
         // the names stay for old profiles, but nothing may advertise them: no catalog entry, no cyber list,
         // and the automatic round skips them
-        var glass = new[] { VisualizerStyle.Chladni, VisualizerStyle.Oled, VisualizerStyle.Led };
+        var glass = new[] { VisualizerStyle.Chladni, VisualizerStyle.Oled, VisualizerStyle.Led, VisualizerStyle.TimeMachine, VisualizerStyle.Fireflies, VisualizerStyle.Ferrofluid };
         var cyber = new[]
         {
             VisualizerStyle.CyberCircuit, VisualizerStyle.CyberCollar, VisualizerStyle.CyberPulse,

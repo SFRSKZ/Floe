@@ -20,6 +20,8 @@ public sealed class HubSettings
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    private static readonly string[] RemovedLooks = ["VisualizerLookTimeMachine", "VisualizerLookFireflies", "VisualizerLookFerrofluid"];
+
     /// <summary>The narrow panel over the dock instead of the wide window.</summary>
     public bool Small { get; set; }
 
@@ -52,6 +54,13 @@ public sealed class HubSettings
         // a hand-edited file may hold nulls where the panel expects lists
         state.Pins = (state.Pins ?? new()).Where(pin => !string.IsNullOrEmpty(pin)).Distinct().ToList();
         state.Scenes = (state.Scenes ?? new()).Where(scene => scene?.Values is not null).ToList();
+        foreach (var scene in state.Scenes)
+        {
+            // a scene saved with a look that was taken out plays the one its owners get instead
+            if (scene.Values.TryGetValue("VisualizerLook", out var look) && RemovedLooks.Contains(look)) scene.Values["VisualizerLook"] = "VisualizerLookStardust";
+            if (scene.Note == "Ateşböcekleri, kor, yağmur") scene.Note = "Yıldız tozu, kor, yağmur";
+        }
+
         if (state.Current >= state.Scenes.Count) state.Current = -1;
         return state;
     }

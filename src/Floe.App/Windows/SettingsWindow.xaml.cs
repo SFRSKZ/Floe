@@ -47,9 +47,6 @@ public partial class SettingsWindow : Window
             VisualizerLookStardust.Visibility = Visibility.Collapsed;
             VisualizerLookDustWave.Visibility = Visibility.Collapsed;
             VisualizerLookDustMilk.Visibility = Visibility.Collapsed;
-            VisualizerLookFireflies.Visibility = Visibility.Collapsed;
-            VisualizerLookTimeMachine.Visibility = Visibility.Collapsed;
-            VisualizerLookFerrofluid.Visibility = Visibility.Collapsed;
             // the Cyber themes bring their own colours, surface and click, so these would do nothing here
             foreach (var unused in new UIElement[]
             {
@@ -1022,12 +1019,6 @@ public partial class SettingsWindow : Window
         VisualizerLookDustWave.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.DustWave);
         VisualizerLookDustMilk.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.DustMilk;
         VisualizerLookDustMilk.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.DustMilk);
-        VisualizerLookTimeMachine.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.TimeMachine;
-        VisualizerLookTimeMachine.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.TimeMachine);
-        VisualizerLookFireflies.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Fireflies;
-        VisualizerLookFireflies.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Fireflies);
-        VisualizerLookFerrofluid.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Ferrofluid;
-        VisualizerLookFerrofluid.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.Ferrofluid);
         VisualizerLookSilkContour.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.SilkContour;
         VisualizerLookSilkContour.Checked += (_, _) => GlassSettings.SetVisualizerLook(VisualizerStyle.SilkContour);
         VisualizerLookPlugin.IsChecked = GlassSettings.VisualizerLook == VisualizerStyle.Plugin;
@@ -1066,7 +1057,6 @@ public partial class SettingsWindow : Window
         {
             (VisualizerLookGlow, VisualizerStyle.Glow), (VisualizerLookHologram, VisualizerStyle.Hologram), (VisualizerLookCubes, VisualizerStyle.Cubes),
             (VisualizerLookStardust, VisualizerStyle.Stardust), (VisualizerLookDustWave, VisualizerStyle.DustWave), (VisualizerLookDustMilk, VisualizerStyle.DustMilk),
-            (VisualizerLookTimeMachine, VisualizerStyle.TimeMachine), (VisualizerLookFireflies, VisualizerStyle.Fireflies), (VisualizerLookFerrofluid, VisualizerStyle.Ferrofluid),
             (VisualizerLookSilkContour, VisualizerStyle.SilkContour), (VisualizerLookPrism, VisualizerStyle.Prism),
             (VisualizerLookWheat, VisualizerStyle.Wheat), (VisualizerLookRibbon, VisualizerStyle.Ribbon), (VisualizerLookPlugin, VisualizerStyle.Plugin), (VisualizerLookClouds, VisualizerStyle.Clouds), (VisualizerLookIonStorm, VisualizerStyle.IonStorm),
             (VisualizerLookSpectrogram, VisualizerStyle.Spectrogram), (VisualizerLookCyberSignal, VisualizerStyle.CyberSignal), (VisualizerLookCyberBlackwall, VisualizerStyle.CyberBlackwall),
@@ -1094,7 +1084,7 @@ public partial class SettingsWindow : Window
             var cyberPicked = _lookToggles.Any(t => t.Toggle.IsChecked == true && GlassSettings.IsCyberLook(t.Look));
             // the spectrogram is every profile's: in the glass one it can take the effect colours picked right below
             var spectrogram = VisualizerLookSpectrogram.IsChecked == true;
-            LookOptions.Visibility = (cyberPicked && !spectrogram) || VisualizerLookTimeMachine.IsChecked == true || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
+            LookOptions.Visibility = (cyberPicked && !spectrogram) || Floe.Core.Services.Product.Cp77 ? Visibility.Collapsed : Visibility.Visible;
             VisualizerThemeToggle.Visibility = spectrogram || Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
             // the plugin list belongs to the WebGL look, the MilkDrop flow to the Blade Runner looks: each shows with its owner
             if (!Floe.Core.Services.Product.Cp77)
@@ -1107,7 +1097,7 @@ public partial class SettingsWindow : Window
             RefitHeight();
         }
 
-        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookPlugin, VisualizerLookClouds, VisualizerLookIonStorm, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon, VisualizerLookTimeMachine, VisualizerLookFireflies, VisualizerLookFerrofluid,
+        foreach (var look in new[] { VisualizerLookGlow, VisualizerLookHologram, VisualizerLookCubes, VisualizerLookStardust, VisualizerLookDustWave, VisualizerLookDustMilk, VisualizerLookSilkContour, VisualizerLookPlugin, VisualizerLookClouds, VisualizerLookIonStorm, VisualizerLookPrism, VisualizerLookWheat, VisualizerLookRibbon,
             // the cyber looks too: Signal and Glyph each have a toggle that must come and go with them
             VisualizerLookSpectrogram, VisualizerLookCyberSignal, VisualizerLookCyberBlackwall, VisualizerLookCyberGlyph, VisualizerLookCyberRain, VisualizerLookCyberSamurai,
             VisualizerLookCyberSandevistan, VisualizerLookCyberBreach, VisualizerLookCyberRift, VisualizerLookCyberZiggurat, VisualizerLookCyberNetdive, VisualizerLookCyberRedline, VisualizerLookCyberJaws,

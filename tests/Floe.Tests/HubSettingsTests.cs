@@ -35,6 +35,14 @@ public class HubSettingsTests
     }
 
     [Fact]
+    public void ASceneWithARemovedLookGetsStardust()
+    {
+        var state = HubSettings.Parse("""{"Scenes":[{"Name":"Gece","Note":"Ateşböcekleri, kor, yağmur","Values":{"VisualizerLook":"VisualizerLookFireflies"}}]}""")!;
+        Assert.Equal("VisualizerLookStardust", state.Scenes[0].Values["VisualizerLook"]);
+        Assert.Equal("Yıldız tozu, kor, yağmur", state.Scenes[0].Note);
+    }
+
+    [Fact]
     public void ABrokenFileIsRepaired()
     {
         var state = HubSettings.Parse("""{"Pins":null,"Scenes":[null,{"Name":"x","Values":null}],"Current":7}""")!;

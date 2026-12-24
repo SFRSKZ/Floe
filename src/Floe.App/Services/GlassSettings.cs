@@ -169,7 +169,7 @@ public enum VisualizerStyle
     CyberAldecaldos,
     // the sound's own spectrogram flowing out of the dock; it plays in every profile
     Spectrogram,
-    // the brass machine of The Time Machine (2002): glass wheels round the dock, columns, gears and year counters
+    // retired (24.12.2026); the name stays so an old settings file still reads
     TimeMachine,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
@@ -580,7 +580,9 @@ public static class GlassSettings
             or VisualizerStyle.CyberMercury or VisualizerStyle.CyberEngram or VisualizerStyle.CyberKiroshi
             or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
             // taken out on 13.12.2026
-            or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni;
+            or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni
+            // taken out on 24.12.2026
+            or VisualizerStyle.TimeMachine or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid;
 
     public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.Spectrogram or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach

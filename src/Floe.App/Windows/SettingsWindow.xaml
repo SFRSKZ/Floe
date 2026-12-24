@@ -1229,12 +1229,6 @@
                     <RadioButton x:Name="VisualizerLookDustWave" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Toz dalgası" />
                     <RadioButton x:Name="VisualizerLookDustMilk" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Toz girdabı"
                                  ToolTip="Toz dalgası MilkDrop akışında: tanecikler ve izleri birlikte döner, bas vuruşta dışa açılır" />
-                    <RadioButton x:Name="VisualizerLookTimeMachine" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Zaman makinesi"
-                                 ToolTip="Pirinç bir makine: dock'un iki yanında cam kanatlı çarklar, sesle yükselen kehribar tüpler, birbirini çeviren dişliler ve yılları sayan tamburlar. Şarkı yükseldikçe mercekler soğuk ışık saçar" />
-                    <RadioButton x:Name="VisualizerLookFireflies" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ateşböcekleri"
-                                 ToolTip="Rastgele yanıp sönen ateşböcekleri şarkı ilerledikçe ritme kilitlenip birlikte yanar" />
-                    <RadioButton x:Name="VisualizerLookFerrofluid" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Ferrosıvı"
-                                 ToolTip="Manyetik sıvı şerit: her frekans bandı sıvıdan diken çıkarır, bas vuruşta dikenler fışkırır" />
                     <RadioButton x:Name="VisualizerLookSilkContour" Visibility="Collapsed" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="İpek kontur" />
                     <RadioButton x:Name="VisualizerLookClouds" GroupName="VisualizerLook" Style="{StaticResource ModeToggle}" Content="Bulutlar"
                                  ToolTip="Arkadan güneş alan, kendi içinde kabaran kümülüsler: her küme kendi frekansıyla büyür, vuruşta içinden sıcak ışık yanar" />

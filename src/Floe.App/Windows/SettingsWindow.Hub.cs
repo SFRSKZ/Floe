@@ -1061,7 +1061,7 @@ public partial class SettingsWindow
         {
             state.Scenes.Add(Scene("Müzik", "İyon fırtınası, neon tüp", ("VisualizerToggle", "1"), ("VisualizerLook", nameof(VisualizerLookIonStorm)), ("DockLight", nameof(DockLightNeon)),
                 ("RainSlider", "0"), ("StrandWallpaperToggle", "1"), ("DesktopScene", nameof(DesktopSceneStrands)), ("AutoHideToggle", "0"), ("Performance", nameof(PerformanceQuality))));
-            state.Scenes.Add(Scene("Gece", "Ateşböcekleri, kor, yağmur", ("VisualizerToggle", "1"), ("VisualizerLook", nameof(VisualizerLookFireflies)), ("DockLight", nameof(DockLightEmbers)),
+            state.Scenes.Add(Scene("Gece", "Yıldız tozu, kor, yağmur", ("VisualizerToggle", "1"), ("VisualizerLook", nameof(VisualizerLookStardust)), ("DockLight", nameof(DockLightEmbers)),
                 ("Surface", nameof(SurfaceMica)), ("RainSlider", "0.5"), ("StrandWallpaperToggle", "0"), ("AutoHideToggle", "0")));
         }
 
