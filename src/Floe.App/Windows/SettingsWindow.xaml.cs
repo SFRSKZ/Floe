@@ -194,7 +194,7 @@ public partial class SettingsWindow : Window
         BuildKeysControls();
         BuildVoiceControls();
         BuildDockControls();
-        BuildTabs();
+        BuildHub();
         PageScroller.ScrollChanged += OnPageScrolled;
         RefreshRows();
         AttachChromatic();
@@ -205,35 +205,35 @@ public partial class SettingsWindow : Window
         // never taller than the screen: the pages scroll inside what is left under the tabs
         Loaded += (_, _) =>
         {
-            var work = GetWorkArea(this);
-            PageScroller.MaxHeight = Math.Max(200, work.Height - 24 - (ActualHeight - PageScroller.ActualHeight));
+            FitHub(GetWorkArea(this));
             PlayOpen();
         };
 
-        // the window sits above the dock: keep its bottom edge put when a page changes its height
+        // the window sits against the dock: the side that faces it stays put when a page or the panel's size changes
         SizeChanged += (_, e) =>
         {
-            if (IsLoaded && e.HeightChanged && e.PreviousSize.Height > 0)
+            if (IsLoaded && e.PreviousSize.Height > 0)
             {
                 var work = GetWorkArea(this);
-                Top = Math.Clamp(Top - (e.NewSize.Height - e.PreviousSize.Height),
-                    work.Top, Math.Max(work.Top, work.Bottom - ActualHeight));
+                double taller = e.NewSize.Height - e.PreviousSize.Height, wider = e.NewSize.Width - e.PreviousSize.Width;
+                var top = DockSettings.Edge switch { DockEdge.Bottom => Top - taller, DockEdge.Top => Top, _ => Top - (taller / 2) };
+                Left = DockSettings.Edge switch { DockEdge.Left => Left, DockEdge.Right => Left - wider, _ => Left - (wider / 2) };
+                Top = Math.Clamp(top, work.Top, Math.Max(work.Top, work.Bottom - ActualHeight));
                 Left = Math.Clamp(Left, work.Left, Math.Max(work.Left, work.Right - ActualWidth));
             }
         };
 
-        // Esc closes the panel, like any popover
+        // Esc steps back, and closes the panel from its first page
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                Close();
+                // one step back first: out of the search, a picture page, a section of the small panel
+                if (!GoBack()) Close();
             }
         };
     }
-
-    private static int _lastTab;
 
     // the panel settles in instead of snapping onto the screen
     private void PlayOpen()
@@ -263,7 +263,7 @@ public partial class SettingsWindow : Window
     private void DressBr()
     {
         SettingsPanel.CornerRadius = 0;
-        SettingsPanel.ReadingShade = 0.96;
+        SettingsPanel.ReadingShade = 1;
         SettingsTitle.FontFamily = CyberLook.Title;
         SettingsTitle.FontSize = 13;
         SettingsTitle.FontWeight = FontWeights.Normal;
@@ -304,10 +304,12 @@ public partial class SettingsWindow : Window
                 ? Color.FromRgb(0x10, 0x14, 0x1B)
                 : Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF);
         Resources["FloeOnAccent"] = new SolidColorBrush(onAccent);
-        CloseButton.Foreground = (Brush)Resources["FloeOnAccent"];
-        WeatherCityFind.Foreground = CloseButton.Foreground;
-        PluginFolderButton.Foreground = CloseButton.Foreground;
-        if (_studioReset is not null) _studioReset.Foreground = CloseButton.Foreground;
+        Resources["FloeSwitchCorner"] = new CornerRadius(cyber ? 0 : 11);
+        Resources["FloeCardTop"] = cyber ? new CornerRadius(0) : new CornerRadius(8, 8, 0, 0);
+        var onAccentInk = (Brush)Resources["FloeOnAccent"];
+        WeatherCityFind.Foreground = onAccentInk;
+        PluginFolderButton.Foreground = onAccentInk;
+        if (_studioReset is not null) _studioReset.Foreground = onAccentInk;
         RefreshChromatic();
         TintChromaticFaces();
         // the palette cards read their tone from FloeAccent, so they repaint with the new theme
@@ -397,7 +399,6 @@ public partial class SettingsWindow : Window
             toggle.Checked -= OnToggleChecked;
             toggle.Checked += OnToggleChecked;
         }
-        used |= faces && AttachChromaticFace(CloseButton, () => true);
 
         if (!used)
         {
@@ -500,118 +501,6 @@ public partial class SettingsWindow : Window
             (work.Right - work.Left) / dpi.DpiScaleX, (work.Bottom - work.Top) / dpi.DpiScaleY);
     }
 
-    private readonly List<RadioButton> _tabSegments = new();
-    private double _lensWidth;
-    private bool _lensFirst = true;
-    private bool _lensRetry;
-
-    private void BuildTabs()
-    {
-        var tabs = new[] { TabLook, TabIcons, TabVisualizer, TabDesktop, TabDock, TabGeneral };
-        var pages = new FrameworkElement[] { LookPage, IconsPage, VisualizerPage, DesktopPage, DockPage, GeneralPage };
-
-        // the profile hides the tabs the other one owns; the bar drops them and narrows its segments to match,
-        // so a hidden tab never leaves a hole where it used to sit
-        _tabSegments.Clear();
-        foreach (var tab in tabs)
-        {
-            if (tab.Visibility == Visibility.Collapsed) TabSegments.Children.Remove(tab);
-            else _tabSegments.Add(tab);
-        }
-
-        TabSegments.Columns = Math.Max(1, _tabSegments.Count);
-
-        foreach (var page in pages)
-        {
-            page.RenderTransform = new TranslateTransform();
-            page.Opacity = 0;
-        }
-
-        for (var i = 0; i < tabs.Length; i++)
-        {
-            var index = i;
-            var tab = tabs[i];
-            tab.Checked += (_, _) =>
-            {
-                var previous = _lastTab;
-                _lastTab = index;
-                ShowPage(pages, previous, index);
-                // the lens slides under the tab that was taken, where the bar still holds it
-                var segment = _tabSegments.IndexOf(tab);
-                if (segment >= 0) PlaceLens(segment, animate: true);
-            };
-        }
-
-        var opened = tabs[Math.Clamp(_lastTab, 0, tabs.Length - 1)];
-        opened.IsChecked = true;
-        // the constructor has no layout yet; the loaded panel measures the segments and places the lens for real
-        PlaceLens(Math.Max(0, _tabSegments.IndexOf(opened)), animate: false);
-        Loaded += (_, _) => PlaceLens(Math.Max(0, _tabSegments.IndexOf(opened)), animate: false);
-    }
-
-    /// <summary>
-    /// Puts the lens under one segment of the tab bar. The first placement is simply there; afterwards the lens
-    /// travels and stretches to the new segment's width, like a pane of glass being dragged across the bar.
-    /// </summary>
-    private void PlaceLens(int index, bool animate)
-    {
-        if (index < 0 || index >= TabSegments.Children.Count || TabSegments.Children[index] is not FrameworkElement segment)
-        {
-            return;
-        }
-
-        // the constructor places the lens before the bar has been measured: wait for the layout pass once
-        if (segment.ActualWidth < 0.5)
-        {
-            if (_lensRetry) return;
-            _lensRetry = true;
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-            {
-                _lensRetry = false;
-                PlaceLens(_lensTabIndex, animate: false);
-            }));
-            _lensTabIndex = index;
-            return;
-        }
-
-        _lensTabIndex = index;
-
-        // a window that opens already showed which tab is on: nothing to slide from
-        if (_lensFirst || !SystemParameters.ClientAreaAnimation) animate = false;
-
-        var offset = segment.TranslatePoint(new Point(0, 0), TabSegments);
-        var width = segment.ActualWidth;
-
-        if (!animate)
-        {
-            TabLensShift.BeginAnimation(TranslateTransform.XProperty, null);
-            TabLensShift.X = offset.X;
-            TabLens.BeginAnimation(FrameworkElement.WidthProperty, null);
-            TabLens.Width = width;
-        }
-        else
-        {
-            var duration = TimeSpan.FromMilliseconds(280);
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            TabLensShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset.X, duration) { EasingFunction = ease });
-            // the lens is wider than both segments in the middle of the way: it pulls itself across
-            var stub = _lensWidth;
-            var stretch = Math.Max(stub, width) * 1.15 + 6;
-            var grow = new DoubleAnimationUsingKeyFrames { Duration = duration };
-            grow.KeyFrames.Add(new EasingDoubleKeyFrame(stub, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            grow.KeyFrames.Add(new EasingDoubleKeyFrame(stretch, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(112))) { EasingFunction = ease });
-            grow.KeyFrames.Add(new EasingDoubleKeyFrame(width, KeyTime.FromTimeSpan(duration)) { EasingFunction = ease });
-            TabLens.BeginAnimation(FrameworkElement.WidthProperty, grow);
-        }
-
-        _lensWidth = width;
-        _lensFirst = false;
-    }
-
-    private int _lensTabIndex;
-
-    private bool _firstPage = true;
-
     // the hairline on the right shows how much of the page is in view and where
     private bool _scrollHintShown;
 
@@ -630,40 +519,6 @@ public partial class SettingsWindow : Window
         var thumb = Math.Max(26, track * Math.Clamp(PageScroller.ViewportHeight / Math.Max(1, PageScroller.ExtentHeight), 0, 1));
         ScrollHint.Height = thumb;
         ScrollHintShift.Y = (PageScroller.VerticalOffset / scrollable) * Math.Max(0, track - thumb);
-    }
-
-    /// <summary>Swaps the page and plays a short fade with a slide from the direction the tabs moved.</summary>
-    private void ShowPage(FrameworkElement[] pages, int previous, int index)
-    {
-        for (var k = 0; k < pages.Length; k++)
-        {
-            if (k != index) pages[k].Visibility = Visibility.Collapsed;
-        }
-
-        var page = pages[index];
-        page.Visibility = Visibility.Visible;
-        PageScroller.ScrollToTop();
-
-        var slide = (TranslateTransform)page.RenderTransform;
-        slide.BeginAnimation(TranslateTransform.XProperty, null);
-        page.BeginAnimation(OpacityProperty, null);
-
-        // the page the window opened on is simply there; only a change plays
-        if (_firstPage)
-        {
-            _firstPage = false;
-            slide.X = 0;
-            page.Opacity = 1;
-            return;
-        }
-
-        var direction = index == previous ? 0 : index > previous ? 1 : -1;
-        slide.X = 9 * direction;
-        page.Opacity = 0;
-        page.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        slide.BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(9 * direction, 0, TimeSpan.FromMilliseconds(230)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
     private readonly List<(System.Windows.Controls.Primitives.ToggleButton Toggle, VisualizerStyle Look)> _lookToggles = new();
@@ -1072,9 +927,9 @@ public partial class SettingsWindow : Window
         }
 
         AutoCycleToggle.IsChecked = GlassSettings.AutoCycle;
-        SetLive(GlassSettings.AutoCycle, AutoCycleRow);
-        AutoCycleToggle.Checked += (_, _) => { GlassSettings.SetAutoCycle(true); SetLive(true, AutoCycleRow); };
-        AutoCycleToggle.Unchecked += (_, _) => { GlassSettings.SetAutoCycle(false); SetLive(false, AutoCycleRow); };
+        SetLive(GlassSettings.AutoCycle, AutoCycleTitle, AutoCycleRow);
+        AutoCycleToggle.Checked += (_, _) => { GlassSettings.SetAutoCycle(true); SetLive(true, AutoCycleTitle, AutoCycleRow); };
+        AutoCycleToggle.Unchecked += (_, _) => { GlassSettings.SetAutoCycle(false); SetLive(false, AutoCycleTitle, AutoCycleRow); };
         foreach (var (button, seconds) in new[] { (AutoCycle30, 30), (AutoCycle60, 60), (AutoCycle180, 180), (AutoCycle300, 300) })
         {
             button.IsChecked = GlassSettings.AutoCycleSeconds == seconds;

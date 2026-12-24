@@ -22,6 +22,8 @@
         <!-- the bar corner every glass control shares; WPF shaves a radius down to half the height -->
         <CornerRadius x:Key="FloeCorner">10</CornerRadius>
         <CornerRadius x:Key="FloeFocusCorner">10</CornerRadius>
+        <CornerRadius x:Key="FloeSwitchCorner">11</CornerRadius>
+        <CornerRadius x:Key="FloeCardTop">8,8,0,0</CornerRadius>
         <!-- the light cap every glass control shares: bright at the top, a soft shade at the foot -->
         <LinearGradientBrush x:Key="FloeSheenBrush" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#1CFFFFFF" Offset="0" />
@@ -693,65 +695,174 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- the hub's own faces: quiet plates, the accent only on what is on -->
+        <Style x:Key="HubNav" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource FloeCorner}" Padding="10,7" Margin="0,0,0,2">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource FloeAccent}" FontSize="11.5" FontWeight="Normal" VerticalAlignment="Center" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" /></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccent}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HubButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="Background" Value="#21FFFFFF" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="11,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource FloeCorner}">
+                            <Border x:Name="Bd" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource FloeCorner}" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#08FFFFFF" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccent}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HubNavButton" TargetType="Button" BasedOn="{StaticResource HubButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <!-- a word that acts: the star, "Geri al" beside a changed setting -->
+        <Style x:Key="HubLink" TargetType="Button" BasedOn="{StaticResource HubButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#B3FFFFFF" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="5,1" />
+        </Style>
+        <Style x:Key="HubSwitch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Track" Width="40" Height="23" Background="#38FFFFFF" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource FloeSwitchCorner}">
+                            <Border x:Name="Knob" Width="16" Height="16" Margin="3,0,0,0" HorizontalAlignment="Left" Background="#FFFFFFFF" CornerRadius="{DynamicResource FloeSwitchCorner}">
+                                <Border.RenderTransform><TranslateTransform x:Name="Slide" /></Border.RenderTransform>
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource FloeAccent}" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#FFFFFFFF" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- a look as a card: its own picture (Tag) over its name -->
+        <Style x:Key="LookCard" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Margin="0,0,10,10" Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="2" CornerRadius="{DynamicResource FloeCorner}">
+                            <StackPanel>
+                                <Border Background="#FF0B0E14" CornerRadius="{DynamicResource FloeCardTop}">
+                                    <Border Height="76" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" CornerRadius="{DynamicResource FloeCardTop}" />
+                                </Border>
+                                <ContentPresenter Margin="9,5,6,6" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#26FFFFFF" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#99FFFFFF" /></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FloeAccent}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <!-- the reading shade is held back here: the dock's glass is the reference, and a text panel
          does not need the full 55% curtain the popups under a menu use; the metal rim shader
          drifts off its border at this DPI, so the plain hairline edge stands in for it -->
-    <local:GlassPanel x:Name="SettingsPanel" CornerRadius="16" ReadingShade="0.78" MetalRimEnabled="False">
-        <StackPanel Width="360" Margin="18,14,18,12">
-            <Grid Margin="0,0,0,12">
-                <TextBlock x:Name="SettingsTitle" Text="Ayarlar"
-                           Foreground="#F2FFFFFF"
-                           FontSize="15"
-                           FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
-                <Button x:Name="CloseButton"
-                        Style="{StaticResource GlassButton}"
-                        Content="Kapat"
-                        FontSize="12"
-                        HorizontalAlignment="Right"
-                        Click="CloseButton_Click" />
-            </Grid>
+    <local:GlassPanel x:Name="SettingsPanel" CornerRadius="16" ReadingShade="1" ShadeStrength="0.9" MetalRimEnabled="False">
+        <Grid x:Name="Hub" Margin="14,14,18,12">
+            <!-- which topic is open; the pictures are what is clicked -->
+            <StackPanel Visibility="Collapsed">
+                <RadioButton x:Name="TabHome" GroupName="Tabs" Content="Ayarlar" />
+                <RadioButton x:Name="TabLook" GroupName="Tabs" Content="Görünüm" />
+                <RadioButton x:Name="TabLight" GroupName="Tabs" Content="Işık ve hava" />
+                <RadioButton x:Name="TabIcons" GroupName="Tabs" Content="İkonlar" />
+                <RadioButton x:Name="TabClick" GroupName="Tabs" Content="Tıklama" />
+                <RadioButton x:Name="TabVisualizer" GroupName="Tabs" Content="Müzik" />
+                <RadioButton x:Name="TabKeys" GroupName="Tabs" Content="Klavye" />
+                <RadioButton x:Name="TabDesktop" GroupName="Tabs" Content="Masaüstü" />
+                <RadioButton x:Name="TabDock" GroupName="Tabs" Content="Dock davranışı" />
+                <RadioButton x:Name="TabGeneral" GroupName="Tabs" Content="Genel" />
+            </StackPanel>
 
-            <!-- one page at a time; stacked, the sections made a window taller than the screen -->
-            <!-- the tabs share one bar: a moving lens sits under the checked one, so a switch reads as a slide -->
-            <Border x:Name="TabTrack"
-                    CornerRadius="{DynamicResource FloeCorner}"
-                    Background="#14FFFFFF"
-                    BorderBrush="#24FFFFFF"
-                    BorderThickness="1"
-                    Padding="3"
-                    Margin="0,0,0,6">
-                <Grid ClipToBounds="True">
-                    <Border x:Name="TabLens"
-                            CornerRadius="{DynamicResource FloeCorner}"
-                            Background="{DynamicResource FloeAccent}"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Stretch"
-                            IsHitTestVisible="False">
-                        <Border.RenderTransform>
-                            <TranslateTransform x:Name="TabLensShift" />
-                        </Border.RenderTransform>
-                        <Border Background="{DynamicResource FloeSheenBrush}" CornerRadius="{DynamicResource FloeCorner}" />
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource HubButton}" Content="Kapat" Margin="6,0,0,0" Click="CloseButton_Click" />
+                    <Button x:Name="GrowPanelButton" DockPanel.Dock="Right" Style="{StaticResource HubButton}" Content="Küçült" Margin="8,0,0,0" />
+                    <Border x:Name="WideSearchHost" DockPanel.Dock="Right" Width="230" Margin="12,0,0,0">
+                        <Grid x:Name="SearchField">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource GlassTextBox}" MinHeight="34" FontSize="13" Padding="12,0,8,0" />
+                            <TextBlock x:Name="SearchHint" Text="Ayar ara" Foreground="#99FFFFFF" FontSize="13" Margin="15,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False" />
+                        </Grid>
                     </Border>
-                    <UniformGrid x:Name="TabSegments" Columns="6">
-                        <RadioButton x:Name="TabLook" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Görünüm" />
-                        <RadioButton x:Name="TabIcons" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="İkonlar" />
-                        <RadioButton x:Name="TabVisualizer" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Müzik" />
-                        <RadioButton x:Name="TabDesktop" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Masaüstü" />
-                        <RadioButton x:Name="TabDock" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Dock" />
-                        <RadioButton x:Name="TabGeneral" GroupName="Tabs" Style="{StaticResource GlassSegment}" Content="Genel" />
-                    </UniformGrid>
-                </Grid>
-            </Border>
-
-            <Rectangle Height="1" Fill="#1EFFFFFF" Margin="0,0,0,12" />
-
-            <!-- capped to the screen in code; a taller page scrolls with the wheel instead of reaching the top -->
+                    <StackPanel x:Name="PageHeader" Orientation="Horizontal" MinHeight="34">
+                        <Button x:Name="BackButton" Style="{StaticResource HubButton}" Margin="0,0,10,0" />
+                        <TextBlock x:Name="SettingsTitle" Text="Ayarlar" Foreground="#F2FFFFFF" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+                <Border x:Name="SmallSearchHost" DockPanel.Dock="Top" Margin="0,0,0,12" />
+            <!-- capped to the screen in code; a taller page scrolls with the wheel -->
             <Grid>
             <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel>
+            <StackPanel x:Name="PageStack">
+            <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
+            <UniformGrid x:Name="TopicTiles" Margin="0,0,-10,0" />
+            <StackPanel x:Name="PageNotes" />
+            <StackPanel x:Name="HomePage" />
+            <StackPanel x:Name="SearchHits" Visibility="Collapsed" />
             <StackPanel x:Name="LookPage">
                 <TextBlock x:Name="ThemeTitle" Text="Tema" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
                 <WrapPanel x:Name="ThemeRow">
@@ -815,6 +926,170 @@
                     <RadioButton x:Name="RimGold" GroupName="Rim" Style="{StaticResource ModeToggle}" Content="Altın" />
                     <RadioButton x:Name="RimChromatic" GroupName="Rim" Style="{StaticResource ModeToggle}" Content="Renkli" />
                 </WrapPanel>
+                <!-- only the clear glass takes it: the calm surfaces bring their own blur -->
+                <StackPanel x:Name="FrostRow">
+                    <TextBlock Text="Cam buzu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Camın arkasını ne kadar bulanıklaştıracağı; 0: berrak cam" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="FrostSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="30" SmallChange="0.5" LargeChange="3"
+                                TickFrequency="0.5" IsSnapToTickEnabled="True" />
+                        <TextBlock x:Name="FrostValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="LightPage">
+                <StackPanel x:Name="DockLightRow">
+                    <TextBlock Text="Dock içi ışık" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Dock'un camının içinde, müzikle yanan ışık; dock'un sınırından taşmaz" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <RadioButton x:Name="DockLightOff" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kapalı" />
+                        <RadioButton x:Name="DockLightLiquid" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Sıvı"
+                                     ToolTip="Dock yarıya kadar ağır, mavi bir sıvıyla dolar; fareyi üstünde gezdirince sağa sola çalkalanır" />
+                        <RadioButton x:Name="DockLightMasses" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Sıcak kütleler"
+                                     ToolTip="Cam ardında çok tonlu yumuşak ışıklar; keskin kenarlarında ışık renklerine ayrılır" />
+                        <RadioButton x:Name="DockLightFluted" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Yivli cam"
+                                     ToolTip="Farklı tonlarda ışıklar dikey cam oluklarında kırılır" />
+                        <RadioButton x:Name="DockLightPrismatic" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Prizmatik"
+                                     ToolTip="Beyaz ışığı renklerine ayıran tasarımlar; hangisi olacağını alttan seç" />
+                        <RadioButton x:Name="DockLightNeon" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Neon tüp"
+                                     ToolTip="İç içe üç cam tüp, içlerinde ışık dolanır" />
+                        <RadioButton x:Name="DockLightTube" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kenar tüpü"
+                                     ToolTip="Dock'un kenarını dolaşan tek neon tüp; rengini alttan seç" />
+                        <RadioButton x:Name="DockLightDunes" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Çöl"
+                                     ToolTip="Akşam ışığında kat kat kumul, tepelerinden müzikle kum savrulur" />
+                        <RadioButton x:Name="DockLightRoom" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Işık odası"
+                                     ToolTip="İç içe yumuşak ışık çerçeveleri, renkler çok yavaş birbirine geçer" />
+                        <RadioButton x:Name="DockLightWires" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Akkor teller"
+                                     ToolTip="Isındıkça kırmızıdan beyaza dönen teller, camı ısıtır" />
+                        <RadioButton x:Name="DockLightShadows" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Renkli gölgeler"
+                                     ToolTip="Üç renkli lamba, aynı çubuklar: her gölge başka renkte düşer" />
+                        <RadioButton x:Name="DockLightLayers" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Işık katmanları"
+                                     ToolTip="Alt kenarı keskin, üstü yumuşak yatay ışık şeritleri" />
+                        <RadioButton x:Name="DockLightEmbers" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kor"
+                                     ToolTip="Alttan yükselen köz, vuruşta kıvılcım" />
+                        <RadioButton x:Name="DockLightBlinds" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Panjur"
+                                     ToolTip="Eğik çıtaların arasından sızan güneş; aralar müzikle açılır" />
+                        <RadioButton x:Name="DockLightRim" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kenar ışığı"
+                                     ToolTip="Işık camın kenarından içeri vurur, orta boş kalır" />
+                    </WrapPanel>
+                    <StackPanel x:Name="PrismaticRow">
+                        <TextBlock Text="Prizmatik tasarım" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
+                        <WrapPanel Margin="0,0,0,8">
+                            <RadioButton x:Name="PrismaticPrism" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Prizma"
+                                         ToolTip="Beyaz ışık cama girer, renklerine açılarak çıkar" />
+                            <RadioButton x:Name="PrismaticBounce" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Seken ışın"
+                                         ToolTip="Beyaz ışın camın altına üstüne çarparak ilerler, her sekişte renklerine açılır" />
+                            <RadioButton x:Name="PrismaticCrystal" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Kristal yüzler"
+                                         ToolTip="Üçgen kesilmiş cam; ışık her yüzde başka yöne kırılır" />
+                            <RadioButton x:Name="PrismaticCaustic" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Su yansıması"
+                                         ToolTip="Havuz dibindeki gibi dolaşan, kenarları renkli ışık kıvrımları" />
+                            <RadioButton x:Name="PrismaticFilm" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Sabun zarı"
+                                         ToolTip="İncecik zarın kalınlığı aktıkça değişen renkler" />
+                            <RadioButton x:Name="PrismaticColumns" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Tayf sütunları"
+                                         ToolTip="Dimdik cam çubuklar; ışık kenarlarından beyaz girer, içlerinde renklenir" />
+                            <RadioButton x:Name="PrismaticDrops" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Damla halkaları"
+                                         ToolTip="Cam damlaların kenarında kırılan ışık; halkalar müzikle genişler" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="NeonTintRow">
+                        <TextBlock Text="Tüpün rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
+                        <WrapPanel Margin="0,0,0,8">
+                            <RadioButton x:Name="NeonTintFlow" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#3C8CFF" Offset="0" />
+                                                <GradientStop Color="#A44BFF" Offset="0.5" />
+                                                <GradientStop Color="#FF2E7E" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                    <TextBlock Text="Geçişli" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintPink" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF2E7E" />
+                                    <TextBlock Text="Pembe" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintRed" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF2A2E" />
+                                    <TextBlock Text="Kırmızı" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintAmber" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF9A2A" />
+                                    <TextBlock Text="Kehribar" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintGreen" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#35F06E" />
+                                    <TextBlock Text="Yeşil" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintCyan" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#2CE6DC" />
+                                    <TextBlock Text="Turkuaz" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintBlue" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#3C8CFF" />
+                                    <TextBlock Text="Mavi" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintViolet" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#A44BFF" />
+                                    <TextBlock Text="Mor" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NeonTintWhite" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FFF3E6" />
+                                    <TextBlock Text="Beyaz" />
+                                </StackPanel>
+                            </RadioButton>
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="EdgeSmokeRow">
+                    <TextBlock Text="Dock kenarı dumanı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Dock'un dış çizgisinden dışarı doğru süzülen duman; beyaz ve yanındaki ikonun rengi" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <RadioButton x:Name="EdgeSmokeOff" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Kapalı" />
+                        <RadioButton x:Name="EdgeSmokeWind" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Rüzgâr"
+                                     ToolTip="Duman soldan sağa savrulur" />
+                        <RadioButton x:Name="EdgeSmokeRing" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Yüzük"
+                                     ToolTip="Duman her yandan yukarı süzülür" />
+                        <RadioButton x:Name="EdgeSmokeEye" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Göz"
+                                     ToolTip="Kenar kor gibi yanar, duman iki yana açılır" />
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel x:Name="RainRow">
+                    <TextBlock Text="Yağmur" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
+                               ToolTip="Camın üstünde damlalar birikir, kurur, bazıları ince bir iz bırakıp kayar; 0: yağmur yok" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="RainSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.2"
+                                TickFrequency="0.05" IsSnapToTickEnabled="True" />
+                        <TextBlock x:Name="RainValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
+                    </Grid>
+                </StackPanel>
             </StackPanel>
 
             <StackPanel x:Name="IconsPage">
@@ -840,7 +1115,7 @@
                 </WrapPanel>
 
                 <StackPanel x:Name="WraithPanel" Margin="0,4,0,0">
-                    <TextBlock Text="Duman" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
+                    <TextBlock Text="Gölge dünya dumanı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
                     <WrapPanel>
                         <RadioButton x:Name="WraithWind" GroupName="WraithSmoke" Style="{StaticResource ModeToggle}" Content="Rüzgâr"
                                      ToolTip="Rüzgâr soldan sağa eser, dumanı götürür" />
@@ -875,14 +1150,23 @@
                     </Grid>
                 </StackPanel>
 
-                <TextBlock x:Name="ColorModeTitle" Text="Renkler" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                <TextBlock x:Name="ColorModeTitle" Text="Efekt renkleri" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
                 <WrapPanel x:Name="ColorModeRow">
                     <RadioButton x:Name="ModePalette" GroupName="ColorMode" Style="{StaticResource ModeToggle}" Content="Palet" />
                     <RadioButton x:Name="ModeIcon" GroupName="ColorMode" Style="{StaticResource ModeToggle}" Content="İkon renkleri" />
                 </WrapPanel>
 
+                <TextBlock x:Name="PaletteTitle" Text="Palet" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6" />
                 <UniformGrid x:Name="PaletteList" Columns="2" Margin="0,2,-6,0" />
-                <TextBlock Text="Tıklama" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                <TextBlock x:Name="BulgeTitle" Text="İkon çıkıntısı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                <WrapPanel x:Name="BulgeRow">
+                    <RadioButton x:Name="BulgeSoft" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Yumuşak" />
+                    <RadioButton x:Name="BulgePedestal" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Kaide" />
+                    <RadioButton x:Name="BulgeFlat" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Düz" />
+                </WrapPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="ClickPage">
                 <CheckBox x:Name="ClickEffectToggle" Style="{StaticResource GlassToggle}" Content="Cam damla" />
                 <!-- these two change what the click plays: they sit under it and dim while it is off -->
                 <CheckBox x:Name="ClickScreenToggle" Style="{StaticResource GlassToggle}" Content="Damlada LED ekran" Margin="0,6,0,0"
@@ -900,7 +1184,7 @@
                     <RadioButton x:Name="ClickClear" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="Renksiz" />
                     <RadioButton x:Name="ClickIcon" GroupName="ClickPalette" Style="{StaticResource ModeToggle}" Content="İkon renkleri" />
                 </WrapPanel>
-                <TextBlock x:Name="ClickSpeedTitle" Text="Hız" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                <TextBlock x:Name="ClickSpeedTitle" Text="Tıklama hızı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
                 <Grid x:Name="ClickSpeedRow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -910,12 +1194,6 @@
                     <TextBlock x:Name="ClickSpeedValue" Grid.Column="1" Width="36" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                 </Grid>
                 </StackPanel>
-                <TextBlock x:Name="BulgeTitle" Text="İkon çıkıntısı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
-                <WrapPanel x:Name="BulgeRow">
-                    <RadioButton x:Name="BulgeSoft" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Yumuşak" />
-                    <RadioButton x:Name="BulgePedestal" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Kaide" />
-                    <RadioButton x:Name="BulgeFlat" GroupName="Bulge" Style="{StaticResource ModeToggle}" Content="Düz" />
-                </WrapPanel>
             </StackPanel>
 
             <StackPanel x:Name="VisualizerPage">
@@ -935,7 +1213,8 @@
                 </WrapPanel>
                 <CheckBox x:Name="AutoCycleToggle" Style="{StaticResource GlassToggle}" Content="Otomatik geçiş" Margin="0,8,0,0"
                           ToolTip="Belli bir süre sonra yakınlaşma, uzaklaşma ya da kaydırmayla başka bir görselleştiriciye geçer" />
-                <WrapPanel x:Name="AutoCycleRow" Margin="0,6,0,0">
+                <TextBlock x:Name="AutoCycleTitle" Text="Geçiş süresi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
+                <WrapPanel x:Name="AutoCycleRow">
                     <RadioButton x:Name="AutoCycle30" GroupName="AutoCycle" Style="{StaticResource ModeToggle}" Content="30 sn" />
                     <RadioButton x:Name="AutoCycle60" GroupName="AutoCycle" Style="{StaticResource ModeToggle}" Content="1 dk" />
                     <RadioButton x:Name="AutoCycle180" GroupName="AutoCycle" Style="{StaticResource ModeToggle}" Content="3 dk" />
@@ -1124,12 +1403,14 @@
                     <RadioButton x:Name="IntroDust" GroupName="NowPlayingIntro" Style="{StaticResource ModeToggle}" Content="Toz" />
                 </WrapPanel>
 
+                </StackPanel>
+
+            <StackPanel x:Name="KeysPage">
                 <!-- Floe Keys (tools/FloeKeys) draws on the keyboard; Floe only keeps the choice in keys.json for it -->
-                <TextBlock Text="Klavye (Floe Keys)" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
                 <CheckBox x:Name="KeysToggle" Style="{StaticResource GlassToggle}" Content="Klavye ışıkları"
                           ToolTip="Floe Keys, Floe'nun görselleştiricisini OpenRGB ile klavyenin tuşlarına basar" />
                 <StackPanel x:Name="KeysBody">
-                    <TextBlock Text="Mod" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
+                    <TextBlock Text="Klavye modu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,10,0,6" />
                     <WrapPanel>
                         <RadioButton x:Name="KeysMirror" GroupName="KeysMode" Style="{StaticResource ModeToggle}" Content="Ayna"
                                      ToolTip="Tuşlar görselleştiricinin çizdiğini kopyalar; görünmezken spektruma geçer" />
@@ -1138,7 +1419,7 @@
                         <RadioButton x:Name="KeysPixel" GroupName="KeysMode" Style="{StaticResource ModeToggle}" Content="Piksel"
                                      ToolTip="Yalnızca 8-bit animasyonlar" />
                     </WrapPanel>
-                    <TextBlock Text="Animasyon" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                    <TextBlock Text="Klavye animasyonu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,2,0,6" />
                     <UniformGrid x:Name="KeysAnimList" Columns="2" Margin="0,0,-6,0" />
                     <CheckBox x:Name="KeysIdleToggle" Style="{StaticResource GlassToggle}" Content="Müzik yokken animasyon" Margin="0,2,0,0"
                               ToolTip="Müzik susunca ve görselleştirici görünmezken tuşlarda 8-bit animasyonlar oynar" />
@@ -1218,167 +1499,7 @@
                             TickFrequency="0.05" IsSnapToTickEnabled="True" Value="1" />
                     <TextBlock x:Name="DockScaleValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                 </Grid>
-                <!-- only the clear glass takes it: the calm surfaces bring their own blur -->
-                <StackPanel x:Name="FrostRow">
-                    <TextBlock Text="Cam buzu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
-                               ToolTip="Camın arkasını ne kadar bulanıklaştıracağı; 0: berrak cam" />
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="FrostSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="30" SmallChange="0.5" LargeChange="3"
-                                TickFrequency="0.5" IsSnapToTickEnabled="True" />
-                        <TextBlock x:Name="FrostValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
-                    </Grid>
-                </StackPanel>
-                <StackPanel x:Name="DockLightRow">
-                    <TextBlock Text="Dock içi ışık" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
-                               ToolTip="Dock'un camının içinde, müzikle yanan ışık; dock'un sınırından taşmaz" />
-                    <WrapPanel Margin="0,0,0,8">
-                        <RadioButton x:Name="DockLightOff" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kapalı" />
-                        <RadioButton x:Name="DockLightLiquid" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Sıvı"
-                                     ToolTip="Dock yarıya kadar ağır, mavi bir sıvıyla dolar; fareyi üstünde gezdirince sağa sola çalkalanır" />
-                        <RadioButton x:Name="DockLightMasses" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Sıcak kütleler"
-                                     ToolTip="Cam ardında çok tonlu yumuşak ışıklar; keskin kenarlarında ışık renklerine ayrılır" />
-                        <RadioButton x:Name="DockLightFluted" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Yivli cam"
-                                     ToolTip="Farklı tonlarda ışıklar dikey cam oluklarında kırılır" />
-                        <RadioButton x:Name="DockLightPrismatic" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Prizmatik"
-                                     ToolTip="Beyaz ışığı renklerine ayıran tasarımlar; hangisi olacağını alttan seç" />
-                        <RadioButton x:Name="DockLightNeon" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Neon tüp"
-                                     ToolTip="İç içe üç cam tüp, içlerinde ışık dolanır" />
-                        <RadioButton x:Name="DockLightTube" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kenar tüpü"
-                                     ToolTip="Dock'un kenarını dolaşan tek neon tüp; rengini alttan seç" />
-                        <RadioButton x:Name="DockLightDunes" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Çöl"
-                                     ToolTip="Akşam ışığında kat kat kumul, tepelerinden müzikle kum savrulur" />
-                        <RadioButton x:Name="DockLightRoom" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Işık odası"
-                                     ToolTip="İç içe yumuşak ışık çerçeveleri, renkler çok yavaş birbirine geçer" />
-                        <RadioButton x:Name="DockLightWires" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Akkor teller"
-                                     ToolTip="Isındıkça kırmızıdan beyaza dönen teller, camı ısıtır" />
-                        <RadioButton x:Name="DockLightShadows" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Renkli gölgeler"
-                                     ToolTip="Üç renkli lamba, aynı çubuklar: her gölge başka renkte düşer" />
-                        <RadioButton x:Name="DockLightLayers" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Işık katmanları"
-                                     ToolTip="Alt kenarı keskin, üstü yumuşak yatay ışık şeritleri" />
-                        <RadioButton x:Name="DockLightEmbers" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kor"
-                                     ToolTip="Alttan yükselen köz, vuruşta kıvılcım" />
-                        <RadioButton x:Name="DockLightBlinds" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Panjur"
-                                     ToolTip="Eğik çıtaların arasından sızan güneş; aralar müzikle açılır" />
-                        <RadioButton x:Name="DockLightRim" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kenar ışığı"
-                                     ToolTip="Işık camın kenarından içeri vurur, orta boş kalır" />
-                    </WrapPanel>
-                    <StackPanel x:Name="PrismaticRow">
-                        <TextBlock Text="Prizmatik tasarım" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
-                        <WrapPanel Margin="0,0,0,8">
-                            <RadioButton x:Name="PrismaticPrism" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Prizma"
-                                         ToolTip="Beyaz ışık cama girer, renklerine açılarak çıkar" />
-                            <RadioButton x:Name="PrismaticBounce" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Seken ışın"
-                                         ToolTip="Beyaz ışın camın altına üstüne çarparak ilerler, her sekişte renklerine açılır" />
-                            <RadioButton x:Name="PrismaticCrystal" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Kristal yüzler"
-                                         ToolTip="Üçgen kesilmiş cam; ışık her yüzde başka yöne kırılır" />
-                            <RadioButton x:Name="PrismaticCaustic" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Su yansıması"
-                                         ToolTip="Havuz dibindeki gibi dolaşan, kenarları renkli ışık kıvrımları" />
-                            <RadioButton x:Name="PrismaticFilm" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Sabun zarı"
-                                         ToolTip="İncecik zarın kalınlığı aktıkça değişen renkler" />
-                            <RadioButton x:Name="PrismaticColumns" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Tayf sütunları"
-                                         ToolTip="Dimdik cam çubuklar; ışık kenarlarından beyaz girer, içlerinde renklenir" />
-                            <RadioButton x:Name="PrismaticDrops" GroupName="Prismatic" Style="{StaticResource ModeToggle}" Content="Damla halkaları"
-                                         ToolTip="Cam damlaların kenarında kırılan ışık; halkalar müzikle genişler" />
-                        </WrapPanel>
-                    </StackPanel>
-                    <StackPanel x:Name="NeonTintRow">
-                        <TextBlock Text="Tüpün rengi" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,0,0,6" />
-                        <WrapPanel Margin="0,0,0,8">
-                            <RadioButton x:Name="NeonTintFlow" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center">
-                                        <Ellipse.Fill>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#3C8CFF" Offset="0" />
-                                                <GradientStop Color="#A44BFF" Offset="0.5" />
-                                                <GradientStop Color="#FF2E7E" Offset="1" />
-                                            </LinearGradientBrush>
-                                        </Ellipse.Fill>
-                                    </Ellipse>
-                                    <TextBlock Text="Geçişli" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintPink" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF2E7E" />
-                                    <TextBlock Text="Pembe" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintRed" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF2A2E" />
-                                    <TextBlock Text="Kırmızı" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintAmber" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FF9A2A" />
-                                    <TextBlock Text="Kehribar" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintGreen" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#35F06E" />
-                                    <TextBlock Text="Yeşil" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintCyan" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#2CE6DC" />
-                                    <TextBlock Text="Turkuaz" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintBlue" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#3C8CFF" />
-                                    <TextBlock Text="Mavi" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintViolet" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#A44BFF" />
-                                    <TextBlock Text="Mor" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NeonTintWhite" GroupName="NeonTint" Style="{StaticResource ModeToggle}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="9" Height="9" Margin="0,1,6,0" VerticalAlignment="Center" Fill="#FFF3E6" />
-                                    <TextBlock Text="Beyaz" />
-                                </StackPanel>
-                            </RadioButton>
-                        </WrapPanel>
-                    </StackPanel>
-                </StackPanel>
-                <StackPanel x:Name="EdgeSmokeRow">
-                    <TextBlock Text="Dock kenarı dumanı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
-                               ToolTip="Dock'un dış çizgisinden dışarı doğru süzülen duman; beyaz ve yanındaki ikonun rengi" />
-                    <WrapPanel Margin="0,0,0,8">
-                        <RadioButton x:Name="EdgeSmokeOff" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Kapalı" />
-                        <RadioButton x:Name="EdgeSmokeWind" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Rüzgâr"
-                                     ToolTip="Duman soldan sağa savrulur" />
-                        <RadioButton x:Name="EdgeSmokeRing" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Yüzük"
-                                     ToolTip="Duman her yandan yukarı süzülür" />
-                        <RadioButton x:Name="EdgeSmokeEye" GroupName="EdgeSmoke" Style="{StaticResource ModeToggle}" Content="Göz"
-                                     ToolTip="Kenar kor gibi yanar, duman iki yana açılır" />
-                    </WrapPanel>
-                </StackPanel>
-                <StackPanel x:Name="RainRow">
-                    <TextBlock Text="Yağmur" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,4,0,6"
-                               ToolTip="Camın üstünde damlalar birikir, kurur, bazıları ince bir iz bırakıp kayar; 0: yağmur yok" />
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="RainSlider" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.2"
-                                TickFrequency="0.05" IsSnapToTickEnabled="True" />
-                        <TextBlock x:Name="RainValue" Grid.Column="1" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
-                    </Grid>
-                </StackPanel>
+
                 <!-- a size behaviour, not a way of hiding: it sits with the size -->
                 <CheckBox x:Name="ShrinkToggle"
                           Style="{StaticResource GlassToggle}"
@@ -1409,7 +1530,7 @@
                           Style="{StaticResource GlassToggle}"
                           Content="Boşta kalınca uyu" />
                 <StackPanel x:Name="DerezzOptions">
-                <TextBlock x:Name="DerezzStyleTitle" Text="Stil" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
+                <TextBlock x:Name="DerezzStyleTitle" Text="Uyku stili" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <WrapPanel x:Name="DerezzStyleRow">
                     <RadioButton x:Name="DerezzStyleClassic" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Küpler" />
                     <RadioButton x:Name="DerezzStyleParticles" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Parçacık"
@@ -1421,7 +1542,7 @@
                     <RadioButton x:Name="DerezzStyleSmokeEye" GroupName="DerezzStyle" Style="{StaticResource ModeToggle}" Content="Duman: Göz"
                                  ToolTip="Ateşten bir yarık açılır, iki yana yanarak dağılır" />
                 </WrapPanel>
-                <TextBlock Text="Hız" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
+                <TextBlock Text="Uyku hızı" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1430,7 +1551,7 @@
                     <Slider x:Name="DerezzSpeedSlider" Style="{StaticResource GlassSlider}" Minimum="0.5" Maximum="2" SmallChange="0.1" LargeChange="0.25" Value="1" />
                     <TextBlock x:Name="DerezzSpeedValue" Grid.Column="1" Width="36" TextAlignment="Right" VerticalAlignment="Center" Foreground="#F2FFFFFF" FontSize="12" />
                 </Grid>
-                <TextBlock x:Name="DerezzCellTitle" Text="Küp boyutu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
+                <TextBlock x:Name="DerezzCellTitle" Text="Uyku küp boyutu" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,8,0,6" />
                 <Grid x:Name="DerezzCellRow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1479,8 +1600,7 @@
                 </Grid>
                 <TextBlock x:Name="WeatherCityStatus" Foreground="#8AFFFFFF" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
 
-                <TextBlock Text="Sesli komut" Foreground="#8AFFFFFF" FontSize="11.5" Margin="2,12,0,6" />
-                <CheckBox x:Name="VoiceToggle" Style="{StaticResource GlassToggle}" Content="Kısayolla dinle"
+                <CheckBox x:Name="VoiceToggle" Style="{StaticResource GlassToggle}" Content="Sesli komut"
                           ToolTip="Kısayola basıp ayarı söyleyin: “yağmuru aç”, “dock'u sola al”. Ses bu bilgisayarda çözülür, dışarı gitmez." />
                 <TextBlock x:Name="VoiceStatus" Foreground="#8AFFFFFF" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -1501,6 +1621,15 @@
                 </Border.RenderTransform>
             </Border>
             </Grid>
-        </StackPanel>
+            </DockPanel>
+            <!-- what just changed, with the way back -->
+            <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4" Padding="14,6,7,6"
+                    Background="#F512161E" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="{DynamicResource FloeCorner}" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ToastText" Foreground="#F2FFFFFF" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button x:Name="ToastUndo" Style="{StaticResource HubButton}" Content="Geri al" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </local:GlassPanel>
 </Window>

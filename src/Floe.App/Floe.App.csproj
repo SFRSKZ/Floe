@@ -40,6 +40,8 @@
     <EmbeddedResource Include="Effects\ShaderCache\*.cso" LogicalName="Floe.ShaderCache.%(Filename)%(Extension)" />
     <Resource Include="Assets\Fonts\*.ttf" />
     <Resource Include="Assets\Br\*.png" />
+    <!-- the looks' own frames for the settings' picture pages, named after their buttons -->
+    <Resource Include="Assets\SettingsThumbs\*.jpg" />
     <!-- the CP77 profile's tray icon -->
     <Content Include="Assets\cp77.ico" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\ContourIcons\*.png" />

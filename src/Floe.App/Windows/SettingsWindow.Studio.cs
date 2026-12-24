@@ -137,13 +137,13 @@ public partial class SettingsWindow
             ToolTip = "Otomatik üretilen CP77 ikon önbelleğini temizler ve yeniden oluşturur",
             Padding = new Thickness(10, 4, 10, 4),
             Margin = new Thickness(6, 0, 0, 0),
-            Foreground = CloseButton.Foreground,
+            Foreground = (Brush)Resources["FloeOnAccent"],
             VerticalAlignment = VerticalAlignment.Center,
         };
         refreshCards.Click += (_, _) => CardIcons.ClearForgedCache();
         iconSets.Children.Add(refreshCards);
 
-        var reset = new Button { Style = (Style)FindResource("GlassButton"), Content = "Otomatik", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 4, 0, 0), Foreground = CloseButton.Foreground };
+        var reset = new Button { Style = (Style)FindResource("GlassButton"), Content = "Otomatik", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 4, 0, 0), Foreground = (Brush)Resources["FloeOnAccent"] };
         _studioReset = reset;
         reset.Click += (_, _) => SetPart(null);
 
