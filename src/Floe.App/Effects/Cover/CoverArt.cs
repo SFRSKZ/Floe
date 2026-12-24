@@ -20,14 +20,14 @@ internal sealed record CoverArt(ImageBrush Sharp, ImageBrush Soft, Color Mean)
     public static ImageBrush Noise => NoiseBrush.Value;
 
     /// <summary>Safe off the UI thread when <paramref name="picture"/> is frozen.</summary>
-    public static CoverArt From(BitmapSource picture)
+    public static CoverArt From(BitmapSource picture, int sharpSize = SharpSize)
     {
         var source = picture.Format == PixelFormats.Bgra32 ? picture : new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0);
         int width = source.PixelWidth, height = source.PixelHeight, side = Math.Min(width, height);
         var pixels = new byte[side * side * 4];
         source.CopyPixels(new Int32Rect((width - side) / 2, (height - side) / 2, side, side), pixels, side * 4, 0);
 
-        var sharp = Scale(pixels, side, SharpSize);
+        var sharp = Scale(pixels, side, sharpSize);
         var soft = Scale(pixels, side, SoftSize);
         for (int pass = 0; pass < 3; pass++) soft = Blur(soft, SoftSize, 2);
 
@@ -42,7 +42,7 @@ internal sealed record CoverArt(ImageBrush Sharp, ImageBrush Soft, Color Mean)
 
         double count = SoftSize * SoftSize;
         var mean = Color.FromRgb((byte)Math.Sqrt(r / count), (byte)Math.Sqrt(g / count), (byte)Math.Sqrt(b / count));
-        return new CoverArt(Brush(sharp, SharpSize), Brush(soft, SoftSize), mean);
+        return new CoverArt(Brush(sharp, sharpSize), Brush(soft, SoftSize), mean);
     }
 
     // area average, bilinear when the picture is smaller than asked for

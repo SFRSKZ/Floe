@@ -206,7 +206,9 @@ public static class VoiceCatalog
         }
 
         list.Add(Pick("Şarkı girişi", () => GlassSettings.Intro, GlassSettings.SetIntro,
-            [(NowPlayingIntro.Drop, "Damla", ["damla"]), (NowPlayingIntro.Cubes, "Küpler", ["küp"]), (NowPlayingIntro.Dust, "Toz", ["toz"])],
+            [(NowPlayingIntro.Drop, "Damla", ["damla"]), (NowPlayingIntro.Cubes, "Küpler", ["küp"]), (NowPlayingIntro.Dust, "Toz", ["toz"]),
+                (NowPlayingIntro.Beam, "Işık huzmesi", ["ışık huzmesi", "huzme"]), (NowPlayingIntro.Edge, "Kenar akımı", ["kenar akımı", "akım"]),
+                (NowPlayingIntro.Record, "Yuvarlanan plak", ["yuvarlanan plak", "plak"])],
             "şarkı girişi", "şarkı") with { NeedsName = true });
         list.Add(new VoiceSetting("Dock rengi", "dock rengi")
         {

@@ -39,5 +39,6 @@ public partial class DockWindow
         _coverCard.ButtonsAt = MediaWidth - CoverBleed.Left - (MediaButton * 3 * MediaButtonScale) - 4;
         _coverCard.Look = _appliedCover;
         CubesIntroVisual.SlotWidth = MediaWidth;
+        CubesIntroVisual.Cover = _appliedCover;
     }
 }

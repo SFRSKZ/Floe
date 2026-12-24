@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Floe.App.Effects.Cover;
 using Floe.App.Services;
 using Floe.Core.Interop;
 
@@ -164,6 +165,13 @@ internal sealed class CubesIntroVisual : FrameworkElement
     private static double MediaWidth => SlotWidth;
     private static double StripWidth => MediaWidth + 10;
     private const double StripHeight = 56;
+
+    /// <summary>The card's cover look: the block and the record have the cover built in its place at the card's left end instead of along the strip.</summary>
+    internal static CoverStyle Cover { get; set; }
+    private static bool Placed => Cover != CoverStyle.Classic;
+    private static double PlaceX => Placed ? CoverCard.CoverMiddle - ((SlotWidth + 10) / 2) : 0;
+    private static double PlaceSize => Cover == CoverStyle.Record ? 46 : 42;
+    private const int PlacedCubes = 11, PlacedGrains = 36;
     private const int StripRows = 7;
     private const int StripCols = 36;
     private const int GlyphCells = 12;
@@ -231,6 +239,8 @@ internal sealed class CubesIntroVisual : FrameworkElement
     private readonly Color[] _color = new Color[MaxCubes];
     private readonly Color[] _cover = new Color[MaxCubes];
     private readonly double[] _reach = new double[MaxCubes];
+    // where along the whole slot it starts from; its own place unless the cover is built at the left end
+    private readonly double[] _fromX = new double[MaxCubes];
 
     // What was last drawn, so the outro can take over from wherever the cubes are.
     private readonly double[] _curX = new double[MaxCubes];
@@ -428,7 +438,7 @@ internal sealed class CubesIntroVisual : FrameworkElement
                 double bob = Math.Sin((t * 1.6) + (_tilt[i] * 7)) * 2.5 * rem;
                 x = _x + _targetX[i] + (_dropX[i] * rem);
                 y = slotY + _targetY[i] + (_dropY[i] * rem) + bob + ((1 - show) * 12);
-                size = _targetSize[i] * (0.85 + (0.15 * e));
+                size = _targetSize[i] * (0.85 + (0.15 * e) + (Placed && !_glyph[i] ? 1.3 * rem : 0));
                 // the painted cloud is denser glass so the cover reads across the gaps; it clears as the cubes land
                 alpha *= 1 + (0.9 * paint * rem);
             }
@@ -611,13 +621,13 @@ internal sealed class CubesIntroVisual : FrameworkElement
         for (int i = 0; i < _count; i++)
         {
             // the cloud is the strip blown apart and lifted; the middle lands first, the buttons last
-            double reach = Math.Abs(_targetX[i]) / (StripWidth / 2);
+            double reach = Math.Abs(_fromX[i]) / (StripWidth / 2);
             _reach[i] = Math.Clamp(reach, 0, 1);
-            double wave = Math.Clamp((_targetX[i] / StripWidth) + 0.5, 0, 1);
+            double wave = Math.Clamp((_fromX[i] / StripWidth) + 0.5, 0, 1);
             _appear[i] = (AppearWave * wave) + (0.1 * Hash01(i, 0x4B19));
             _paint[i] = PaintStart + (0.35 * wave) + (0.08 * Hash01(i, 0x3A57));
             _delay[i] = GatherStart + (0.3 * reach) + (0.08 * Hash01(i, 0x7E31)) + (_glyph[i] ? 0.15 : 0);
-            _dropX[i] = (_targetX[i] * 0.3) + ((Hash01(i, 0x1D3A) - 0.5) * 14);
+            _dropX[i] = (_fromX[i] * (_fromX[i] == _targetX[i] ? 1.3 : 0.9)) - _targetX[i] + ((Hash01(i, 0x1D3A) - 0.5) * 14);
             _dropY[i] = (_targetY[i] * 0.6) - (62 + (22 * Hash01(i, 0x5C71)));
             _tilt[i] = (Hash01(i, 0x77E1) - 0.5) * 0.5;
             _yaw[i] = (Hash01(i, 0x2F61) - 0.5) * 0.6;
@@ -631,6 +641,12 @@ internal sealed class CubesIntroVisual : FrameworkElement
 
     private void LayCubes()
     {
+        if (Placed)
+        {
+            LayPlace(PlacedCubes, 0.86, 0, 0.2);
+            return;
+        }
+
         var strip = Sample(_art, StripCols * 3, StripRows * 3, StripWidth / StripHeight);
         double cellW = StripWidth / StripCols;
         double cellH = StripHeight / StripRows;
@@ -649,6 +665,12 @@ internal sealed class CubesIntroVisual : FrameworkElement
     /// <summary>A loose, slightly jittered field of grains over the strip, so it reads as dust, not a grid.</summary>
     private void LayDust()
     {
+        if (Placed)
+        {
+            LayPlace(PlacedGrains, 0.6, 0.7, 0.25);
+            return;
+        }
+
         var strip = Sample(_art, DustCols, DustRows, StripWidth / StripHeight);
         double cellW = StripWidth / DustCols;
         double cellH = StripHeight / DustRows;
@@ -666,7 +688,28 @@ internal sealed class CubesIntroVisual : FrameworkElement
         }
     }
 
-    private void Add(double x, double y, double size, bool glyph, Color color, Color? cover = null)
+    /// <summary>The cover as the block or the round label shows it, gathered from along the whole slot.</summary>
+    private void LayPlace(int side, double fill, double jitter, double wash)
+    {
+        var colors = Sample(_art, side * 3, side * 3);
+        double cell = PlaceSize / side, middle = PlaceSize / 2;
+        for (int row = 0; row < side; row++)
+        {
+            for (int col = 0; col < side; col++)
+            {
+                int n = (row * side) + col;
+                double x = ((col + 0.5) * cell) - middle, y = ((row + 0.5) * cell) - middle;
+                if (Cover == CoverStyle.Record && (x * x) + (y * y) > middle * middle) continue;
+                var c = Average(colors, side * 3, col * 3, row * 3);
+                double from = (((col + Hash01(n, 0x2B71)) / side) - 0.5) * StripWidth;
+                x += (Hash01(n, 0x51C3) - 0.5) * jitter * cell;
+                y += (Hash01(n, 0x7D13) - 0.5) * jitter * cell;
+                Add(PlaceX + x, y, cell * fill, false, Mix(Boost(c, 1.2), Dust ? DustLight : ClearGlass, wash), Boost(c, 0.95), from);
+            }
+        }
+    }
+
+    private void Add(double x, double y, double size, bool glyph, Color color, Color? cover = null, double? from = null)
     {
         if (_count >= MaxCubes)
         {
@@ -679,6 +722,7 @@ internal sealed class CubesIntroVisual : FrameworkElement
         _glyph[_count] = glyph;
         _color[_count] = color;
         _cover[_count] = cover ?? color;
+        _fromX[_count] = from ?? x;
         _count++;
     }
 

@@ -7,8 +7,10 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Floe.App.Effects.SongIntro;
 using Floe.App.Services;
 using Floe.Core.Interop;
+using Floe.Core.Models;
 
 namespace Floe.App.Windows;
 
@@ -81,6 +83,8 @@ public partial class DockWindow
 
     private LiquidDropWindow? _dropWindow;
     private CubesIntroWindow? _cubesIntroWindow;
+    private SongIntroWindow? _songIntroWindow;
+    private bool _introIsSong;
     private bool _introIsCubes;
     private bool _cubesOutro;
     private double _dropImpact = LiquidDropWindow.ImpactTime;
@@ -150,6 +154,7 @@ public partial class DockWindow
             _weatherTimer.Stop();
             _dropWindow?.Close();
             _cubesIntroWindow?.Close();
+            _songIntroWindow?.Close();
         };
 
         _ = RefreshMediaAsync();
@@ -240,6 +245,7 @@ public partial class DockWindow
         _mediaArtBehind.Source = _mediaArt.Source;
         _mediaArt.Source = artwork;
         _coverCard.Show(artwork);
+        if (_introIsSong && _dropTime >= 0) _songIntroWindow?.ShowCover(artwork);
         if (GlassSettings.Cyber)
         {
             // the block swap is a cyber effect: nothing of it plays while the dock is dozed
@@ -567,12 +573,24 @@ public partial class DockWindow
         }
 
         _introIsCubes = GlassSettings.Intro is NowPlayingIntro.Cubes or NowPlayingIntro.Dust;
+        _introIsSong = SongIntro is not null;
         _dropImpact = _introIsCubes ? CubesIntroWindow.ImpactTime : LiquidDropWindow.ImpactTime;
         if (_introIsCubes)
         {
             _cubesOutro = false;
             _cubesIntroWindow ??= new CubesIntroWindow(!NoFx.Contains("exclude"));
             _cubesIntroWindow.Start(SlotOnScreen(), _mediaArt.Source, _mediaPlaying, SlotScale(), GlassSettings.Intro == NowPlayingIntro.Dust);
+        }
+        else if (SongIntro is { } part)
+        {
+            if (_songIntroWindow?.Part != part)
+            {
+                _songIntroWindow?.Close();
+                _songIntroWindow = new SongIntroWindow(part, !NoFx.Contains("exclude"));
+            }
+
+            _dropImpact = _songIntroWindow.ImpactTime;
+            _songIntroWindow.Start(SongPlace(), _mediaArt.Source, _appliedCover);
         }
         else
         {
@@ -609,6 +627,29 @@ public partial class DockWindow
         return scale > 0.1 && scale < 4 ? scale : 1;
     }
 
+    /// <summary>The shader intro picked in the settings; null for the others, and when its shader does not run here.</summary>
+    private static SongIntroPart? SongIntro
+    {
+        get
+        {
+            SongIntroPart? part = GlassSettings.Intro switch
+            {
+                NowPlayingIntro.Beam => SongIntroPart.Beam,
+                NowPlayingIntro.Edge => SongIntroPart.Edge,
+                NowPlayingIntro.Record => SongIntroPart.Record,
+                _ => null,
+            };
+            return part is { } known && SongIntroEffect.IsAvailable(known) ? part : null;
+        }
+    }
+
+    private SongIntroPlace SongPlace()
+    {
+        double open = Math.Max(0, _mediaReveal), middle = _dropX - (ClockGap * open / 2), full = MediaWidth - CoverBleed.Left - CoverBleed.Right;
+        return new SongIntroPlace(SlotOnScreen(), SlotScale(), _capsuleLeft - middle, _capsuleLeft + _capsuleWidth - middle,
+            RestBarHeight, full * open, full, DockSettings.Edge == DockEdge.Top);
+    }
+
     /// <summary>With the cubes or dust intro the section breaks back into cubes or dust that scatter as it closes.</summary>
     private void StartCubesOutro()
     {
@@ -619,6 +660,7 @@ public partial class DockWindow
 
         _dropTime = -1;
         _introIsCubes = true;
+        _introIsSong = false;
         _cubesIntroWindow ??= new CubesIntroWindow(!NoFx.Contains("exclude"));
         _cubesIntroWindow.StartOutro(SlotOnScreen(), _mediaArt.Source, _mediaPlaying, SlotScale(), GlassSettings.Intro == NowPlayingIntro.Dust);
         _cubesOutro = true;
@@ -636,7 +678,7 @@ public partial class DockWindow
                 _mediaTarget = 1;
             }
 
-            var advanced = _introIsCubes
+            var advanced = _introIsSong ? _songIntroWindow?.Advance(dt, SongPlace()) ?? false : _introIsCubes
                 ? _cubesIntroWindow?.Advance(dt, SlotOnScreen(), SlotScale()) ?? false
                 : _dropWindow?.Advance(dt, RimOnScreen().X) ?? false;
             if (!advanced)
@@ -654,7 +696,7 @@ public partial class DockWindow
         {
             // the metal rim lights up where the drop lands and the glints run off along it
             var age = _dropTime - _dropImpact;
-            _metalEffect.FlashAge = _dropTime >= 0 && age >= 0 && !_introIsCubes ? age : -1;
+            _metalEffect.FlashAge = _dropTime >= 0 && age >= 0 && !_introIsCubes && !_introIsSong ? age : -1;
             _metalEffect.FlashX = _dropX - _capsuleLeft;
         }
 
@@ -702,8 +744,9 @@ public partial class DockWindow
         Canvas.SetLeft(_media, _taskbarMediaLeft);
         Canvas.SetTop(_media, RestTop + ((RestBarHeight - ArtSize) / 2));
         // while the cubes stand in for the section the real one stays hidden under them
-        var veil = _introIsCubes && _cubesIntroWindow is not null ? _cubesIntroWindow.ContentVeil : 1;
+        var veil = _introIsSong ? _songIntroWindow?.ContentVeil ?? 1 : _introIsCubes && _cubesIntroWindow is not null ? _cubesIntroWindow.ContentVeil : 1;
         _media.Opacity = GlassSettings.Cyber ? (reveal > 0.5 && !_coverGone ? 1 : 0) : Math.Clamp((reveal - 0.55) / 0.4, 0, 1) * veil;
+        _coverCard.Laid = _dropTime >= 0 ? _introIsSong || _introIsCubes : _coverCard.Laid && reveal > 0.01;
         _coverCard.Open = CoverFxOn && _media.Opacity > 0;
         _media.IsHitTestVisible = reveal > 0.9;
         _media.Visibility = reveal > 0.01 ? Visibility.Visible : Visibility.Collapsed;

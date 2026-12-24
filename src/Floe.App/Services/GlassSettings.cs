@@ -225,6 +225,9 @@ public enum NowPlayingIntro
     Drop,
     Cubes,
     Dust,
+    Beam,
+    Edge,
+    Record,
 }
 
 /// <summary>Dock glass look: rim style and the music visualizer glow.</summary>
@@ -509,6 +512,8 @@ public static class GlassSettings
             if (lightArg is not null && Enum.TryParse<Effects.Gpu.DockLight>(lightArg[12..], true, out var previewLight)) DockLight = previewLight;
             var coverArg = args.FirstOrDefault(a => a.StartsWith("--cover=", StringComparison.OrdinalIgnoreCase));
             if (coverArg is not null && Enum.TryParse<Effects.Cover.CoverStyle>(coverArg[8..], true, out var previewCover)) Cover = previewCover;
+            var introArg = args.FirstOrDefault(a => a.StartsWith("--intro=", StringComparison.OrdinalIgnoreCase));
+            if (introArg is not null && Enum.TryParse<NowPlayingIntro>(introArg[8..], true, out var previewIntro)) Intro = previewIntro;
             var tubeArg = args.FirstOrDefault(a => a.StartsWith("--neontint=", StringComparison.OrdinalIgnoreCase));
             if (tubeArg is not null && Enum.TryParse<Effects.Gpu.NeonTint>(tubeArg[11..], true, out var previewTube)) NeonTint = previewTube;
             var rimArg = args.FirstOrDefault(a => a.StartsWith("--rim=", StringComparison.OrdinalIgnoreCase));

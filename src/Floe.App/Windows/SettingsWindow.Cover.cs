@@ -6,13 +6,37 @@ using Floe.App.Services;
 
 namespace Floe.App.Windows;
 
-/// <summary>The "Albüm kapağı" row of the settings, put in under the song intro's.</summary>
+/// <summary>The "Albüm kapağı" row of the settings, put in under the song intro's, and the intros drawn by SongIntro.hlsl.</summary>
 public partial class SettingsWindow
 {
     protected override void OnInitialized(EventArgs e)
     {
         base.OnInitialized(e);
+        BuildSongIntros();
         BuildCoverRow();
+    }
+
+    private void BuildSongIntros()
+    {
+        if (FindName("IntroRow") is not Panel row) return;
+        foreach (var (intro, label, tip) in new[]
+        {
+            (NowPlayingIntro.Beam, "Işık huzmesi", "Yukarıdan inen ışık camı aralar ve kapağı dock'un içine yansıtır"),
+            (NowPlayingIntro.Edge, "Kenar akımı", "İki ışık dock'un kenarını dolanıp buluşur, cam kıvılcımla oradan açılır"),
+            (NowPlayingIntro.Record, "Yuvarlanan plak", "Cam bir plak dock'un üstünde yuvarlanarak gelir ve kartın içine gömülür"),
+        })
+        {
+            var choice = new RadioButton
+            {
+                GroupName = "NowPlayingIntro",
+                Style = (Style)FindResource("ModeToggle"),
+                Content = label,
+                ToolTip = tip,
+                IsChecked = GlassSettings.Intro == intro,
+            };
+            choice.Checked += (_, _) => GlassSettings.SetIntro(intro);
+            row.Children.Add(choice);
+        }
     }
 
     private void BuildCoverRow()

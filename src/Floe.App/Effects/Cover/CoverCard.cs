@@ -33,6 +33,12 @@ internal sealed class CoverCard : Grid
 {
     // what the cover itself takes at the card's left end
     private const double CoverRoom = 60;
+
+    /// <summary>The block's and the label's middle from the card's left end, as Cover.hlsl draws them.</summary>
+    internal const double CoverMiddle = 29;
+
+    // on this beat of the clock the block faces straight ahead
+    private const double FacingPhase = 4 * Math.PI / .42;
     private const double ChangeSeconds = 1.5, OpenSeconds = 1.4;
     private const double Turn = Math.PI * 2;
 
@@ -70,6 +76,9 @@ internal sealed class CoverCard : Grid
     /// <summary>Where the buttons start, from the card's left end: the light is dimmed under them.</summary>
     public double ButtonsAt { get; set; } = 200;
 
+    /// <summary>A song intro has just laid the cover down in its place: it is there at once, and only its light still opens.</summary>
+    public bool Laid { get; set; }
+
     public CoverStyle Look
     {
         get => _style;
@@ -98,6 +107,7 @@ internal sealed class CoverCard : Grid
             if (value)
             {
                 _opening = Performance.AmbientMotion ? 0 : 1;
+                if (Laid) (_phase, _angle, _level) = (FacingPhase, 0, 0);
                 Settle();
             }
 
@@ -288,7 +298,8 @@ internal sealed class CoverCard : Grid
         var state = new Point4D(_phase, _change, _opening, _angle % Turn);
         _wideFx.Frame = new Point4D(ActualWidth, ActualHeight, ButtonsAt, _kick);
         _smallFx.Frame = new Point4D(CoverRoom, ActualHeight, ButtonsAt, _kick);
-        _wideFx.State = _smallFx.State = state;
+        _wideFx.State = state;
+        _smallFx.State = Laid ? new Point4D(state.X, state.Y, 1, state.W) : state;
         _wideFx.Beat = new Point4D(_bands[0], _bands[1], _bands[3], _bands[4]);
     }
 
