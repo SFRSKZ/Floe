@@ -421,6 +421,14 @@ public static partial class GpuOffscreen
                 if (smoke is not null)
                 {
                     smoke.Dock = new DockOutline(70, 100, (width / ppd) - 140, 42, 13.6f);
+                    // --storm=.4: the pointer on the dock that far along it, from the first second on
+                    if (index >= 30 && float.TryParse(args.FirstOrDefault(x => x.StartsWith("--storm=", StringComparison.OrdinalIgnoreCase))?["--storm=".Length..],
+                        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float storm))
+                    {
+                        smoke.Storm = 1;
+                        smoke.Dock = smoke.Dock with { Swell = 9, Middle = 70 + (storm * smoke.Dock.Width) };
+                    }
+
                     float[][] icons = [[1, .8f, .2f], [.3f, .6f, 1], [1, 1, 1], [1, .5f, .35f], [1, 1, 1], [.15f, .9f, .4f], [.2f, .65f, 1], [1, 1, 1]];
                     smoke.Colours = Enumerable.Range(0, DockSmokeScene.Tones).SelectMany(i => new[] { icons[i / 3][0], icons[i / 3][1], icons[i / 3][2], 1f }).ToArray();
                 }

@@ -699,7 +699,7 @@ public partial class SettingsWindow : Window
             Visibility = AuraSettings.ClickEffect ? Visibility.Visible : Visibility.Collapsed,
         };
 
-        void Add(string label, bool picked, Action pick)
+        RadioButton Add(string label, bool picked, Action pick)
         {
             var option = new RadioButton
             {
@@ -714,10 +714,16 @@ public partial class SettingsWindow : Window
                 changed();
             };
             row.Children.Add(option);
+            return option;
         }
 
         var cyber = Product.Cp77;
-        if (!cyber) Add("Cam damla", !AuraSettings.GlassCyberClick, () => AuraSettings.SetGlassCyberClick(false));
+        if (!cyber)
+        {
+            _ownClick = Add("Cam damla", !AuraSettings.GlassCyberClick, () => AuraSettings.SetGlassCyberClick(false));
+            NameOwnClick();
+        }
+
         var styles = new (CyberClickStyle Style, string Label)[]
         {
             (CyberClickStyle.Degauss, "Degauss"),
@@ -1462,9 +1468,18 @@ public partial class SettingsWindow : Window
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(to, duration) { EasingFunction = ease });
     }
 
+    // the glass profile's own click; the unseen world plays its smoke in the drop's place, and is called so
+    private RadioButton? _ownClick;
+
+    private void NameOwnClick()
+    {
+        if (_ownClick is { } option) option.Content = Loc.T(AuraSettings.Effect == AuraEffect.Wraith ? "Duman" : "Cam damla");
+    }
+
     private void RefreshRows()
     {
         ShowKeys();
+        NameOwnClick();
         var spectral = AuraSettings.Effect == AuraEffect.Burst;
         IntensityPanel.Visibility = spectral && !Floe.Core.Services.Product.Cp77 ? Visibility.Visible : Visibility.Collapsed;
 

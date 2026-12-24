@@ -138,6 +138,8 @@ public partial class DockWindow
         scene.Dock = new DockOutline(
             (float)corner.X, (float)corner.Y, (float)(far.X - corner.X), (float)(far.Y - corner.Y), (float)(CornerRadius * scale),
             (float)(EffectiveBulge * scale), (float)At(_currentHoverX, RestTop).X, (float)(shape.Sigma * scale), (float)(shape.Plateau * scale));
+        // where the pointer is on the dock the smoke is torn away as in a storm
+        scene.Storm = (float)Math.Clamp(_currentBulge / MaxBulge, 0, 1);
         scene.Colours = EdgeSmokeColours();
         layer.Place(new Int32Rect(left, top, right - left, bottom - top), dpi, _hwnd);
     }
