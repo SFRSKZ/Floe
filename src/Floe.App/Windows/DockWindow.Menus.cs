@@ -203,6 +203,13 @@ public partial class DockWindow
             return;
         }
 
+        if (_network.IsMouseOver)
+        {
+            OpenNetworkSettings();
+            e.Handled = true;
+            return;
+        }
+
         // the clock answers like the taskbar clock: the Windows calendar and notifications (Win+N)
         if (_clock.IsMouseOver || _clockDivider.IsMouseOver)
         {

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FloeOneSetup</AssemblyName>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <RootNamespace>FloeSetup</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- one file that runs on any 64-bit Windows: it carries its own trimmed runtime, and the payload carries
@@ -16,6 +16,8 @@
     <PublishTrimmed>true</PublishTrimmed>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- the trimmer would write the build folder into the exe as the place of its .pdb -->
+    <DebugType>none</DebugType>
   </PropertyGroup>
 
   <ItemGroup>

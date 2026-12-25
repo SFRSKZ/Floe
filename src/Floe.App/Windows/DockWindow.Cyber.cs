@@ -316,9 +316,6 @@ public partial class DockWindow
         }
 
         bool barcode = cyber;
-        _settingsDivider.Visibility = barcode ? Visibility.Collapsed : Visibility.Visible;
-        _barcodeTag.Visibility = barcode ? Visibility.Visible : Visibility.Collapsed;
-        _barcodeTag.Paint(look.Ink);
 
         // the clock's divider is a warning light on the HUD
         bool br = Floe.Core.Services.Product.Br;
@@ -335,6 +332,7 @@ public partial class DockWindow
             image.Source = cyber ? CyberIcons.Draw(CyberGlyph(key), brush) : ThemeGlyphs.Render(key, drawn, InkGlyphColor, DpiScale);
         }
 
+        PaintNetwork();
         _cyberSettings.Visibility = cyber ? Visibility.Visible : Visibility.Collapsed;
         _settingsGlyph.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
         if (cyber)
