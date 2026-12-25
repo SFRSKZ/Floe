@@ -330,7 +330,6 @@ public partial class DockWindow
         {
             var drawn = image == _settingsGlyph ? _appliedButtonGlyph : size;
             image.Source = cyber ? CyberIcons.Draw(CyberGlyph(key), brush) : ThemeGlyphs.Render(key, drawn, InkGlyphColor, DpiScale);
-            image.Opacity = cyber ? 1 : 0.82;
         }
 
         PaintNetwork();
@@ -444,11 +443,15 @@ public partial class DockWindow
         _cover.Margin = cyber ? new Thickness(0, -8, 0, -8) : CoverBleed;
         _cover.HorizontalAlignment = cyber ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
         _cover.Width = cyber ? CoverSquare : double.NaN;
-        _cover.OpacityMask = cyber ? null : _coverMelt;
-        _cover.Clip = cyber ? CyberFxLayer.Plate(new Rect(0, 0, CoverSquare, CoverSquare), CoverChamfer) : _coverClip;
-        foreach (var glass in _coverGlass) glass.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;
+        bool fx = CoverFxOn;
+        _cover.OpacityMask = cyber || fx ? null : _coverMelt;
+        _cover.Clip = cyber ? CyberFxLayer.Plate(new Rect(0, 0, CoverSquare, CoverSquare), CoverChamfer) : fx ? null : _coverClip;
+        foreach (var glass in _coverGlass) glass.Visibility = cyber || fx ? Visibility.Collapsed : Visibility.Visible;
+        // the crystal and the record draw the cover themselves; the pictures stay loaded for the intros
+        _mediaArt.Visibility = _mediaArtBehind.Visibility = fx ? Visibility.Collapsed : Visibility.Visible;
+        ApplyCoverCard();
 
-        _mediaText.Margin = cyber ? new Thickness(CoverSquare + 8, 0, 2, 0) : new Thickness(6, 0, 6, 0);
+        _mediaText.Margin = cyber ? new Thickness(CoverSquare + 8, 0, 2, 0) : fx ? new Thickness(59, 0, 6, 0) : new Thickness(6, 0, 6, 0);
         _mediaTitle.Foreground = Tone(0xFF);
         _mediaArtist.Foreground = Tone(cyber ? (byte)0xFF : (byte)0xB0);
         _mediaTitle.FontSize = cyber ? 16 : 12.5;
@@ -459,6 +462,19 @@ public partial class DockWindow
 
         foreach (var (image, key, size) in _mediaGlyphs) image.Source = MediaGlyphSource(key, size);
         _playGlyph.Source = MediaGlyphSource(_mediaPlaying ? "pause" : "play", 22);
+
+        // under the text the cover is only its colours: lettering on it would run into the title and the buttons
+        _mediaArt.Effect = cyber ? null : CoverBlur;
+        _mediaArtBehind.Effect = cyber ? null : CoverBlur;
+    }
+
+    private static readonly System.Windows.Media.Effects.BlurEffect CoverBlur = MakeCoverBlur();
+
+    private static System.Windows.Media.Effects.BlurEffect MakeCoverBlur()
+    {
+        var blur = new System.Windows.Media.Effects.BlurEffect { Radius = 14, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
+        blur.Freeze();
+        return blur;
     }
 
     private double _weatherPlaceSize = 10;

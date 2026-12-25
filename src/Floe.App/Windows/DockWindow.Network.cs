@@ -28,7 +28,7 @@ public partial class DockWindow
         _network.Children.Add(_networkGlyph);
         _network.MouseEnter += (_, _) => AnimateGlyph(scale, _networkGlyph, 1.1, 1);
         _network.MouseLeave += (_, _) => AnimateGlyph(scale, _networkGlyph, 1, 1);
-        _networkGlyph.Awake = () => !_fullscreenHidden && !_trayHidden && !FxAsleep;
+        _networkGlyph.Awake = () => !_trayHidden && !FxAsleep;
         _clockLayer.Children.Add(_network);
 
         // --net=<state> shows that state in a preview render; the still is taken with the burst halfway along the cable

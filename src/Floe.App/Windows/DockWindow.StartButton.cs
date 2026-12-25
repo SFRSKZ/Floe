@@ -57,7 +57,7 @@ public partial class DockWindow
         };
         _start.MouseLeave += (_, _) =>
         {
-            AnimateStart(1, GlassSettings.Cyber ? 1 : 0.82);
+            AnimateStart(1, 1);
             _cyberStart.Engage(false);
             _cyberStart.Pressed(false);
         };
@@ -65,7 +65,7 @@ public partial class DockWindow
         {
             if (GlassSettings.Cyber) _cyberStart.Pressed(true);
         };
-        _startGlyph.Opacity = 0.82;
+        _startGlyph.Effect = GlyphShadow;
         RenderOptions.SetBitmapScalingMode(_startGlyph, BitmapScalingMode.HighQuality);
 
         _startDivider.Fill = _lineBrush;
@@ -108,7 +108,6 @@ public partial class DockWindow
         }
 
         _startGlyph.Source = ThemeGlyphs.Render("desktop", _appliedButtonGlyph, StartGlyphColor, dpi);
-        _startGlyph.Opacity = 0.82;
     }
 
     private void AnimateStart(double scale, double opacity)

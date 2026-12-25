@@ -254,6 +254,7 @@ public partial class DockWindow
     private void RefreshDpi()
     {
         _dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        HoldPartsSoon();
         UpdateGlassShape();
     }
 

@@ -39,6 +39,7 @@ public partial class DockWindow
         DesktopController.RegisterHotKey(_hwnd, DesktopController.HotkeyIdVeil, DesktopController.ModControl | DesktopController.ModAlt, DesktopController.VkV);
         if (BlurBackdrop)
         {
+            FpsLog.WatchDispatcher(Dispatcher);
             if (!NoFx.Contains("exclude")) CaptureReveal.Exclude(_hwnd);
         }
 
@@ -238,17 +239,17 @@ public partial class DockWindow
         _settings?.Close();
         for (var k = 0; k < _auraEffects.Length; k++)
         {
-            _auraEffects[k].BeginAnimation(DropShadowEffect.DirectionProperty, null);
+            Effects.Visualizer.DecorBeat.End(_auraEffects[k], DropShadowEffect.DirectionProperty);
         }
 
         for (var i = 0; i < _spectralWisps.Count; i++)
         {
-            _spectralWisps[i].Spin.BeginAnimation(RotateTransform.AngleProperty, null);
+            Effects.Visualizer.DecorBeat.End(_spectralWisps[i].Spin, RotateTransform.AngleProperty);
         }
 
-        _spectralWaveSpin.BeginAnimation(RotateTransform.AngleProperty, null);
-        _spectralRim.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
-        _spectralLayer.BeginAnimation(OpacityProperty, null);
+        Effects.Visualizer.DecorBeat.End(_spectralWaveSpin, RotateTransform.AngleProperty);
+        Effects.Visualizer.DecorBeat.End(_spectralRim, Shape.StrokeDashOffsetProperty);
+        Effects.Visualizer.DecorBeat.End(_spectralLayer, OpacityProperty);
 
         DesktopController.UnregisterHotKey(_hwnd, DesktopController.HotkeyIdVeil);
         _veil?.HideVeil();

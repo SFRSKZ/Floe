@@ -64,8 +64,11 @@ public static class Performance
     /// <summary>The monitor's refresh rate in Hz (60 when unknown).</summary>
     public static double RefreshRate { get; private set; } = 60;
 
-    /// <summary>Highest rate the dock's own render loop draws at, in Hz; 0 means every monitor frame.</summary>
-    public static double DockFrameCap => Level == PerformanceLevel.Full ? 0 : 60;
+    /// <summary>
+    /// Highest rate the dock's own render loop draws at, in Hz; 0 means every monitor frame. Only the quality mode
+    /// takes every one: each redraws the whole dock window, and past 60 a second that is mostly heat.
+    /// </summary>
+    public static double DockFrameCap => Mode == PerformanceMode.Quality ? 0 : 60;
 
     /// <summary>Whether idle decoration moves at all: active-icon shaders, the metal rim's drift, chromatic faces.</summary>
     public static bool AmbientMotion => Level != PerformanceLevel.Lite;
@@ -77,6 +80,29 @@ public static class Performance
         PerformanceLevel.Balanced => 15,
         _ => 0,
     };
+
+    /// <summary>The desktop scene's rate, in Hz; 0 draws it once and holds the picture.</summary>
+    public static double WallpaperFps => Level switch
+    {
+        PerformanceLevel.Full => 60,
+        PerformanceLevel.Balanced => 30,
+        _ => 0,
+    };
+
+    /// <summary>
+    /// Shortest time between two pictures of what lies behind the glass, in ms. <paramref name="active"/>: the dock
+    /// moves; <paramref name="lit"/>: a moving light plays behind the glass and is seen only through these pictures.
+    /// </summary>
+    public static int BackdropInterval(bool active, bool lit)
+    {
+        if (Mode == PerformanceMode.Quality) return active ? 0 : 33;
+        return Level switch
+        {
+            PerformanceLevel.Full => active ? 16 : lit ? 33 : 66,
+            PerformanceLevel.Balanced => active ? 16 : lit ? 50 : 100,
+            _ => active ? 66 : 250,
+        };
+    }
 
     /// <summary>Highest rate the music visualizer repaints at, in Hz; 0 means its own pace, unlimited.</summary>
     public static double VisualizerFps => Level switch
@@ -114,6 +140,14 @@ public static class Performance
             // best effort: Auto
         }
 
+        // --perf=Full|Balanced|Lite holds that level, --perf=Quality the quality mode, for this run only (a trial or a benchmark)
+        if (Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--perf=", StringComparison.OrdinalIgnoreCase))?["--perf=".Length..] is { } trial)
+        {
+            _pinned = true;
+            if (trial.Equals("Quality", StringComparison.OrdinalIgnoreCase)) Mode = PerformanceMode.Quality;
+            else if (Enum.TryParse<PerformanceLevel>(trial, true, out var level)) (Mode, _autoLevel, _startLevel) = (PerformanceMode.Auto, level, level);
+        }
+
         Log($"perf level start={Level} mode={Mode} refresh={RefreshRate:F0}Hz tier={RenderCapability.Tier >> 16} cores={Environment.ProcessorCount}");
     }
 
@@ -137,7 +171,7 @@ public static class Performance
     /// </summary>
     public static void ReportFrame(double gap, double expected)
     {
-        if (_held || Mode != PerformanceMode.Auto || gap <= 0 || gap > PauseGap || expected <= 0)
+        if (_pinned || _held || Mode != PerformanceMode.Auto || gap <= 0 || gap > PauseGap || expected <= 0)
         {
             return;
         }
@@ -168,6 +202,7 @@ public static class Performance
     }
 
     private static bool _held;
+    private static bool _pinned;
 
     /// <summary>Ignore frame timing while the screen is dark: a sleeping monitor stalls every present.</summary>
     public static void Hold(bool held)

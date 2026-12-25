@@ -25,6 +25,9 @@ public static class VisualizerPacing
         }
     }
 
+    /// <summary>The rendering time of the last frame the dock drew, in seconds: what else moves in its window moves on the same frames.</summary>
+    public static double DockFrame { get; set; } = double.NegativeInfinity;
+
     /// <summary>Never faster than <see cref="Performance.VisualizerFps"/> when that is set.</summary>
     public static double RepaintInterval
     {

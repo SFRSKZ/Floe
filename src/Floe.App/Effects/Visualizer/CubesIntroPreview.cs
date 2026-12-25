@@ -138,6 +138,8 @@ public static class CubesIntroPreview
             ClipToBounds = true,
         };
 
+        if (Array.Find(Environment.GetCommandLineArgs(), a => a.StartsWith("--cover=", StringComparison.OrdinalIgnoreCase)) is { } look
+            && Enum.TryParse<Cover.CoverStyle>(look[8..], true, out var style)) CubesIntroVisual.Cover = style;
         var visual = new CubesIntroVisual
         {
             Width = CubesIntroWindow.OverlayWidth,

@@ -176,7 +176,9 @@ internal sealed class GpuLayerWindow : IDisposable
     /// Draws only when <see cref="RequestFrame"/> asks (while running; the fade-out still runs at <see cref="Fps"/>):
     /// for a layer whose content arrives from the dock's frames, so it never presents the same picture twice.
     /// </summary>
-    public bool OnDemand { get; set; }
+    public bool OnDemand { get => _onDemand; set => _onDemand = value; }
+
+    private volatile bool _onDemand;
 
     public void RequestFrame()
     {
@@ -596,7 +598,7 @@ internal sealed class GpuLayerWindow : IDisposable
 
         if (OnDemand && _runningWanted)
         {
-            while (!_exit && !_frameRequested && _runningWanted)
+            while (!_exit && OnDemand && !_frameRequested && _runningWanted)
             {
                 _waitOne[0] = _wake.SafeWaitHandle.DangerousGetHandle();
                 uint woke = MsgWaitForMultipleObjects(1, _waitOne, false, 250, QsAllInput);

@@ -189,7 +189,8 @@ public partial class DockWindow
     private void RunGlassLoop()
     {
         _glassLoopPhase = 0;
-        _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty,
+        if (_glassLoopEffect is null) return;
+        Effects.Visualizer.DecorBeat.Loop(_glassLoopEffect, ClickGlassEffect.LoopTimeProperty,
             new DoubleAnimation(0, ClickGlassEffect.LoopSeconds, TimeSpan.FromSeconds(ClickGlassEffect.LoopSeconds)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
@@ -198,7 +199,7 @@ public partial class DockWindow
     {
         if (_glassLoopEffect is not { } effect) return;
         var at = Math.Max(0, _glassLoopPhase % ClickGlassEffect.LoopSeconds);
-        effect.BeginAnimation(ClickGlassEffect.LoopTimeProperty,
+        Effects.Visualizer.DecorBeat.Loop(effect, ClickGlassEffect.LoopTimeProperty,
             new DoubleAnimation(at, ClickGlassEffect.LoopSeconds, TimeSpan.FromSeconds(ClickGlassEffect.LoopSeconds - at)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
@@ -212,7 +213,7 @@ public partial class DockWindow
             {
                 if (!ReferenceEquals(loop, _glassLoop) || loop.Opacity > 0.001) return;
                 _glassLoopPhase = _glassLoopEffect?.LoopTime ?? 0;
-                _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+                if (_glassLoopEffect is not null) Effects.Visualizer.DecorBeat.End(_glassLoopEffect, ClickGlassEffect.LoopTimeProperty);
             };
         }
 
@@ -228,7 +229,7 @@ public partial class DockWindow
             var leavingEffect = _glassLoopEffect;
             FadeOutGlass(leaving, GlassReturnMs, () =>
             {
-                leavingEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+                if (leavingEffect is not null) Effects.Visualizer.DecorBeat.End(leavingEffect, ClickGlassEffect.LoopTimeProperty);
                 leaving.Effect = null;
                 // the glass that stays comes back only once the loop is gone: both lit at once read as a double icon
                 if (!grid.Children.OfType<Image>().Any(i => ReferenceEquals(i, _glassLoop))) SetRestGlassVisible(grid, true);
@@ -236,7 +237,7 @@ public partial class DockWindow
         }
         else
         {
-            _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+            if (_glassLoopEffect is not null) Effects.Visualizer.DecorBeat.End(_glassLoopEffect, ClickGlassEffect.LoopTimeProperty);
             if (_glassLoop is not null) _glassLoop.Effect = null;
         }
 
@@ -256,7 +257,7 @@ public partial class DockWindow
         else
         {
             _glassLoopPhase = _glassLoopEffect?.LoopTime ?? 0;
-            _glassLoopEffect?.BeginAnimation(ClickGlassEffect.LoopTimeProperty, null);
+            if (_glassLoopEffect is not null) Effects.Visualizer.DecorBeat.End(_glassLoopEffect, ClickGlassEffect.LoopTimeProperty);
         }
     }
 

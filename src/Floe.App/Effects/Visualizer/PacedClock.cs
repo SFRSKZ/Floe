@@ -12,7 +12,7 @@ namespace Floe.App.Effects.Visualizer;
 /// <see cref="Performance.AmbientFps"/>.
 /// <para>
 /// It only holds <see cref="CompositionTarget.Rendering"/> while the dock animates, because the
-/// dock repaints every frame then anyway. Idle it wakes a background <see cref="DispatcherTimer"/>
+/// dock repaints every frame then anyway. Idle it moves on the shared <see cref="DecorBeat"/>
 /// instead, or nothing at all when <see cref="Performance.AmbientFps"/> is 0, so the render thread
 /// sleeps while the dock sits still and the content holds its last frame.
 /// </para>
@@ -31,9 +31,6 @@ public sealed class PacedClock
     private readonly int _divider;
     private readonly bool _everyFrameWhileDockAnimates;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private DispatcherTimer? _timer;
-    private PreciseTimer? _precise;
-    private double _preciseRate;
     private bool _frameHooked;
     private bool _running;
     private double _lastTick = double.NegativeInfinity;
@@ -133,46 +130,28 @@ public sealed class PacedClock
         _frameHooked = on;
     }
 
+    // the beat everything else in the dock's window moves on, so that window is drawn once for all of it
     private void UseTimer(bool on)
     {
-        // a pace past 30 needs a finer timer than the dispatcher's
-        double rate = on ? IdleRate : 0;
-        double fine = rate > 30 ? rate : 0;
-        if (fine != _preciseRate)
+        bool fast = on && IdleRate > 30, slow = on && !fast;
+        if (fast != _onFastBeat)
         {
-            _precise?.Dispose();
-            _precise = fine > 0 ? PreciseTimer.Start(Dispatcher.CurrentDispatcher, fine, () => AmbientTick(_clock.Elapsed.TotalSeconds)) : null;
-            _preciseRate = _precise is null ? 0 : fine;
+            _onFastBeat = fast;
+            if (fast) DecorBeat.FastBeat += OnBeat;
+            else DecorBeat.FastBeat -= OnBeat;
         }
 
-        if (!on || _precise is not null)
+        if (slow != _onBeat)
         {
-            _timer?.Stop();
-            return;
-        }
-
-        if (_timer is null)
-        {
-            _timer = new DispatcherTimer(DispatcherPriority.Background);
-            _timer.Tick += OnTimerTick;
-        }
-
-        // a level change keeps the timer, only its pace moves
-        // without a fine timer: Windows wakes this one on its ~15.6 ms beat and always late, so a fast pace asks for
-        // less than a beat and AmbientTick holds it to the rate
-        var interval = IdleRate > 30 ? TimeSpan.FromMilliseconds(10) : TimeSpan.FromSeconds(1 / IdleRate);
-        if (_timer.Interval != interval)
-        {
-            _timer.Interval = interval;
-        }
-
-        if (!_timer.IsEnabled)
-        {
-            _timer.Start();
+            _onBeat = slow;
+            if (slow) DecorBeat.Beat += OnBeat;
+            else DecorBeat.Beat -= OnBeat;
         }
     }
 
-    private void OnTimerTick(object? sender, EventArgs e) => AmbientTick(_clock.Elapsed.TotalSeconds);
+    private bool _onBeat, _onFastBeat;
+
+    private void OnBeat() => AmbientTick(_clock.Elapsed.TotalSeconds);
 
     private void OnRendering(object? sender, EventArgs e)
     {
@@ -191,6 +170,9 @@ public sealed class PacedClock
         var now = _clock.Elapsed.TotalSeconds;
         if (_everyFrameWhileDockAnimates && VisualizerPacing.DockAnimating)
         {
+            // under the dock's frame cap a tick on a frame the dock skips would redraw its window for nothing; with
+            // no dock frame for a while (the dock dissolves) the clock goes by itself
+            if (Performance.DockFrameCap > 0 && frame != VisualizerPacing.DockFrame && frame - VisualizerPacing.DockFrame < .05) return;
             Tick(now);
         }
         else
@@ -204,7 +186,7 @@ public sealed class PacedClock
     {
         double fps = IdleRate;
         // a fast pace is kept by its timer; a beat close behind a late one still counts, or every late one costs two
-        double gap = fps > 30 ? .5 / fps : 1 / fps;
+        double gap = _onFastBeat || _onBeat ? .5 / fps : 1 / fps;
         if (!_running || fps <= 0 || now - _lastVisualizerRepaint <= VisualizerQuietSeconds || now - _lastTick < gap)
         {
             return;

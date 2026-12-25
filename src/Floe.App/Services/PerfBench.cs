@@ -20,7 +20,8 @@ namespace Floe.App.Services;
 /// </summary>
 internal static class PerfBench
 {
-    private const double WarmUp = 2;
+    // --bench-warmup=<seconds>: the dock's opening (icons, the song card's intro) takes several seconds and is no idle load
+    private static double WarmUp => double.TryParse(Value(Environment.GetCommandLineArgs(), "--bench-warmup="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 2;
 
     public static bool TryStart(string[] args)
     {
@@ -94,7 +95,9 @@ internal static class PerfBench
 
     private static void RunDock(double seconds, string output, string label, bool idle)
     {
-        DockWindow.BenchLeft = SystemParameters.VirtualScreenLeft - 4000;
+        // --bench-left=<DIP>: a dock wholly off the screen is composed for nobody and costs less than a real one; with
+        // its edge on the screen it costs what a real one does
+        DockWindow.BenchLeft = double.TryParse(Value(Environment.GetCommandLineArgs(), "--bench-left="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var left) ? left : SystemParameters.VirtualScreenLeft - 4000;
         if (Value(Environment.GetCommandLineArgs(), "--bench-shot=") is { } shot)
         {
             Shot(Path.GetFullPath(shot));

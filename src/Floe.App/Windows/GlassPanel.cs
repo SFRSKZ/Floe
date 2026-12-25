@@ -90,6 +90,13 @@ public sealed class GlassPanel : Grid
         set => _shade.Opacity = value;
     }
 
+    /// <summary>How dark the full shade is, 0..1. A wide panel of small text lies over whole pages of other text, so it asks for more.</summary>
+    public double ShadeStrength
+    {
+        get => ((SolidColorBrush)_shade.Fill).Color.A / 255.0;
+        set => _shade.Fill = Frozen(new SolidColorBrush(Color.FromArgb((byte)Math.Round(Math.Clamp(value, 0, 1) * 255), 0x08, 0x09, 0x0C)));
+    }
+
     public double CornerRadius
     {
         get => (double)GetValue(CornerRadiusProperty);

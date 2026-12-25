@@ -29,7 +29,7 @@ public static class SettingsPreview
         if (cycle is not null && double.TryParse(cycle, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
             && seconds > 0.2)
         {
-            var tabs = new[] { window.TabLook, window.TabIcons, window.TabVisualizer, window.TabDesktop, window.TabDock, window.TabGeneral };
+            var tabs = new[] { window.TabHome, window.TabLook, window.TabLight, window.TabIcons, window.TabClick, window.TabVisualizer, window.TabKeys, window.TabDesktop, window.TabDock, window.TabGeneral };
             var index = Math.Max(0, Array.FindIndex(tabs, t => t.IsChecked == true));
             // kept in a static field: the dispatcher holds its timers weakly, a local one is collected
             _cycleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
@@ -106,6 +106,9 @@ public static class SettingsPreview
         if (args.Contains("--settings-general", StringComparer.OrdinalIgnoreCase)) window.TabGeneral.IsChecked = true;
         if (args.Contains("--settings-visualizer", StringComparer.OrdinalIgnoreCase)) window.TabVisualizer.IsChecked = true;
         if (args.Contains("--settings-desktop", StringComparer.OrdinalIgnoreCase)) window.TabDesktop.IsChecked = true;
+        window.PreviewHub(args);
+        if (Value(args, "--hub-check=") is { } check) File.WriteAllText(check, window.CheckHub());
+        if (Value(args, "--hub-list=") is { } list) File.WriteAllText(list, window.ListHub());
     }
 
     private static string? Value(string[] args, string name) =>

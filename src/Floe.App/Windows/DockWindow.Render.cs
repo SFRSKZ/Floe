@@ -54,6 +54,15 @@ public partial class DockWindow
         _renderStamp = double.NaN;
         _renderTicks = 0;
         ApplyShadowLevel();
+        // the endless loops take the new pace only when they start again
+        SetSpectralVisible(false);
+        UpdateAura();
+        if (_glassLoop is { Visibility: Visibility.Visible })
+        {
+            _glassLoopPhase = _glassLoopEffect?.LoopTime ?? 0;
+            ResumeGlassLoop();
+        }
+        SettleLight();
     }
 
     private double[]? _restScales;
@@ -212,6 +221,8 @@ public partial class DockWindow
             _renderTicks = 0;
         }
 
+        Effects.Visualizer.VisualizerPacing.DockFrame = stamp;
+
         // the gap is real time since the last frame drawn, so the springs stay dt-robust under the cap
         var now = Stopwatch.GetTimestamp();
         var gap = (now - _lastTick) / (double)Stopwatch.Frequency;
@@ -258,6 +269,7 @@ public partial class DockWindow
         _currentGlowColor = Lerp(_currentGlowColor, _targetGlowColor, Math.Min(1.0, dt * 9));
         _rootScale.ScaleX = _dockScale;
         _rootScale.ScaleY = _dockScale;
+        HoldParts();
 
         var scales = ComputeScales(_currentHoverX);
         UpdateCapsule(scales);
@@ -294,6 +306,7 @@ public partial class DockWindow
             // UpdateShape may skip its rebuild here, but the warp has to go once the bulge is gone
             UpdateRimWarp();
             // a held-still rim must not keep the loop alive by itself (RestAnimation drives it)
+            HoldParts();
             RestAnimation();
         }
         else if (HoverAtRest(scales))

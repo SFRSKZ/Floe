@@ -169,6 +169,8 @@ public enum VisualizerStyle
     CyberAldecaldos,
     // the sound's own spectrogram flowing out of the dock; it plays in every profile
     Spectrogram,
+    // retired (24.12.2026); the name stays so an old settings file still reads
+    TimeMachine,
     // a WebGL2 visualizer from the plugins folder, run in a WebView2 strip
     Plugin,
 }
@@ -225,6 +227,9 @@ public enum NowPlayingIntro
     Drop,
     Cubes,
     Dust,
+    Beam,
+    Edge,
+    Record,
 }
 
 /// <summary>Dock glass look: rim style and the music visualizer glow.</summary>
@@ -378,6 +383,9 @@ public static class GlassSettings
 
     public static NowPlayingIntro Intro { get; private set; } = NowPlayingIntro.Drop;
 
+    /// <summary>How the glass dock's song card shows the album cover; the cyber docks have their own plate.</summary>
+    public static Effects.Cover.CoverStyle Cover { get; private set; }
+
     public static DustPalette DustColors { get; private set; } = DustPalette.Tint;
 
     /// <summary>The colour the <see cref="HologramColor.Custom"/> tint takes its hue from.</summary>
@@ -448,6 +456,7 @@ public static class GlassSettings
             HologramTint = Enum.TryParse<HologramColor>(model.HologramTint, true, out var tint) ? tint : HologramColor.Blue;
             if (!string.IsNullOrWhiteSpace(model.PluginId)) PluginId = model.PluginId!;
             Intro = Enum.TryParse<NowPlayingIntro>(model.Intro, true, out var intro) ? intro : NowPlayingIntro.Drop;
+            Cover = Enum.TryParse<Effects.Cover.CoverStyle>(model.Cover, true, out var cover) && Enum.IsDefined(cover) ? cover : Effects.Cover.CoverStyle.Classic;
             DustColors = Enum.TryParse<DustPalette>(model.DustColors, true, out var dust) ? dust : DustPalette.Tint;
             if (TryParseColor(model.CustomTint, out var custom)) CustomTint = custom;
             if (TryParseColor(model.DockColor, out var dockColor)) DockColor = dockColor;
@@ -503,12 +512,18 @@ public static class GlassSettings
             if (rainTimeArg is not null && double.TryParse(rainTimeArg[11..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var previewRainTime)) RainHold = previewRainTime;
             var lightArg = args.FirstOrDefault(a => a.StartsWith("--docklight=", StringComparison.OrdinalIgnoreCase));
             if (lightArg is not null && Enum.TryParse<Effects.Gpu.DockLight>(lightArg[12..], true, out var previewLight)) DockLight = previewLight;
+            var coverArg = args.FirstOrDefault(a => a.StartsWith("--cover=", StringComparison.OrdinalIgnoreCase));
+            if (coverArg is not null && Enum.TryParse<Effects.Cover.CoverStyle>(coverArg[8..], true, out var previewCover)) Cover = previewCover;
+            var introArg = args.FirstOrDefault(a => a.StartsWith("--intro=", StringComparison.OrdinalIgnoreCase));
+            if (introArg is not null && Enum.TryParse<NowPlayingIntro>(introArg[8..], true, out var previewIntro)) Intro = previewIntro;
             var tubeArg = args.FirstOrDefault(a => a.StartsWith("--neontint=", StringComparison.OrdinalIgnoreCase));
             if (tubeArg is not null && Enum.TryParse<Effects.Gpu.NeonTint>(tubeArg[11..], true, out var previewTube)) NeonTint = previewTube;
             var rimArg = args.FirstOrDefault(a => a.StartsWith("--rim=", StringComparison.OrdinalIgnoreCase));
             if (rimArg is not null && Enum.TryParse<RimStyle>(rimArg[6..], true, out var previewRim)) Rim = previewRim;
             var lookArg = args.FirstOrDefault(a => a.StartsWith("--look=", StringComparison.OrdinalIgnoreCase));
             if (lookArg is not null && Enum.TryParse<VisualizerStyle>(lookArg[7..], true, out var previewLook)) VisualizerLook = previewLook;
+            // with --look: the strip shows even where the settings keep it off
+            if (args.Contains("--viz", StringComparer.OrdinalIgnoreCase)) Visualizer = true;
             if (args.Contains("--filmgrain", StringComparer.OrdinalIgnoreCase)) FilmGrain = true;
             if (args.Contains("--english", StringComparer.OrdinalIgnoreCase)) Language = AppLanguage.English;
             if (args.Contains("--negative", StringComparer.OrdinalIgnoreCase)) GlyphNegative = true;
@@ -565,7 +580,9 @@ public static class GlassSettings
             or VisualizerStyle.CyberMercury or VisualizerStyle.CyberEngram or VisualizerStyle.CyberKiroshi
             or VisualizerStyle.Mithril or VisualizerStyle.WraithWorld
             // taken out on 13.12.2026
-            or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni;
+            or VisualizerStyle.Oled or VisualizerStyle.Led or VisualizerStyle.Chladni
+            // taken out on 24.12.2026
+            or VisualizerStyle.TimeMachine or VisualizerStyle.Fireflies or VisualizerStyle.Ferrofluid;
 
     public static bool IsCyberLook(VisualizerStyle look) => look is VisualizerStyle.Spectrogram or VisualizerStyle.CyberSignal or VisualizerStyle.CyberBlackwall or VisualizerStyle.CyberGlyph or VisualizerStyle.CyberRain or VisualizerStyle.CyberSamurai
         or VisualizerStyle.CyberSandevistan or VisualizerStyle.CyberBreach
@@ -1005,6 +1022,14 @@ public static class GlassSettings
         RaiseChanged();
     }
 
+    public static void SetCover(Effects.Cover.CoverStyle cover)
+    {
+        if (Cover == cover) return;
+        Cover = cover;
+        Save();
+        RaiseChanged();
+    }
+
     public static void SetDustColors(DustPalette palette)
     {
         if (DustColors == palette)
@@ -1107,6 +1132,7 @@ public static class GlassSettings
                 PluginId = PluginId,
                 HologramTint = HologramTint.ToString(),
                 Intro = Intro.ToString(),
+                Cover = Cover.ToString(),
                 CubeSize = CubeSize,
                 DustColors = DustColors.ToString(),
                 CustomTint = Hex(CustomTint),
@@ -1217,6 +1243,8 @@ public static class GlassSettings
         public string HologramTint { get; set; } = nameof(HologramColor.Blue);
 
         public string Intro { get; set; } = nameof(NowPlayingIntro.Drop);
+
+        public string? Cover { get; set; }
 
         public string DustColors { get; set; } = nameof(DustPalette.Tint);
 

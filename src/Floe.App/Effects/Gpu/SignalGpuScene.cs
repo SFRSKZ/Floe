@@ -75,7 +75,8 @@ public sealed class SignalGpuScene : FeedbackGpuScene
         d[4] = _seed;
         d[5] = _fast;
         d[6] = _frame;
-        d[7] = .06f * step;
+        // a song that ends takes its picture along: the burn is eaten faster the quieter it gets
+        d[7] = (.06f + (.16f * (1 - Math.Clamp(audio.Level * 4, 0, 1)))) * step;
         d[8] = Math.Max(audio.Bass, Beat.Pulse);
         d[9] = audio.Mid;
         d[10] = Beat.Sizzle;
@@ -157,7 +158,7 @@ public sealed class SignalGpuScene : FeedbackGpuScene
                 field = max(field, thick - abs(y - centre));
             }
 
-            float blob = Noise(float2((col * .014) + (Seed * 3.1), y * 3.2)) - .9 + (.22 * energy * energy);
+            float blob = Noise(float2((col * .014) + (Seed * 3.1), y * 3.2)) - .9 + (.22 * energy * energy) - (.2 * (1 - smoothstep(.05, .3, Level)));
             return max(field, blob * .5 * present);
         }
 

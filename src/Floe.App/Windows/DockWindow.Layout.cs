@@ -308,6 +308,7 @@ public partial class DockWindow
 
         PositionStartButton();
         PositionSections(startX + total);
+        HoldPartsSoon();
         FollowTaskbarLayout();
         FollowDockGpu();
         FollowLight();

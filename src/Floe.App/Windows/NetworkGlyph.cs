@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Threading;
+using Floe.App.Effects.Visualizer;
 using Floe.App.Services;
 
 namespace Floe.App.Windows;
@@ -25,11 +25,11 @@ public sealed class NetworkGlyph : FrameworkElement
     private const double BoardWidth = 80, Middle = 26;
     private static readonly double[] Heights = { 0, 3.5, 8, 11.5, 15 };
 
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Dictionary<(Color, double, bool), Pen> _pens = new();
     private NetworkState _state = new(NetworkLink.Ethernet, true, true);
     private NetworkGlyphStyle _style;
+    private bool _dockVisible = true, _moving, _odd;
     private Color _ink = Colors.White, _alert = Colors.Orange, _wave = Colors.White;
 
     public NetworkGlyph(double length)
@@ -37,14 +37,24 @@ public sealed class NetworkGlyph : FrameworkElement
         Width = length / 2;
         Height = length;
         IsHitTestVisible = false;
-        _timer.Tick += (_, _) => Tick();
         Loaded += (_, _) => UpdateMotion();
-        Unloaded += (_, _) => _timer.Stop();
+        Unloaded += (_, _) => UpdateMotion();
         IsVisibleChanged += (_, _) => UpdateMotion();
     }
 
-    /// <summary>Asked on every tick: false while nobody can see the dock.</summary>
+    /// <summary>Asked on every beat: false while the dock dozes.</summary>
     public Func<bool>? Awake { get; set; }
+
+    /// <summary>The dock is on the screen; hidden, the line leaves the beat.</summary>
+    public bool DockVisible
+    {
+        get => _dockVisible;
+        set
+        {
+            _dockVisible = value;
+            UpdateMotion();
+        }
+    }
 
     /// <summary>A still at this second, for the preview renders; null runs.</summary>
     public double? Still { get; set; }
@@ -72,24 +82,18 @@ public sealed class NetworkGlyph : FrameworkElement
 
     private void UpdateMotion()
     {
-        if (Still is not null || !IsLoaded || !IsVisible || !Moves)
-        {
-            _timer.Stop();
-            return;
-        }
-        _timer.Interval = TimeSpan.FromMilliseconds(50);
-        _timer.Start();
+        bool move = Still is null && IsLoaded && IsVisible && _dockVisible && Moves;
+        if (move == _moving) return;
+        _moving = move;
+        if (move) DecorBeat.Beat += OnBeat;
+        else DecorBeat.Beat -= OnBeat;
     }
 
-    private void Tick()
+    // the slow line needs no more than 15 pictures a second, and they fall on the dock's shared beat
+    private void OnBeat()
     {
-        if (Awake?.Invoke() == false || !Performance.AmbientMotion)
-        {
-            // asleep: look again now and then, draw nothing
-            _timer.Interval = TimeSpan.FromMilliseconds(500);
-            return;
-        }
-        _timer.Interval = TimeSpan.FromSeconds(1 / Math.Clamp(Performance.AmbientFps, 5, 24));
+        _odd = !_odd && Performance.AmbientFps > 20;
+        if (_odd || Awake?.Invoke() == false) return;
         InvalidateVisual();
     }
 

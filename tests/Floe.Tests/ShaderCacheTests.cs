@@ -61,6 +61,30 @@ public sealed class ShaderCacheTests
         }
     }
 
+    [Fact]
+    public void Every_part_of_the_cover_is_prebuilt()
+    {
+        var effects = Path.Combine(RepoRoot(), "src", "Floe.App", "Effects");
+        var source = File.ReadAllText(Path.Combine(effects, "Cover", "Cover.hlsl"));
+        foreach (int part in Enumerable.Range(1, 4))
+        {
+            var key = ShaderKey.For(System.Text.Encoding.UTF8.GetBytes($"#define COVER_PART {part}\n" + source), "ps_3_0");
+            Assert.True(File.Exists(Path.Combine(effects, "ShaderCache", key + ".cso")), "Cover.hlsl changed: run python tools/compile-shaders.py");
+        }
+    }
+
+    [Fact]
+    public void Every_song_intro_is_prebuilt()
+    {
+        var effects = Path.Combine(RepoRoot(), "src", "Floe.App", "Effects");
+        var source = File.ReadAllText(Path.Combine(effects, "SongIntro", "SongIntro.hlsl"));
+        foreach (int part in Enumerable.Range(1, 4))
+        {
+            var key = ShaderKey.For(System.Text.Encoding.UTF8.GetBytes($"#define INTRO_PART {part}\n" + source), "ps_3_0");
+            Assert.True(File.Exists(Path.Combine(effects, "ShaderCache", key + ".cso")), "SongIntro.hlsl changed: run python tools/compile-shaders.py");
+        }
+    }
+
     // a shader with a SMOKE_STYLE is built once per style, the define in front
     private static IEnumerable<string> Styled(string source) =>
         source.Contains("SMOKE_STYLE") ? Enumerable.Range(1, 3).Select(n => $"#define SMOKE_STYLE {n}\n" + source) : [source];

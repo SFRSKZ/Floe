@@ -137,13 +137,15 @@ public partial class SettingsWindow
             ToolTip = "Otomatik üretilen CP77 ikon önbelleğini temizler ve yeniden oluşturur",
             Padding = new Thickness(10, 4, 10, 4),
             Margin = new Thickness(6, 0, 0, 0),
-            Foreground = CloseButton.Foreground,
+            Foreground = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        // the style paints every button in the accent, which reads as "picked" beside the choices; this one only does something
+        refreshCards.Resources["FloeAccent"] = new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
         refreshCards.Click += (_, _) => CardIcons.ClearForgedCache();
         iconSets.Children.Add(refreshCards);
 
-        var reset = new Button { Style = (Style)FindResource("GlassButton"), Content = "Otomatik", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 4, 0, 0), Foreground = CloseButton.Foreground };
+        var reset = new Button { Style = (Style)FindResource("GlassButton"), Content = "Otomatik", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 4, 0, 0), Foreground = (Brush)Resources["FloeOnAccent"] };
         _studioReset = reset;
         reset.Click += (_, _) => SetPart(null);
 

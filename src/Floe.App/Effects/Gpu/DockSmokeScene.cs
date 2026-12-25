@@ -35,6 +35,11 @@ public sealed class DockSmokeScene : FeedbackGpuScene
     /// <summary>rgb and a spare, <see cref="Tones"/> times from the capsule's left end to its right; a new array every time.</summary>
     public float[]? Colours { get => _tones; set => _tones = value; }
 
+    /// <summary>How hard it storms where the pointer is on the dock, 0 to 1; eased here, so it may jump.</summary>
+    public float Storm { get => Volatile.Read(ref _stormWanted); set => Volatile.Write(ref _stormWanted, value); }
+
+    private float _stormWanted, _storm, _stormAt;
+
     protected override ID3D11ShaderResourceView? Extra => _noiseView;
 
     public override void Initialize(ID3D11Device device)
@@ -64,7 +69,15 @@ public sealed class DockSmokeScene : FeedbackGpuScene
         _noise?.Dispose(); _noise = null;
     }
 
-    protected override void Advance(GpuFrame frame) => _clock = (_clock + Math.Clamp(frame.Dt, 0f, .1f)) % Turn;
+    protected override void Advance(GpuFrame frame)
+    {
+        float dt = Math.Clamp(frame.Dt, 0f, .1f), wanted = Math.Clamp(Storm, 0, 1);
+        _clock = (_clock + dt) % Turn;
+        // it breaks loose at once and takes its time to settle; the place trails the pointer a little, as cloth would
+        float at = _dock is { } dock ? dock.Middle - dock.X : 0;
+        _stormAt = _storm < .02f ? at : _stormAt + ((at - _stormAt) * (1 - MathF.Exp(-dt / .11f)));
+        _storm += (wanted - _storm) * (1 - MathF.Exp(-dt / (wanted > _storm ? .16f : .55f)));
+    }
 
     protected override void Fill(GpuFrame frame)
     {
@@ -77,6 +90,8 @@ public sealed class DockSmokeScene : FeedbackGpuScene
         d[4] = _clock;
         dock ??= DockOutline.Whole(frame, 22);
         d[5] = dock.Radius;
+        d[6] = _storm;
+        d[7] = _stormAt;
         dock.Put(d, 8, 12);
         PutBands(16, frame);
         if (_tones is { Length: Tones * 4 } tones) Array.Copy(tones, 0, d, 40, tones.Length);
@@ -91,7 +106,7 @@ public sealed class DockSmokeScene : FeedbackGpuScene
             float Fade;
             float Clock;
             float Radius;
-            float2 Spare;
+            float2 Storm;    // under the pointer: how hard, and where along the capsule
             float4 Box;      // the capsule: left, top, width, height, in DIPs
             float4 Swell;    // the bulge of its top: height, middle, spread, flat top
             float4 Bands[6];
@@ -118,9 +133,23 @@ public sealed class DockSmokeScene : FeedbackGpuScene
             return lerp(r, float3(1, .93, .65), saturate((l - .65) / .35));
         }
 
-        // p is measured from the capsule's corner; the speeds the noise runs at are whole numbers (see Turn)
-        float2 Vel(float2 p, float t)
+        // how much of the storm reaches p: it stands at the pointer and is blown out along the wind
+        float Gust(float2 p)
         {
+            float x = p.x - Storm.y;
+        #if SMOKE_STYLE == 1
+            x /= x > 0 ? 125 : 70;
+        #else
+            x /= 90;
+        #endif
+            return Storm.x * exp(-x * x);
+        }
+
+        // p is measured from the capsule's corner; the speeds the noise runs at are whole numbers (see Turn),
+        // and stay whole in the storm, where everything runs "rate" times as fast
+        float2 Flow(float2 p, float t, float rate)
+        {
+            t *= rate;
             float2 c = (NZ(p * 1.1 + float2(-t * 14, t * 19)).xy - .5) * 2 + (NZ(p * 2.7 + float2(t * 25, t * 16)).xy - .5) * .9;
             // away from the dock on every side of it
             float2 off = float2(clamp(p.x / 24, -1, 0) + saturate((p.x - Box.z) / 24), clamp(p.y / 16, -1, 0) + saturate((p.y - Box.w) / 16));
@@ -133,13 +162,30 @@ public sealed class DockSmokeScene : FeedbackGpuScene
         #endif
         }
 
+        float2 Vel(float2 p, float t)
+        {
+            float g = Gust(p);
+            float2 v = Flow(p, t, 1);
+            [branch] if (g > .01) v = lerp(v, Flow(p, t, 3) * 3.1, g);
+            return v;
+        }
+
         // where the line is wearing away at time t: patches that wander along it
         // (three sizes that never line up, or the picture's own 256 would repeat along the dock); the finest splits it into threads
-        float Shed(float2 p, float t)
+        float Wear(float2 p, float t, float2 from)
         {
             float wide = NZ(p * .37 + float2(-t * 5, 90)).b * .5 + NZ(p * 1.13 + float2(-t * 11, t * 8)).b * .5;
             float thread = NZ(p * 5.3 + float2(-t * 21, t * 13)).b;
-            return smoothstep(.40, .66, wide) * (.12 + .88 * smoothstep(.40, .72, thread));
+            return smoothstep(from.x, from.y, wide) * (.12 + .88 * smoothstep(.40, .72, thread));
+        }
+
+        // the same smoke in the storm, only faster and from more of the line
+        float Shed(float2 p, float t)
+        {
+            float g = Gust(p);
+            float s = Wear(p, t, float2(.40, .66));
+            [branch] if (g > .01) s = lerp(s, Wear(p, t * 3, float2(.30, .56)), g);
+            return s;
         }
 
         float3 Icon(float x)
@@ -155,15 +201,18 @@ public sealed class DockSmokeScene : FeedbackGpuScene
             float d = Outline(p);
             [branch] if (Fade <= 0 || d < -1.5 || d > 78) return 0;
 
-            float h = LIFE / STEPS, age = h * Hash(floor(pos.xy)) * .4;
+            // blown harder it is gone sooner, so its steps stay short enough to meet the line
+            float gust = Gust(p), life = lerp(LIFE, 1.05, gust);
+            int steps = gust > .02 ? 72 : STEPS;
+            float h = life / steps, age = h * Hash(floor(pos.xy)) * .4;
             float2 x = p - Vel(p, Clock) * age;
             float4 s = 0;
-            [loop] for (int i = 0; i < STEPS; i++)
+            [loop] for (int i = 0; i < steps; i++)
             {
                 float o = (Outline(x) + 1.2) / 2.8;
                 [branch] if (abs(o) < 2.6)
                 {
-                    float w = Shed(x, Clock - age) * exp(-o * o) * pow(saturate(1 - age / LIFE), 1.5) * h * 4.6;
+                    float w = Shed(x, Clock - age) * exp(-o * o) * pow(saturate(1 - age / life), 1.5) * h * (4.6 + 8 * Gust(x));
                     float3 c = lerp(Icon(x.x), float3(.94, .97, 1), smoothstep(.52, .63, NZ(x * 1.7 + 40).b * .6 + NZ(x * .53 + 130).b * .4));
         #if SMOKE_STYLE == 3
                     c = lerp(Fire(.72), c, smoothstep(.12, .95, age));
@@ -185,7 +234,7 @@ public sealed class DockSmokeScene : FeedbackGpuScene
 
             // only outside the glass, and thinned out before the layer's own edges (the bottom one is the screen's)
             float2 at = pos.xy / Dip, end = Size / Dip - at;
-            s *= saturate(d * Dip + .5) * smoothstep(0, 16, min(min(at.x, end.x), at.y)) * .88;
+            s *= saturate(d * Dip + .5) * smoothstep(78, 52, d) * smoothstep(0, 16, min(min(at.x, end.x), at.y)) * .88;
             return saturate(s) * Fade;
         }
         """;

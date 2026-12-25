@@ -33,12 +33,21 @@ internal sealed class RainEffect : ShaderEffect
     /// <summary>Lets the rain run: the clock counts up a long way at 30 frames a second, which is plenty for slow water.</summary>
     internal void Run(bool on, double from = 0)
     {
-        if (!on) { BeginAnimation(TimeProperty, null); return; }
-        if (HasAnimatedProperties) return;
-        var run = new DoubleAnimation(from, from + 7200, TimeSpan.FromSeconds(7200)) { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(run, 30);
-        BeginAnimation(TimeProperty, run);
+        if (!on)
+        {
+            _running = false;
+            Visualizer.DecorBeat.End(this, TimeProperty);
+            return;
+        }
+
+        if (_running) return;
+        _running = true;
+        // held still, it shows glass the rain has already wetted
+        if (from <= 0 && !Services.Performance.AmbientMotion) from = 40;
+        Visualizer.DecorBeat.Loop(this, TimeProperty, new DoubleAnimation(from, from + 7200, TimeSpan.FromSeconds(7200)));
     }
+
+    private bool _running;
 
     private static DependencyProperty Register<T>(string name, T value, int register) =>
         DependencyProperty.Register(name, typeof(T), typeof(RainEffect), new UIPropertyMetadata(value, PixelShaderConstantCallback(register)));

@@ -9,6 +9,30 @@ public static class FpsLog
     private static readonly bool On = Environment.GetCommandLineArgs().Contains("--fps-log");
     private static readonly ConcurrentDictionary<string, (long Since, int Count)> Counts = new();
 
+    /// <summary>
+    /// Logs what the dispatcher ran, by method, every five seconds: the render messages count the times WPF went
+    /// through its windows, and the clocks named beside them are the animations that asked for it.
+    /// </summary>
+    public static void WatchDispatcher(System.Windows.Threading.Dispatcher dispatcher)
+    {
+        if (!On) return;
+        const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        var method = typeof(System.Windows.Threading.DispatcherOperation).GetField("_method", Any);
+        var counts = new Dictionary<string, int>();
+        long since = Stopwatch.GetTimestamp();
+        dispatcher.Hooks.OperationCompleted += (_, e) =>
+        {
+            var ran = method?.GetValue(e.Operation) as Delegate;
+            string name = $"{ran?.Method.DeclaringType?.Name}.{ran?.Method.Name}";
+            counts[name] = counts.GetValueOrDefault(name) + 1;
+            double seconds = Stopwatch.GetElapsedTime(since).TotalSeconds;
+            if (seconds < 5) return;
+            Floe.Core.Services.FloeLog.Write("fps dispatcher " + string.Join(", ", counts.OrderByDescending(c => c.Value).Take(9).Select(c => $"{c.Key} {c.Value / seconds:F0}")));
+            counts.Clear();
+            since = Stopwatch.GetTimestamp();
+        };
+    }
+
     public static void Tick(string part)
     {
         if (!On) return;

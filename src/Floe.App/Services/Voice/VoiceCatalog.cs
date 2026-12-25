@@ -19,8 +19,6 @@ public static class VoiceCatalog
         (VisualizerStyle.Stardust, "Yıldız tozu", ["Yıldız tozu"]),
         (VisualizerStyle.DustWave, "Toz dalgası", ["Toz dalgası"]),
         (VisualizerStyle.DustMilk, "Toz girdabı", ["Toz girdabı"]),
-        (VisualizerStyle.Fireflies, "Ateşböcekleri", ["Ateşböcekleri", "ateş böceği"]),
-        (VisualizerStyle.Ferrofluid, "Ferrosıvı", ["Ferrosıvı", "ferro sıvı", "ferrofluid"]),
         (VisualizerStyle.Clouds, "Bulutlar", ["Bulutlar", "bulut"]),
         (VisualizerStyle.IonStorm, "İyon fırtınası", ["İyon fırtınası"]),
         (VisualizerStyle.Spectrogram, "Spektrogram", ["Spektrogram"]),
@@ -195,8 +193,20 @@ public static class VoiceCatalog
                 (DustPalette.Ocean, "Okyanus", ["okyanus"]), (DustPalette.Neon, "Neon", ["neon"]), (DustPalette.Rainbow, "Gökkuşağı", ["gökkuşağı"]), (DustPalette.Silk, "İpek", ["ipek"]),
             ],
             "toz rengi", "renk paleti", "renk"));
+        if (!GlassSettings.Cyber)
+        {
+            list.Add(Pick("Albüm kapağı", () => GlassSettings.Cover, GlassSettings.SetCover,
+                [
+                    (Effects.Cover.CoverStyle.Classic, "Klasik", ["klasik"]), (Effects.Cover.CoverStyle.Crystal, "Kristal blok", ["kristal blok", "kristal"]),
+                    (Effects.Cover.CoverStyle.Record, "Işık plağı", ["ışık plağı", "plak"]),
+                ],
+                "albüm kapağı", "kapak") with { NeedsName = true });
+        }
+
         list.Add(Pick("Şarkı girişi", () => GlassSettings.Intro, GlassSettings.SetIntro,
-            [(NowPlayingIntro.Drop, "Damla", ["damla"]), (NowPlayingIntro.Cubes, "Küpler", ["küp"]), (NowPlayingIntro.Dust, "Toz", ["toz"])],
+            [(NowPlayingIntro.Drop, "Damla", ["damla"]), (NowPlayingIntro.Cubes, "Küpler", ["küp"]), (NowPlayingIntro.Dust, "Toz", ["toz"]),
+                (NowPlayingIntro.Beam, "Işık huzmesi", ["ışık huzmesi", "huzme"]), (NowPlayingIntro.Edge, "Kenar akımı", ["kenar akımı", "akım"]),
+                (NowPlayingIntro.Record, "Yuvarlanan plak", ["yuvarlanan plak", "plak"])],
             "şarkı girişi", "şarkı") with { NeedsName = true });
         list.Add(new VoiceSetting("Dock rengi", "dock rengi")
         {

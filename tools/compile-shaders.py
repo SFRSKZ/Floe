@@ -82,9 +82,17 @@ NL = bytes((0x0A,))
 
 # shaders with a SMOKE_STYLE are built once per style, the define put in front as SmokeEffect and IconLab.Source do
 STYLES = (1, 2, 3)
+# the song card's cover is one file in four parts; CoverEffect puts the define in front
+PARTS = (1, 2, 3, 4)
+# and its intros are one file in four
+INTROS = (1, 2, 3, 4)
 
 
 def styled(source):
+    if b"COVER_PART" in source:
+        return [(f".{n}", b"#define COVER_PART %d" % n + NL + source) for n in PARTS]
+    if b"INTRO_PART" in source:
+        return [(f".{n}", b"#define INTRO_PART %d" % n + NL + source) for n in INTROS]
     if b"SMOKE_STYLE" not in source:
         return [("", source)]
     return [(f".{n}", b"#define SMOKE_STYLE %d" % n + NL + source) for n in STYLES]

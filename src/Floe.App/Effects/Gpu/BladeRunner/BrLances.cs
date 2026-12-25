@@ -46,7 +46,7 @@ public sealed class BrLances : BrScene
             float L = WingPx(w.y);
             float ex = L - w.z;                                   // pixels from the screen edge
             float h0 = 16.0 * D;                                  // the head stands a little in from the edge
-            float len = (.16 + .55 * e + .1 * k) * L * (.9 + .2 * Hash(float2(id, 3)));
+            float len = min(.34 + .78 * e + .1 * k, .97) * L * (.86 + .14 * Hash(float2(id, 3)));
             // the head is flat and frayed: every row starts a few pixels off
             float fray = (Hash(float2(floor(p.y / D) + id * 31.0, tk)) - .5) * 5.0 * D + (Noise(float2(p.y / (4.0 * D), id + tk * .1)) - .5) * 6.0 * D;
             float hx = ex - h0 - fray;
@@ -82,6 +82,30 @@ public sealed class BrLances : BrScene
             float haze = exp(-max(ady - r, 0) / ((7.0 + 14.0 * fat) * D)) * start * (1 - smoothstep(.3, 1.0, t));
             c += lerp(float3(.2, .3, 1.0), float3(.7, .25, .85), smoothstep(0, .35, t)) * haze * (.04 + .22 * fat) * (.1 + e);
             return c;
+        }
+
+        // the needles the lances throw off: thin sparks of the same light that run on from the screen edge to the dock,
+        // so the way between them is never empty while there is music
+        float3 Needles(float2 p, float3 w, float power)
+        {
+            float D = Dip / 1.5, L = WingPx(w.y), ex = L - w.z;
+            float3 c = 0;
+            [unroll] for (int i = 0; i < 7; i++)
+            {
+                float id = i + (w.y > 0 ? 20.0 : 0.0);
+                float run = Clock * (.16 + .10 * Hash(float2(id, 1))) + Hash(float2(id, 2));
+                float turn = floor(run), t = frac(run);
+                float cy = Size.y * (.08 + .84 * Hash(float2(id, turn + 5.0)));
+                float long_ = L * (.10 + .12 * Hash(float2(id, turn + 9.0)));
+                float head = t * (L + long_);
+                float back = (head - ex) / long_;                 // 0 at the head, which leads toward the dock, 1 at the tail
+                if (back < 0 || back > 1) continue;
+                float dy = abs(p.y - cy), r = (.9 + 1.5 * (1 - back)) * D;
+                float body = exp(-pow(dy / r, 2)) + .22 * exp(-dy / (5.0 * D));
+                float shine = smoothstep(0, .03, back) * pow(1 - back, 1.4) * smoothstep(0, .12, t) * (1 - smoothstep(.9, 1.0, t));
+                c += LanceCol(saturate(.25 + .7 * t)) * body * shine * (.35 + .65 * BandW(Hash(float2(id, turn))));
+            }
+            return c * power;
         }
 
         // the red capsule: a soft red glow round a dark slot ringed in red light, a hard red line at its end
@@ -133,7 +157,7 @@ public sealed class BrLances : BrScene
             if (cap < .999)
                 c = (Lance(p, w, H * .2, 8.0, saturate(Treble * .7 + BandW(.8) * .7), 1, 0, tk)
                    + Lance(p, w, H * .52, 9.0, saturate(Mid * .7 + BandW(.45) * .7), 2, 0, tk)
-                   + Lance(p, w, H * .92, 15.0, saturate(Bass * .7 + BandW(.1) * .6), 3, 1, tk)) * (1 - cap);
+                   + Lance(p, w, H * .92, 15.0, saturate(Bass * .7 + BandW(.1) * .6), 3, 1, tk) + Needles(p, w, .9 * Level + .5 * Kick())) * (1 - cap);
             if (cap > .001) c += Capsule(p, w, tk) * cap;
 
             // the ground: purple-black with fine grain

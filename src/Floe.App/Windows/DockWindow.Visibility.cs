@@ -488,7 +488,8 @@ public partial class DockWindow
 
     private void UpdateFullscreenState()
     {
-        if (!IsLoaded)
+        // the benchmark's dock stands off every screen: a full-screen app in front is no reason to hide it
+        if (!IsLoaded || BenchLeft is not null)
         {
             return;
         }
