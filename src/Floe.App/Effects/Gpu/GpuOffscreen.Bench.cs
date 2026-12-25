@@ -46,7 +46,7 @@ public static partial class GpuOffscreen
                     BindFlags.RenderTarget, ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None));
                 using var target = device.CreateRenderTargetView(texture, null);
                 using var query = device.CreateQuery(new QueryDescription(QueryType.Event));
-                using IGpuScene scene = dockLight ? new DockLightScene(light) : GpuSceneCatalog.Create(look);
+                using IGpuScene scene = dockLight ? DockLightScene.Of(light) : GpuSceneCatalog.Create(look);
                 scene.Initialize(device);
                 scene.Resize(width, height);
                 var frame = new GpuFrame { Width = width, Height = height, PixelsPerDip = 1.5f, Fade = 1, Performance = Performance.Level };

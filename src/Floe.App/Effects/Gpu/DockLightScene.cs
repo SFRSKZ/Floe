@@ -1,8 +1,3 @@
-using System.Runtime.InteropServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using Vortice.Direct3D11;
-using Vortice.DXGI;
 using Floe.App.Services;
 using Floe.Core.Interop;
 
@@ -55,7 +50,7 @@ public enum DockLight
     Fluted,
     /// <summary>Upright ice-blue lights that tremble and stretch with their bands, each hard and bright on one side and running out on the other (after the blue mass of <see cref="Masses"/>).</summary>
     PillarsEdge,
-    /// <summary>One ribbon of light standing across the dock on a black, wet floor; every beat runs along it.</summary>
+    /// <summary>One ribbon of light across the dock, a flow inside it, moving like a scarf in the wind (<see cref="DockRibbonScene"/>).</summary>
     Ribbon,
 }
 
@@ -81,14 +76,19 @@ public enum NeonTint
 public sealed class DockLightScene : FeedbackGpuScene, IDockLight
 {
     private const int ConstantFloats = 52;
-    // where along the ribbon a beat starts (just off the dock) and where it is over
-    private const float Near = 20, Far = 100;
     private readonly DockLight _kind;
     private readonly float[] _bands = new float[24];
-    private readonly float[] _runs = [Far, Far, Far];
     private float _level, _bass, _treble, _clock, _kick, _hits, _rest = 1, _breath;
 
     public DockLightScene(DockLight kind) : base(ConstantFloats, Header + Body(kind) + FeedbackMain, Header + ShowMain) => _kind = kind;
+
+    /// <summary>The scene that draws a light.</summary>
+    internal static IDockLight Of(DockLight kind) => kind switch
+    {
+        DockLight.Liquid => new DockLiquidScene(),
+        DockLight.Ribbon => new DockRibbonScene(),
+        _ => new DockLightScene(kind),
+    };
 
     /// <summary>The dock's corner radius in DIPs.</summary>
     public float CornerRadius { get; set; } = 22;
@@ -118,40 +118,6 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
 
     public bool Quiet => _quiet;
 
-    private ID3D11Texture2D? _traced;
-    private ID3D11ShaderResourceView? _tracedView;
-
-    protected override ID3D11ShaderResourceView? Extra => _tracedView;
-
-    public override void Initialize(ID3D11Device device)
-    {
-        base.Initialize(device);
-        if (_kind != DockLight.Ribbon) return;
-        using var stream = typeof(DockLightScene).Assembly.GetManifestResourceStream("Floe.LightRibbon.png")!;
-        var picture = new FormatConvertedBitmap(BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad), PixelFormats.Bgra32, null, 0);
-        int width = picture.PixelWidth, height = picture.PixelHeight;
-        var pixels = new byte[width * height * 4];
-        picture.CopyPixels(pixels, width * 4, 0);
-        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try
-        {
-            var desc = new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)width, (uint)height, 1, 1, BindFlags.ShaderResource, ResourceUsage.Immutable);
-            _traced = device.CreateTexture2D(desc, new[] { new SubresourceData(handle.AddrOfPinnedObject(), (uint)width * 4) });
-            _tracedView = device.CreateShaderResourceView(_traced);
-        }
-        finally
-        {
-            handle.Free();
-        }
-    }
-
-    public override void ReleaseDevice()
-    {
-        base.ReleaseDevice();
-        _tracedView?.Dispose(); _tracedView = null;
-        _traced?.Dispose(); _traced = null;
-    }
-
     protected override void Advance(GpuFrame frame)
     {
         float dt = Math.Clamp(frame.Dt, 0f, .1f);
@@ -175,15 +141,11 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
             _bands[i] = Ease(_bands[i], Math.Max(over, idle * _rest), _rest > .5f ? 2.5f : 26, _rest > .5f ? 2.5f : 5);
         }
         _clock = (_clock + (dt * (.12f + (.9f * _level) + (.14f * _rest)))) % 1000f;
-        for (int i = 0; i < _runs.Length; i++) _runs[i] = Math.Min(_runs[i] + (dt * 52), Far);
         _kick *= MathF.Exp(-dt * 5.5f);
         if (Beat.Hit)
         {
             _kick = Math.Max(_kick, Beat.Pulse * 1.3f);
             _hits = (_hits + 1) % 997;
-            // a run still on its way is never cut off for a new one
-            int free = Array.IndexOf(_runs, Far);
-            if (free >= 0 && !_quiet) _runs[free] = Near;
         }
     }
 
@@ -203,7 +165,7 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
         var dock = _dock ?? DockOutline.Whole(frame, CornerRadius);
         d[10] = dock.Radius;
         dock.Put(d, 12, 40);
-        d[44] = _kind switch { DockLight.Masses => .82f, DockLight.Neon or DockLight.Tube => .84f, DockLight.Dunes => .95f, DockLight.Ribbon => .94f, DockLight.Room => .90f, DockLight.Wires => .74f, DockLight.Shadows => .86f, DockLight.Layers => .80f, DockLight.Bounce or DockLight.Crystal or DockLight.Caustic or DockLight.Film or DockLight.Columns or DockLight.Drops => .86f, _ => .82f };
+        d[44] = _kind switch { DockLight.Masses => .82f, DockLight.Neon or DockLight.Tube => .84f, DockLight.Dunes => .95f, DockLight.Room => .90f, DockLight.Wires => .74f, DockLight.Shadows => .86f, DockLight.Layers => .80f, DockLight.Bounce or DockLight.Crystal or DockLight.Caustic or DockLight.Film or DockLight.Columns or DockLight.Drops => .86f, _ => .82f };
         (d[45], d[46], d[47]) = Tint switch
         {
             NeonTint.Pink => (1f, .07f, .36f),
@@ -217,10 +179,9 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
             _ => (-1f, 0f, 0f),
         };
         d[48] = _start;
-        Array.Copy(_runs, 0, d, 49, _runs.Length);
         // the light keeps a short afterglow, the same length at every frame rate
         // (a thin tube keeps none: on the moving swell it would leave copies of itself behind)
-        d[11] = Fine(_kind) ? 0 : MathF.Exp(-Math.Clamp(frame.Dt, 0f, .1f) * (_kind switch { DockLight.Embers => 9, DockLight.Ribbon => 40, _ => 14 }));
+        d[11] = Fine(_kind) ? 0 : MathF.Exp(-Math.Clamp(frame.Dt, 0f, .1f) * (_kind == DockLight.Embers ? 9 : 14));
         Array.Copy(_bands, 0, d, 16, 24);
     }
 
@@ -244,7 +205,6 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
             float Shade;     // how dark the glass is behind the light
             float3 Tone;     // the edge tube's colour; red below 0: it passes through several
             float Start;     // where the start button's part of the dock ends
-            float3 Runs;     // the beats on their way along the ribbon
         };
 
         """ + ShaderHelpers + DockOutline.Hlsl + """
@@ -849,67 +809,6 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
                 float3 edge = Bevel(p, 13.0);
                 float3 a = Pillars(p + edge.xy * .8 - float2(1.3, 0), S), b = Pillars(p + edge.xy, S), c = Pillars(p + edge.xy * 1.25 + float2(1.1, 0), S);
                 return float3(a.r, b.g, c.b) * (1 + 1.1 * edge.z * edge.z);
-            }
-            """,
-        DockLight.Ribbon => """
-            // The ribbon is lit by a path tracer (LightRibbon.png, square roots of the light): red what its edges give, green
-            // what its glass gives when all of it burns, blue the glare round the edges. Light only adds up, so the music
-            // can turn each part of it up and down here and the reflections in the wet floor stay true.
-            Texture2D Traced : register(t1);
-
-            // every 50 DIPs from 50 left of the picture: how far along the ribbon that is, its foot and its top there
-            static const float3 Way[31] = { float3(80.48, 51.07, 25.51), float3(77.37, 57.68, 30.77), float3(75.13, 61.49, 33.81), float3(73.40, 62.98, 34.99), float3(71.82, 63.68, 35.55), float3(70.34, 63.66, 35.53), float3(68.92, 62.87, 34.91), float3(67.54, 61.27, 33.63), float3(66.15, 58.77, 31.64), float3(64.69, 55.16, 28.76), float3(63.01, 49.68, 24.41), float3(60.97, 42.76, 18.90), float3(58.57, 35.28, 12.95), float3(56.01, 28.73, 7.75), float3(53.67, 24.74, 4.58), float3(51.39, 22.13, 2.51), float3(49.15, 20.64, 1.32), float3(46.96, 20.53, 1.24), float3(44.79, 22.35, 2.68), float3(42.48, 26.57, 6.03), float3(40.21, 31.91, 10.28), float3(38.14, 37.40, 14.64), float3(36.33, 42.40, 18.62), float3(34.72, 46.56, 21.92), float3(33.22, 50.57, 25.11), float3(31.82, 54.46, 28.21), float3(30.51, 58.09, 31.10), float3(29.26, 61.33, 33.68), float3(28.04, 64.04, 35.84), float3(26.81, 66.07, 37.45), float3(25.52, 67.20, 38.35) };
-
-            float3 Along(float x)
-            {
-                float f = clamp(x / 50.0 + 1, 1, 28.99);
-                int i = (int)f;
-                float t = f - i;
-                float3 a = Way[i - 1], b = Way[i], c = Way[i + 1], d = Way[min(i + 2, 30)];
-                return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-            }
-
-            // the light drawn out along the glass, as if the thing that left it were still pulling
-            float Drag(float s, float z)
-            {
-                float2 q = float2(s * .22 - Clock * 3.0, z * 8.0);
-                float a = .5, v = 0;
-                [unroll] for (int i = 0; i < 5; i++) { v += a * Noise(q); q = q * 2.03 + float2(17.1, 9.2); a *= .6; }
-                return v / 1.153;
-            }
-
-            float3 Light(float2 p, float2 S)
-            {
-                // the picture fills the height; a dock longer than it draws it out, a shorter one shows its middle
-                float2 at = float2((p.x - .5 * S.x) / max(S.y / 68.0, S.x / 1400.0) + 700.0, p.y / S.y * 68.0);
-                float3 way = Along(at.x);
-                float2 uv = at / float2(1400.0, 68.0), half_ = float2(0, .22 / Dip / S.y);
-                float3 lit = .5 * (Traced.SampleLevel(Linear, uv - half_, 0).rgb + Traced.SampleLevel(Linear, uv + half_, 0).rgb);
-                lit *= lit;
-
-                float z = (way.y - at.y) / (way.y - way.z);
-                float wet = smoothstep(.02, -.25, z);                              // below its foot stands the reflection
-                float drag = lerp(.34 + 2.5 * smoothstep(.34, .80, Drag(way.x, abs(z))), 1.0, .35 * wet);
-
-                // every beat sends one stretch of white-hot light down the ribbon, a comet with its tail behind it
-                float run = 0;
-                [unroll] for (int i = 0; i < 3; i++)
-                {
-                    float e = way.x - Runs[i];
-                    run += exp(-e * e / (e > 0 ? 2.2 : 22.0));
-                }
-                run = min(run, 1.2);
-
-                float loud = Band(saturate(uv.x));
-                float glass = .16 + .34 * Level + .42 * Bass + .55 * loud * loud * Level + .22 * Kick;
-                float edge = .50 + .75 * Level + .55 * Bass + .45 * Kick;
-
-                const float3 ice = float3(.27, .80, 1.0);
-                float3 o = ice * lit.g * drag * (glass + 1.9 * run);
-                o += lerp(ice, float3(.92, .98, 1.0), smoothstep(.02, .30, lit.r)) * max(lit.r - .004, 0) * edge * (3.4 + 3.0 * run);
-                o += ice * max(lit.b - .012, 0) * (edge * .9 + 3.0 * run);
-                o += float3(.85, .96, 1.0) * lit.g * lit.g * run * 3.2;                     // its heart is white
-                return Deepen(o);
             }
             """,
         _ => """

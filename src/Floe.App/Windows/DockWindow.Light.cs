@@ -86,7 +86,7 @@ public partial class DockWindow
         if (_lightLayer is null)
         {
             _lightKind = kind;
-            _lightScene = kind == DockLight.Liquid ? new DockLiquidScene() : new DockLightScene(kind);
+            _lightScene = DockLightScene.Of(kind);
             try
             {
                 _lightLayer = new GpuLayerWindow(_lightScene, capturable: true);

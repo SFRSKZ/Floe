@@ -26,6 +26,7 @@
     <EmbeddedResource Include="Effects\Glass\AttentionBead.hlsl" LogicalName="Floe.AttentionBead.hlsl" />
     <EmbeddedResource Include="Effects\Glass\DockPlate.hlsl" LogicalName="Floe.DockPlate.hlsl" />
     <EmbeddedResource Include="Effects\Gpu\LightRibbon.png" LogicalName="Floe.LightRibbon.png" />
+    <EmbeddedResource Include="Effects\Gpu\RibbonThreads.png" LogicalName="Floe.RibbonThreads.png" />
     <EmbeddedResource Include="Effects\Glass\PlateGrain.jpg" LogicalName="Floe.PlateGrain.jpg" />
     <EmbeddedResource Include="Effects\Glass\PlateBrush.jpg" LogicalName="Floe.PlateBrush.jpg" />
     <EmbeddedResource Include="Effects\Glass\Rain.hlsl" LogicalName="Floe.Rain.hlsl" />

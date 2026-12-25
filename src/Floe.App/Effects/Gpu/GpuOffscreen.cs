@@ -390,7 +390,7 @@ public static partial class GpuOffscreen
             // --raw: the light with its own alpha, not laid over the backdrop
             _raw = args.Contains("--raw", StringComparer.OrdinalIgnoreCase);
             // DockLiquid is the dock's liquid under a made-up hand: rest, a stroke to the right, back, then a shake
-            using IGpuScene scene = liquid is not null ? liquid : smoke is not null ? smoke : dockLight ? new DockLightScene(light) { Tint = tint, Start = 61.5f } : GpuSceneCatalog.Create(look);
+            using IGpuScene scene = liquid is not null ? liquid : smoke is not null ? smoke : dockLight && light == DockLight.Ribbon ? new DockRibbonScene() : dockLight ? new DockLightScene(light) { Tint = tint, Start = 61.5f } : GpuSceneCatalog.Create(look);
             try
             {
                 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
