@@ -48,6 +48,8 @@ public enum DockLight
     Drops,
     /// <summary>Lights of several warm and cold tones seen through upright flutes of glass, each flute bending them anew.</summary>
     Fluted,
+    /// <summary>Upright ice-blue lights that tremble and stretch with their bands, each hard and bright on one side and running out on the other (after the blue mass of <see cref="Masses"/>).</summary>
+    PillarsEdge,
 }
 
 /// <summary>The gas in the edge tube.</summary>
@@ -753,6 +755,50 @@ public sealed class DockLightScene : FeedbackGpuScene, IDockLight
                 o *= .62 + .50 * (1 - u * u);                                     // darker in the grooves
                 o += float3(1.0, .90, .78) * exp(-pow((u + .52) / .11, 2)) * lit * .30;
                 return o * (1 + 1.1 * edge.z * edge.z);
+            }
+            """,
+        DockLight.PillarsEdge => """
+
+            // upright lights in the blue of the warm masses' cool edge. Each stands on its own band: the band draws it out,
+            // and it trembles on the way, its ends more than its middle
+            float3 Pillars(float2 p, float2 S)
+            {
+                const float P = 74.0;
+                float3 o = 0;
+                float ci = floor(p.x / P);
+                [unroll] for (int n = -1; n <= 1; n++)
+                {
+                    float id = ci + n;
+                    float b = saturate(Band(.04 + .9 * Hash(float2(id, 3.1))) * 1.15);
+                    float slow = Noise(float2(Clock * 7.0, id * 7.3)) - .5, fast = Noise(float2(Clock * 21.0, id * 3.7 + 40.0)) - .5;
+                    float shake = slow + .55 * fast;
+                    float power = (.16 + 2.5 * b * b + .8 * b + .7 * Kick * b) * (1 + .5 * fast * b);
+                    float x0 = (id + .28 + .44 * Hash(float2(id, 5.7))) * P;
+                    // the line itself shivers along its height
+                    x0 += (Noise(float2(p.y / 13.0 + id * 5.0, Clock * 11.0)) - .5) * (.6 + 3.4 * b);
+                    float h = Hash(float2(id, 11.3));
+                    float3 deep = h < .74 ? float3(.02, .30, .62) : float3(.07, .19, .80);        // the sea and the cool of the masses
+                    float3 lit = h < .74 ? float3(.42, .90, 1.0) : float3(.40, .62, 1.0);
+                    float half_ = S.y * min(.10 + .27 * b + .30 * shake * (.25 + b) + .10 * Kick * b, .47);
+                    float mid = S.y * (.44 + .12 * Hash(float2(id, 8.2)));
+                    float v = abs(p.y - mid) / max(half_, 3.0);
+                    float along = exp(-pow(v, 5) * .9);
+                    float e = (p.x - x0) * (Hash(float2(id, 9.9)) < .5 ? 1 : -1);
+                    float t = saturate(e / (13.0 + 34.0 * b));
+                    float wet = .78 + .44 * Noise(float2(p.x / 17.0 + id, p.y / 13.0 + Clock * .5));
+                    float body = smoothstep(-.8, .8, e) * pow(1 - t, 1.5) * exp(-pow(v * (1 + .12 * t), 5) * .9);
+                    o += lerp(lit, deep, smoothstep(0, .45, t)) * body * wet * power * .62;
+                    o += lit * exp(-e * e / 1.5) * along * power * 1.15 + deep * exp(-abs(e) / 5.0) * along * power * .20;
+                }
+                return o;
+            }
+
+            // through the thick glass each colour stands a little aside, so the hard edges carry a seam of violet and sea
+            float3 Light(float2 p, float2 S)
+            {
+                float3 edge = Bevel(p, 13.0);
+                float3 a = Pillars(p + edge.xy * .8 - float2(1.3, 0), S), b = Pillars(p + edge.xy, S), c = Pillars(p + edge.xy * 1.25 + float2(1.1, 0), S);
+                return float3(a.r, b.g, c.b) * (1 + 1.1 * edge.z * edge.z);
             }
             """,
         _ => """

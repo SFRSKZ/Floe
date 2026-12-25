@@ -122,6 +122,8 @@ public static partial class Loc
         ["Dock yarıya kadar ağır, mavi bir sıvıyla dolar; fareyi üstünde gezdirince sağa sola çalkalanır"] = "The dock is half full of a heavy blue liquid; it sloshes as the pointer moves over it",
         ["Sıcak kütleler"] = "Warm masses",
         ["Cam ardında çok tonlu yumuşak ışıklar; keskin kenarlarında ışık renklerine ayrılır"] = "Soft lights of many tones behind the glass; their hard edges part into colours",
+        ["Kenarlı sütunlar"] = "Edged columns",
+        ["Sıcak kütlelerdeki mavi ışık: bir kenarı keskin ve parlak, öbür yana söner; müzikle titreyip uzar"] = "The blue light of the warm masses: hard and bright on one side, fading to the other; it trembles and stretches with the music",
         ["Yivli cam"] = "Fluted glass",
         ["Farklı tonlarda ışıklar dikey cam oluklarında kırılır"] = "Lights of different tones bent by upright flutes of glass",
         ["Prizma"] = "Prism",
