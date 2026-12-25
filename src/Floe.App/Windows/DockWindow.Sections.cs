@@ -63,8 +63,6 @@ public partial class DockWindow
     private readonly Grid _quickSettings = new() { Width = StartWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _settingsGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
     private readonly CyberSettingsGlyph _cyberSettings = new(StartGlyph);
-    private readonly Rectangle _settingsDivider = new() { Width = 1, Height = 34 };
-    private readonly BarcodeTag _barcodeTag = new(34) { Visibility = Visibility.Collapsed };
 
     private const double DesktopWidth = 34;
     private const double DesktopGap = 10;
@@ -116,7 +114,7 @@ public partial class DockWindow
 
     private void InitializeSections()
     {
-        foreach (var divider in new[] { _mediaDivider, _sectionDivider, _settingsDivider, _desktopDivider })
+        foreach (var divider in new[] { _mediaDivider, _sectionDivider, _desktopDivider })
         {
             divider.Width = 1;
             divider.Height = 34;
@@ -125,8 +123,6 @@ public partial class DockWindow
             divider.IsHitTestVisible = false;
             _clockLayer.Children.Add(divider);
         }
-
-        _clockLayer.Children.Add(_barcodeTag);
 
         BuildMedia();
         BuildWeather();
@@ -137,6 +133,7 @@ public partial class DockWindow
         _clockLayer.Children.Add(_quickSettings);
         _clockLayer.Children.Add(_showDesktop);
         InitializeTray();
+        InitializeNetwork();
         InitializeCover();
 
         _mediaTimer.Tick += async (_, _) => await PollMediaAsync();
@@ -796,10 +793,9 @@ public partial class DockWindow
             x += ClockWidth;
         }
 
-        Canvas.SetLeft(_settingsDivider, x + (StartGap / 2) - ((_settingsDivider.Width - 1) / 2));
-        Canvas.SetTop(_settingsDivider, lineTop);
-        Canvas.SetLeft(_barcodeTag, x + (StartGap / 2) - (_barcodeTag.Width / 2));
-        Canvas.SetTop(_barcodeTag, lineTop);
+        // the network stands where a line used to part the clock from the gear
+        Canvas.SetLeft(_network, x + ((StartGap - NetworkWidth) / 2) - (GlassSettings.Cyber ? 3 : 2));
+        Canvas.SetTop(_network, RestTop + ((RestBarHeight - NetworkHeight) / 2));
         x += StartGap;
         Canvas.SetLeft(_quickSettings, x);
         Canvas.SetTop(_quickSettings, RestTop + ((RestBarHeight - StartWidth) / 2));
