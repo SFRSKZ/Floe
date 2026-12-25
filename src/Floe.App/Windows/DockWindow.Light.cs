@@ -13,6 +13,7 @@ namespace Floe.App.Windows;
 /// The light (or the liquid) inside the glass dock. It is a GPU layer right behind the dock that the dock's own glass
 /// looks through, so it is frosted and bent like everything else behind it. The layer covers the room the capsule can
 /// move in and never changes size while the pointer plays; the scene cuts itself to the capsule as it stands.
+/// On the taskbar it fills the whole bar, under it as under the dock, while the visualizer stays over it.
 /// </summary>
 public partial class DockWindow
 {
@@ -62,7 +63,7 @@ public partial class DockWindow
 
     private void ApplyLight()
     {
-        var kind = GlassSettings.Cyber || TaskbarOn || DockSettings.Vertical ? DockLight.Off : GlassSettings.DockLight;
+        var kind = GlassSettings.Cyber || DockSettings.Vertical ? DockLight.Off : GlassSettings.DockLight;
         if (_lightLayer is { Halted: true })
         {
             Log("dock light: the layer halted");
@@ -114,9 +115,12 @@ public partial class DockWindow
             if (show)
             {
                 _lightLayer.PlaceBelowDock(_hwnd);
-                _visualizerWindow?.PlaceBelowDock(UnderDock);
+                if (!TaskbarOn) _visualizerWindow?.PlaceBelowDock(UnderDock);
             }
         }
+
+        // the taskbar's visualizer lies over the bar, so there the light only has the bar to stay under
+        else if (show && TaskbarOn) KeepLightUnderBar();
 
         // both windows move on threads of their own, so the order is looked at, not assumed: dock, light, visualizer
         else if (show && _visualizerWindow is { Showing: true } visualizer && visualizer.TopHandle is var top && top != IntPtr.Zero && _lightLayer.Handle != IntPtr.Zero)
@@ -127,6 +131,11 @@ public partial class DockWindow
 
         // a still light is drawn seldom: every frame of it is a frame of the glass too
         PaceLight();
+    }
+
+    private void KeepLightUnderBar()
+    {
+        if (_lightShown && _lightLayer is { Halted: false } layer && layer.Handle != IntPtr.Zero && !WindowStyling.IsAbove(_hwnd, layer.Handle)) layer.PlaceBelowDock(_hwnd);
     }
 
     // a tube has to stay on the swell while it moves, so then it is drawn at the full rate, not at the animating dock's half
@@ -151,20 +160,23 @@ public partial class DockWindow
     private void FollowLight()
     {
         if (_lightLayer is not { } layer || _lightScene is not { } scene || !IsVisible) return;
-        const double room = MaxBulge + 2;
+        // the taskbar never swells, and its glass runs past both ends of the monitor: there the layer is the bar itself
+        double room = TaskbarOn ? 0 : MaxBulge + 2, inset = TaskbarOn ? 0 : .5;
+        double left = TaskbarOn ? BarLeft : 0, right = TaskbarOn ? BarRight : _windowWidth;
         try
         {
-            var from = Root.PointToScreen(new Point(0, RestTop - room));
-            var to = Root.PointToScreen(new Point(_windowWidth, RestTop + RestBarHeight));
+            var from = Root.PointToScreen(new Point(left, RestTop - room));
+            var to = Root.PointToScreen(new Point(right, RestTop + RestBarHeight));
             var pixels = new Int32Rect((int)Math.Round(from.X), (int)Math.Round(from.Y), (int)Math.Round(to.X - from.X), (int)Math.Round(to.Y - from.Y));
             if (pixels.Width < 8 || pixels.Height < 8) return;
             var shape = BulgeShape;
             // half a DIP inside the glass on every side, and a little under its swell: a frame's delay stays covered
             scene.Dock = new DockOutline(
-                (float)_capsuleLeft + .5f, (float)room + .5f, (float)_capsuleWidth - 1, (float)RestBarHeight - 1, (float)CornerRadius - .5f,
+                (float)(_capsuleLeft - left + inset), (float)(room + inset), (float)(_capsuleWidth - (2 * inset)), (float)(RestBarHeight - (2 * inset)), TaskbarOn ? 0 : (float)CornerRadius - .5f,
                 (float)(EffectiveBulge * .93), (float)_currentHoverX, (float)shape.Sigma * .97f, (float)shape.Plateau);
             if (scene is DockLiquidScene liquid) liquid.ShipFrom = _mediaReveal > .05 ? (float)(_taskbarMediaLeft + MediaWidth - _capsuleLeft) : 0;
-            if (scene is DockLightScene inside) inside.Start = _startDivider.IsVisible ? (float)(Canvas.GetLeft(_startDivider) + (_startDivider.Width / 2) - _capsuleLeft - .5) : 0;
+            // in the glass strip the start button stands in the middle of the bar, with no end of it to itself
+            if (scene is DockLightScene inside) inside.Start = _startDivider.IsVisible && (!TaskbarOn || Crown) ? (float)(Canvas.GetLeft(_startDivider) + (_startDivider.Width / 2) - _capsuleLeft - inset) : 0;
             if (DockLightScene.Fine(_lightKind)) PaceLight();
             layer.Place(pixels, pixels.Height / (room + RestBarHeight), _hwnd);
             // a held light is drawn again only when the capsule moves

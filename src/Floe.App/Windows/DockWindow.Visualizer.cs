@@ -139,6 +139,8 @@ public partial class DockWindow
             _visualizerWindow.Show();
         }
 
+        FollowShrink();
+
         if (TaskbarOn)
         {
             // the strip lies over the bar, in the free glass between the start button, the icons and the clock
@@ -182,6 +184,25 @@ public partial class DockWindow
         if (_visualizerWindow.CyberGpuPlaying != tall) Place(!tall);
 
         SinkBelowVisualizer();
+    }
+
+    /// <summary>
+    /// The strip is as high as the dock at its full size; with the pointer away a shrinking dock rests smaller, and the
+    /// light shrinks and grows with it, frame by frame.
+    /// </summary>
+    private void FollowShrink()
+    {
+        if (_visualizerWindow is not { } visualizer) return;
+        if (TaskbarOn)
+        {
+            visualizer.SetShrink(1, 1);
+            return;
+        }
+
+        // the root scales about its foot, which lies this far past the screen's edge (EdgeOffset)
+        var sunk = DockSettings.Edge == Floe.Core.Models.DockEdge.Bottom ? Sink + DockDrop - BottomMargin : (ShadowRoom * CompactScale) - BottomMargin;
+        var (share, scene) = Floe.Core.Services.StripShrink.Of(_dockScale, _targetDockScale, FullScale, ShadowRoom + RestBarHeight, sunk);
+        visualizer.SetShrink(share, scene);
     }
 
     // the GPU looks' dock span as it was last handed over, in the strip's DIPs; empty until one is handed over,

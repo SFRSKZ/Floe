@@ -324,9 +324,8 @@ public partial class App : Application
         var blur = renderPath is null
             && !e.Args.Any(a => a.Equals("--no-blur", StringComparison.OrdinalIgnoreCase));
 
-        // --taskbar=strip|crown renders the dock as a taskbar without touching the saved choice
-        if (renderPath is not null
-            && e.Args.FirstOrDefault(a => a.StartsWith("--taskbar=", StringComparison.OrdinalIgnoreCase)) is { } taskbarArg
+        // --taskbar=strip|crown: the dock as a taskbar for this run, live or rendered, without touching the saved choice
+        if (e.Args.FirstOrDefault(a => a.StartsWith("--taskbar=", StringComparison.OrdinalIgnoreCase)) is { } taskbarArg
             && Enum.TryParse<Services.TaskbarLayout>(taskbarArg["--taskbar=".Length..], true, out var taskbarLayout))
         {
             Services.DockSettings.PreviewTaskbar(taskbarLayout);

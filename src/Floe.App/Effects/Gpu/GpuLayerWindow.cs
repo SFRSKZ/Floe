@@ -91,6 +91,12 @@ internal sealed class GpuLayerWindow : IDisposable
     // the strip on another edge than the bottom: the scene draws it foot down, this pass turns it onto the edge
     private EdgeTurnPass? _turnPass;
     private bool _turnUnavailable;
+    // the strip under a shrunken dock: the scene draws a lower strip, this pass stands it on the strip's foot
+    private ShrinkPass? _shrinkPass;
+    private bool _shrinkUnavailable;
+    // guarded by _gate: how much of the strip's height the picture takes, and how much the scene is laid out for
+    private float _share = 1, _sceneShare = 1;
+    private float _appliedSceneShare = 1;
     private ClearFeatherPass? _featherPass;
     private bool _featherUnavailable;
 
@@ -241,10 +247,33 @@ internal sealed class GpuLayerWindow : IDisposable
         _wake.Set();
     }
 
-    // the scenes always draw a horizontal strip: down a side it is the window's height long
-    private int SceneWidth => _appliedEdge >= 2 ? _height : _width;
+    /// <summary>
+    /// The dock is smaller than its full size (see <see cref="Floe.Core.Services.StripShrink"/>): the picture takes
+    /// <paramref name="share"/> of the strip's height from its foot, the scene being laid out for
+    /// <paramref name="sceneShare"/> of it. The window keeps its size; 1 and 1 is the plain strip.
+    /// </summary>
+    public void SetShrink(float share, float sceneShare)
+    {
+        lock (_gate)
+        {
+            if (_share == share && _sceneShare == sceneShare) return;
+            _share = share;
+            _sceneShare = sceneShare;
+        }
 
-    private int SceneHeight => _appliedEdge >= 2 ? _width : _height;
+        // drawn at once, not at the strip's own pace: it moves with the dock beside it
+        if (_runningWanted) _wake.Set();
+    }
+
+    // the scenes always draw a horizontal strip: down a side it is the window's height long
+    private int StripWidth => _appliedEdge >= 2 ? _height : _width;
+
+    private int StripHeight => _appliedEdge >= 2 ? _width : _height;
+
+    private int SceneWidth => StripWidth;
+
+    // under a shrunken dock the scene's strip is as low as the dock
+    private int SceneHeight => _appliedSceneShare >= 1 ? StripHeight : Math.Clamp((int)MathF.Round(StripHeight * _appliedSceneShare), 2, Math.Max(2, StripHeight));
 
     private float[] _clearSpans = Array.Empty<float>();
     private ID3D11DeviceContext1? _context1;
@@ -698,7 +727,8 @@ internal sealed class GpuLayerWindow : IDisposable
         _armed?.Resize(SceneWidth, SceneHeight);
         _transitionPass?.Resize(SceneWidth, SceneHeight);
         _ledPass?.Resize(SceneWidth, SceneHeight);
-        _turnPass?.Resize(SceneWidth, SceneHeight);
+        _shrinkPass?.Resize(SceneWidth, SceneHeight);
+        _turnPass?.Resize(StripWidth, StripHeight);
     }
 
     private void DrawFrame(float dt)
@@ -711,9 +741,20 @@ internal sealed class GpuLayerWindow : IDisposable
         _frame.Time = (float)_time;
         _frame.Fade = (float)Math.Clamp(_fade, 0, 1);
         int edge = Volatile.Read(ref _edge);
-        if (edge != _appliedEdge)
+        float share, sceneShare;
+        lock (_gate)
         {
+            share = _share;
+            sceneShare = _sceneShare;
+        }
+
+        if (_shrinkUnavailable) share = sceneShare = 1;
+        if (edge != _appliedEdge || sceneShare != _appliedSceneShare)
+        {
+            // the picture made for the other height stays a moment and fades, so the new layout is no cut
+            if (edge == _appliedEdge) _shrinkPass?.Keep();
             _appliedEdge = edge;
+            _appliedSceneShare = sceneShare;
             ResizeScene();
         }
 
@@ -746,12 +787,29 @@ internal sealed class GpuLayerWindow : IDisposable
         if (_appliedEdge != 0 && !_turnUnavailable)
         {
             _turnPass ??= CreateTurnPass();
-            if (_turnPass?.SceneTarget is { } strip)
+            if (_turnPass?.SceneTarget is { } unturned)
             {
-                output = strip;
+                output = unturned;
                 turning = true;
                 _context.ClearRenderTargetView(output, new Color4(0, 0, 0, 0));
             }
+        }
+
+        var strip = output;
+        bool shrunk = !_shrinkUnavailable && (share < 1 || _appliedSceneShare < 1 || _shrinkPass is { Fading: true });
+        if (shrunk)
+        {
+            _shrinkPass ??= CreateShrinkPass();
+            shrunk = _shrinkPass?.SceneTarget is not null;
+            if (shrunk)
+            {
+                output = _shrinkPass!.SceneTarget!;
+                _context.ClearRenderTargetView(output, new Color4(0, 0, 0, 0));
+            }
+        }
+        else
+        {
+            _shrinkPass?.Rest();
         }
 
         if (_led && !_ledUnavailable)
@@ -775,6 +833,8 @@ internal sealed class GpuLayerWindow : IDisposable
         {
             RenderScenes(output);
         }
+
+        if (shrunk) _shrinkPass!.Apply(_context, strip, StripWidth, StripHeight, share == _appliedSceneShare ? SceneHeight : share * StripHeight, dt);
 
         // the cleared spans are the taskbar's, which lies on the bottom edge only
         if (turning) _turnPass!.Apply(_context, _renderTarget, _width, _height, _appliedEdge);
@@ -994,7 +1054,7 @@ internal sealed class GpuLayerWindow : IDisposable
         {
             pass = new EdgeTurnPass();
             pass.Initialize(_device);
-            pass.Resize(SceneWidth, SceneHeight);
+            pass.Resize(StripWidth, StripHeight);
             return pass;
         }
         catch (Exception ex)
@@ -1003,6 +1063,27 @@ internal sealed class GpuLayerWindow : IDisposable
             // the strip then plays unturned rather than not at all
             _turnUnavailable = true;
             Debug.WriteLine($"[Floe.Gpu] edge pass: {ex.Message}");
+            return null;
+        }
+    }
+
+    private ShrinkPass? CreateShrinkPass()
+    {
+        if (_device is null) return null;
+        ShrinkPass? pass = null;
+        try
+        {
+            pass = new ShrinkPass();
+            pass.Initialize(_device);
+            pass.Resize(SceneWidth, SceneHeight);
+            return pass;
+        }
+        catch (Exception ex)
+        {
+            pass?.Dispose();
+            // the strip then keeps its full height rather than not playing at all
+            _shrinkUnavailable = true;
+            Debug.WriteLine($"[Floe.Gpu] shrink pass: {ex.Message}");
             return null;
         }
     }
@@ -1033,6 +1114,9 @@ internal sealed class GpuLayerWindow : IDisposable
         _turnPass?.Dispose();
         _turnPass = null;
         _turnUnavailable = false;
+        _shrinkPass?.Dispose();
+        _shrinkPass = null;
+        _shrinkUnavailable = false;
         _featherPass?.Dispose();
         _featherPass = null;
         _featherUnavailable = false;

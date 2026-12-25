@@ -65,6 +65,8 @@ internal sealed class VisualizerWindow : Window
     private float[] _clear = Array.Empty<float>();
     // the screen edge the strip lies on (Floe.Core.Models.DockEdge); the looks draw it foot down and it is turned on
     private int _edge;
+    // under a shrunken dock: the part of the strip's height the light takes, and the part the looks are laid out for
+    private float _share = 1, _sceneShare = 1;
 
     public VisualizerWindow()
     {
@@ -168,8 +170,35 @@ internal sealed class VisualizerWindow : Window
         }
 
         _placed = true;
+        FitRoot();
         PlaceGpu();
         PlaceWeb();
+    }
+
+    /// <summary>
+    /// The dock shrinks and grows (see <see cref="Floe.Core.Services.StripShrink"/>) and the light goes with it, down to
+    /// its foot at the screen's edge. The windows keep their size: a resize every frame would shake them.
+    /// </summary>
+    public void SetShrink(float share, float sceneShare)
+    {
+        if (share == _share && sceneShare == _sceneShare) return;
+        bool relaid = sceneShare != _sceneShare;
+        _share = share;
+        _sceneShare = sceneShare;
+        foreach (var layer in new[] { _gpu, _holo, _cubeLayer, _novelLayer, _idleLayer }) layer?.SetShrink(share, sceneShare);
+        if (IsVisible) FitRoot();
+        // a plugin's page is laid out anew with every size, so it only takes the two it can rest at
+        if (relaid) PlaceWeb();
+    }
+
+    // the WPF looks draw themselves at whatever height they are given, so theirs simply follows the dock
+    private void FitRoot()
+    {
+        double thickness = _edge >= 2 ? _bounds.Width : _bounds.Height;
+        bool whole = _share >= 1 || _bounds.IsEmpty;
+        _root.Height = whole ? double.NaN : Math.Max(2, Math.Round(thickness * _share));
+        _root.VerticalAlignment = whole || _edge >= 2 ? VerticalAlignment.Stretch : _edge == 1 ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+        _root.HorizontalAlignment = whole || _edge < 2 ? HorizontalAlignment.Stretch : _edge == 2 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
     }
 
     /// <summary>
@@ -814,6 +843,7 @@ internal sealed class VisualizerWindow : Window
 
             layer.SetClear(_clear, _clearTop);
             layer.SetEdge(_edge);
+            layer.SetShrink(_share, _sceneShare);
 
             PlaceGpu();
         }
@@ -923,11 +953,20 @@ internal sealed class VisualizerWindow : Window
     {
         if (_web is null || _bounds.IsEmpty) return;
 
+        // as low as the dock at rest, its foot on the screen's edge
+        double low = _bounds.Height * _sceneShare, thin = _bounds.Width * _sceneShare;
+        var strip = _edge switch
+        {
+            1 => new Rect(_bounds.Left, _bounds.Top, _bounds.Width, low),
+            2 => new Rect(_bounds.Left, _bounds.Top, thin, _bounds.Height),
+            3 => new Rect(_bounds.Right - thin, _bounds.Top, thin, _bounds.Height),
+            _ => new Rect(_bounds.Left, _bounds.Bottom - low, _bounds.Width, low),
+        };
         var pixels = new PluginRect(
-            (int)Math.Round(_bounds.Left * _scale),
-            (int)Math.Round(_bounds.Top * _scale),
-            (int)Math.Round(_bounds.Width * _scale),
-            (int)Math.Round(_bounds.Height * _scale));
+            (int)Math.Round(strip.Left * _scale),
+            (int)Math.Round(strip.Top * _scale),
+            (int)Math.Round(strip.Width * _scale),
+            (int)Math.Round(strip.Height * _scale));
 
         PluginRect? dock = null;
         if (!_dockRect.IsEmpty)

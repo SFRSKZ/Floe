@@ -226,5 +226,7 @@ public partial class DockWindow
         // only under a topmost window: under any other the dock would drop out of the topmost band with it
         if (_visualizerWindow is { Showing: true } visualizer && WindowStyling.IsTopmost(visualizer.TopHandle))
             WindowStyling.PlaceBelow(_hwnd, visualizer.TopHandle);
+        // the bar may just have gone under the light that belongs beneath it
+        KeepLightUnderBar();
     }
 }

@@ -87,6 +87,10 @@ public static partial class GpuOffscreen
             feather?.Initialize(device);
             turn?.Initialize(device);
             turn?.Resize(sceneWidth, sceneHeight);
+            using var shrink = _lookShrink < 1 && edge == 0 ? new ShrinkPass() : null;
+            shrink?.Initialize(device);
+            shrink?.Resize(sceneWidth, sceneHeight);
+            float laidOut = 1;
 
             for (int index = 0; index < frames; index++)
             {
@@ -111,7 +115,27 @@ public static partial class GpuOffscreen
                 prepare?.Invoke(frame, index);
 
                 context.ClearRenderTargetView(target, new Color4(0, 0, 0, 0));
-                if (turn?.SceneTarget is { } strip)
+                if (shrink is not null)
+                {
+                    // as the live layer does it, under a dock that shrinks after a second and grows after another
+                    float down = Math.Clamp((index - 30) / 9f, 0, 1), up = Math.Clamp((index - 60) / 9f, 0, 1), small = down - up;
+                    bool resting = down >= 1 && up <= 0;
+                    float share = 1 - ((1 - _lookShrink) * small), laid = resting ? _lookShrink : 1;
+                    if (laid != laidOut)
+                    {
+                        shrink.Keep();
+                        laidOut = laid;
+                        sceneHeight = laid >= 1 ? height : (int)MathF.Round(height * laid);
+                        scene.Resize(sceneWidth, sceneHeight);
+                        shrink.Resize(sceneWidth, sceneHeight);
+                    }
+
+                    frame.Height = sceneHeight;
+                    context.ClearRenderTargetView(shrink.SceneTarget!, new Color4(0, 0, 0, 0));
+                    scene.Render(context, shrink.SceneTarget!, frame);
+                    shrink.Apply(context, target, width, height, resting ? sceneHeight : share * height, frame.Dt);
+                }
+                else if (turn?.SceneTarget is { } strip)
                 {
                     context.ClearRenderTargetView(strip, new Color4(0, 0, 0, 0));
                     scene.Render(context, strip, frame);
@@ -178,6 +202,8 @@ public static partial class GpuOffscreen
     private static float[]? _lookClear;
     private static bool _raw;
     private static float _lookClearTop;
+    // --shrink=.58 with --render-gpu-look: the strip under a dock that shrinks to that share of it and grows again
+    private static float _lookShrink = 1;
 
     /// <summary>
     /// Handles <c>--render-desktop=Scene;dir;frames;start;width;height</c>: renders a desktop wallpaper scene
@@ -317,6 +343,10 @@ public static partial class GpuOffscreen
             _lookClear = clearArg["--clear=".Length..].Split(',')
                 .Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         }
+
+        if (args.FirstOrDefault(a => a.StartsWith("--shrink=", StringComparison.OrdinalIgnoreCase)) is { } shrinkArg
+            && float.TryParse(shrinkArg["--shrink=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var small))
+            _lookShrink = Math.Clamp(small, .1f, 1);
 
         const string option = "--render-gpu-look=";
         var argument = args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase));

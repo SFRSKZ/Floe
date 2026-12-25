@@ -311,6 +311,7 @@ public partial class DockWindow
         HoldPartsSoon();
         FollowTaskbarLayout();
         FollowDockGpu();
+        FollowShrink();
         FollowLight();
         FollowEdgeSmoke();
         UpdateCyberHover(scales);
