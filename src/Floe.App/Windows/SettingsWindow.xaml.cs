@@ -665,6 +665,7 @@ public partial class SettingsWindow : Window
             (DockLightLiquid, Effects.Gpu.DockLight.Liquid),
             (DockLightMasses, Effects.Gpu.DockLight.Masses),
             (DockLightPillarsEdge, Effects.Gpu.DockLight.PillarsEdge),
+            (DockLightRibbon, Effects.Gpu.DockLight.Ribbon),
             (DockLightFluted, Effects.Gpu.DockLight.Fluted),
             (DockLightNeon, Effects.Gpu.DockLight.Neon),
             (DockLightTube, Effects.Gpu.DockLight.Tube),

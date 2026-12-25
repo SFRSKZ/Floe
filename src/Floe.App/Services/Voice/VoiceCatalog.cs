@@ -133,7 +133,7 @@ public static class VoiceCatalog
                 (DockLight.Film, "Sabun zarı", ["sabun zarı", "sabun"]), (DockLight.Columns, "Tayf sütunları", ["tayf sütunları", "tayf"]), (DockLight.Drops, "Damla halkaları", ["damla halkaları"]),
                 (DockLight.Embers, "Kor", ["kor"]),
                 (DockLight.Blinds, "Panjur", ["panjur"]), (DockLight.Rim, "Kenar ışığı", ["kenar ışığı"]),
-                (DockLight.PillarsEdge, "Kenarlı sütunlar", ["kenarlı sütunlar"]),
+                (DockLight.PillarsEdge, "Kenarlı sütunlar", ["kenarlı sütunlar"]), (DockLight.Ribbon, "Işık şeridi", ["ışık şeridi"]),
                 (DockLight.Neon, "Neon tüp", ["neon tüp"]), (DockLight.Tube, "Kenar tüpü", ["kenar tüpü"]), (DockLight.Dunes, "Çöl", ["çöl"]), (DockLight.Room, "Işık odası", ["ışık odası"]),
                 (DockLight.Wires, "Akkor teller", ["akkor teller", "akkor"]), (DockLight.Shadows, "Renkli gölgeler", ["renkli gölgeler"]),
                 (DockLight.Layers, "Işık katmanları", ["ışık katmanları"]),

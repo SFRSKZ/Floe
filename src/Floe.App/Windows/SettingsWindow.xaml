@@ -954,6 +954,8 @@
                                      ToolTip="Cam ardında çok tonlu yumuşak ışıklar; keskin kenarlarında ışık renklerine ayrılır" />
                         <RadioButton x:Name="DockLightPillarsEdge" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Kenarlı sütunlar"
                                      ToolTip="Sıcak kütlelerdeki mavi ışık: bir kenarı keskin ve parlak, öbür yana söner; müzikle titreyip uzar" />
+                        <RadioButton x:Name="DockLightRibbon" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Işık şeridi"
+                                     ToolTip="Siyah, ıslak zeminde duran tek bir ışık şeridi; her vuruşta üstünden bir parıltı koşar" />
                         <RadioButton x:Name="DockLightFluted" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Yivli cam"
                                      ToolTip="Farklı tonlarda ışıklar dikey cam oluklarında kırılır" />
                         <RadioButton x:Name="DockLightPrismatic" GroupName="DockLight" Style="{StaticResource ModeToggle}" Content="Prizmatik"

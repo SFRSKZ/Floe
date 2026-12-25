@@ -28,7 +28,11 @@ public static partial class GpuOffscreen
         int height = parts.Length > 4 && int.TryParse(parts[4], out var h) ? h : 189;
         try
         {
-            if (!Enum.TryParse<VisualizerStyle>(parts[0].Trim(), true, out var look) || !GpuSceneCatalog.Has(look))
+            // DockLight:Kind is a light of the glass dock
+            VisualizerStyle look = default;
+            DockLight light = default;
+            bool dockLight = parts[0].StartsWith("DockLight:", StringComparison.OrdinalIgnoreCase) && Enum.TryParse(parts[0][10..], true, out light);
+            if (!dockLight && (!Enum.TryParse(parts[0].Trim(), true, out look) || !GpuSceneCatalog.Has(look)))
             {
                 File.AppendAllText(output, $"{parts[0]}\tunknown look\n");
                 return true;
@@ -42,7 +46,7 @@ public static partial class GpuOffscreen
                     BindFlags.RenderTarget, ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None));
                 using var target = device.CreateRenderTargetView(texture, null);
                 using var query = device.CreateQuery(new QueryDescription(QueryType.Event));
-                using var scene = GpuSceneCatalog.Create(look);
+                using IGpuScene scene = dockLight ? new DockLightScene(light) : GpuSceneCatalog.Create(look);
                 scene.Initialize(device);
                 scene.Resize(width, height);
                 var frame = new GpuFrame { Width = width, Height = height, PixelsPerDip = 1.5f, Fade = 1, Performance = Performance.Level };
@@ -68,7 +72,7 @@ public static partial class GpuOffscreen
                 }
 
                 Array.Sort(times);
-                File.AppendAllText(output, $"{look}\t{width}x{height}\tmedian {times[frames / 2]:0.00} ms\tp95 {times[(int)(frames * .95)]:0.00} ms\n");
+                File.AppendAllText(output, $"{parts[0]}\t{width}x{height}\tmedian {times[frames / 2]:0.00} ms\tp95 {times[(int)(frames * .95)]:0.00} ms\n");
                 scene.ReleaseDevice();
             }
             finally
