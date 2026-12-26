@@ -421,6 +421,7 @@ public partial class App : Application
     {
         if (_hideTaskbar && !TaskbarController.IsHidden())
         {
+            Log($"the Windows taskbar was showing, hidden again fg='{Floe.Core.Interop.ScreenInput.GetForegroundInfo().ProcessName}'");
             TaskbarController.Hide();
         }
 

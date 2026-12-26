@@ -10,11 +10,24 @@ public static class ScreenshotKeyboard
     private static readonly HashSet<uint> Swallowed = new();
     private static IntPtr _hook;
     private static Action<Action>? _capture;
+    private static Action? _passed;
     private delegate IntPtr HookProc(int code, IntPtr message, IntPtr data);
 
-    public static void Start(Action<Action> capture)
+    /// <summary>
+    /// While set, the screenshot keys go straight to Windows: nothing is held back, delayed or sent again. The dock sets
+    /// it while it is off screen behind a full-screen app, where there is nothing of it to put into the picture.
+    /// </summary>
+    public static bool Paused { get; set; }
+
+    /// <summary>Whether a key press is a screenshot (Print Screen, Win+Shift+S) that the dock holds back for a moment.</summary>
+    public static bool Holds(uint key, bool win, bool shift, bool paused) => !paused && IsScreenshot(key, win, shift);
+
+    private static bool IsScreenshot(uint key, bool win, bool shift) => key == 0x2C || (key == 0x53 && win && shift);
+
+    public static void Start(Action<Action> capture, Action? passed = null)
     {
         _capture = capture;
+        _passed = passed;
         _hook = SetWindowsHookEx(13, Callback, GetModuleHandle(null), 0);
         if (_hook == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
     }
@@ -24,6 +37,7 @@ public static class ScreenshotKeyboard
         if (_hook != IntPtr.Zero) UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
         _capture = null;
+        _passed = null;
         Swallowed.Clear();
     }
 
@@ -39,8 +53,15 @@ public static class ScreenshotKeyboard
             var up = message.ToInt64() is 0x101 or 0x105;
             if (up && Swallowed.Remove(key.Key)) return (IntPtr)1;
             if (down && Swallowed.Contains(key.Key)) return (IntPtr)1;
-            if (down && (key.Key == 0x2C || (key.Key == 0x53 && (Down(0x5B) || Down(0x5C)) && Down(0x10))))
+            if (down && (key.Key is 0x2C or 0x53))
             {
+                bool win = Down(0x5B) || Down(0x5C), shift = Down(0x10);
+                if (!Holds(key.Key, win, shift, Paused))
+                {
+                    if (Paused && IsScreenshot(key.Key, win, shift)) _passed?.Invoke();
+                    return CallNextHookEx(_hook, code, message, data);
+                }
+
                 var modifiers = new[] { 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C }.Where(Down).ToArray();
                 Swallowed.Add(key.Key);
                 _capture?.Invoke(() => Replay(key, modifiers));

@@ -21,6 +21,7 @@ internal static class CaptureReveal
     private static bool _snipRecording;
     private static DispatcherTimer? _snipTimer;
     private static bool _stopped;
+    private static bool _asleep;
 
     // The Snipping Tool's recording toolbar, by its title in Turkish and English: while it is up a recording runs.
     private static readonly string[] SnipToolbarTitles = { "Kayıt araç çubuğu", "Recording toolbar" };
@@ -33,6 +34,27 @@ internal static class CaptureReveal
             _recording = value;
             Apply();
             // a deadline may still be armed from before recording started
+            Arm();
+        }
+    }
+
+    /// <summary>
+    /// The dock is off screen behind a full-screen app. A screenshot has nothing of it to show, so the key is left alone
+    /// and no window's capture setting changes: both happened over a running game, in the moment the snipping frame
+    /// takes its screen (Battlefield 6 died on Present with DXGI_ERROR_INVALID_CALL right there).
+    /// </summary>
+    public static bool Asleep
+    {
+        get => _asleep;
+        set
+        {
+            if (_asleep == value) return;
+            _asleep = value;
+            ScreenshotKeyboard.Paused = value;
+            if (value) return;
+            // a recording or a deadline that began or ended meanwhile is caught up on
+            if (_snipTimer is { IsEnabled: true }) _snipRecording = IsSnipRecording();
+            Apply();
             Arm();
         }
     }
@@ -59,6 +81,7 @@ internal static class CaptureReveal
         _snipTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         _snipTimer.Tick += (_, _) =>
         {
+            if (_asleep) return;
             var recording = IsSnipRecording();
             if (recording == _snipRecording) return;
             _snipRecording = recording;
@@ -76,7 +99,8 @@ internal static class CaptureReveal
             Arm();
             await Task.Delay(120);
             if (!_stopped) replay();
-        })));
+        })), () => _dispatcher.BeginInvoke(new Action(() =>
+            Floe.Core.Services.FloeLog.Write("screenshot key left to Windows: a full-screen app is in front"))));
     }
 
     /// <summary>Polls while a reveal or screenshot deadline is armed; recording needs no timer.</summary>
@@ -114,6 +138,7 @@ internal static class CaptureReveal
 
     private static void Apply()
     {
+        if (_asleep) return;
         var reveal = _recording || _snipRecording || Environment.TickCount64 < Math.Max(_deadline, _screenshotDeadline);
         if (reveal == BackdropCapture.Frozen) return;
         if (reveal) BackdropCapture.Frozen = true;
@@ -151,6 +176,7 @@ internal static class CaptureReveal
         }
         _recording = false;
         _deadline = _screenshotDeadline = 0;
+        _asleep = ScreenshotKeyboard.Paused = false;
         Apply();
         Windows.Clear();
     }

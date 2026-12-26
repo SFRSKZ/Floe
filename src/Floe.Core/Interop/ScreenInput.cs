@@ -224,8 +224,18 @@ public static class ScreenInput
     /// When <paramref name="monitor"/> is given, the window must also live on that monitor.
     /// </summary>
     public static bool IsForegroundFullscreen(IntPtr monitor)
+        => ForegroundFills(monitor, out var foreground) && !IsShellOverlay(foreground);
+
+    /// <summary>
+    /// True while the snipping frame, the see-through sheet a screenshot tool lays over the whole monitor, has the
+    /// foreground. The full-screen app under it has not left, so the dock must not come up over it.
+    /// </summary>
+    public static bool IsSnippingFrameForeground(IntPtr monitor)
+        => ForegroundFills(monitor, out var foreground) && IsProcessOf(foreground, SnippingTools);
+
+    private static bool ForegroundFills(IntPtr monitor, out IntPtr foreground)
     {
-        var foreground = GetForegroundWindow();
+        foreground = GetForegroundWindow();
         if (foreground == IntPtr.Zero || IsIconic(foreground))
         {
             return false;
@@ -249,7 +259,7 @@ public static class ScreenInput
             return false;
         }
 
-        return FillsScreen(rect, info.Monitor, IsZoomed(foreground)) && !IsShellOverlay(foreground);
+        return FillsScreen(rect, info.Monitor, IsZoomed(foreground));
     }
 
     /// <summary>
@@ -274,17 +284,21 @@ public static class ScreenInput
         "ShellHost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp", "SnippingTool", "ScreenClippingHost",
     };
 
+    private static readonly HashSet<string> SnippingTools = new(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost" };
+
     /// <summary>True when the foreground window is one of the shell's overlays (Quick Settings, notifications, Start, Search, snipping).</summary>
     public static bool IsShellOverlayForeground() => IsShellOverlay(GetForegroundWindow());
 
-    private static bool IsShellOverlay(IntPtr hwnd)
+    private static bool IsShellOverlay(IntPtr hwnd) => IsProcessOf(hwnd, ShellOverlays);
+
+    private static bool IsProcessOf(IntPtr hwnd, HashSet<string> names)
     {
         if (hwnd == IntPtr.Zero) return false;
         GetWindowThreadProcessId(hwnd, out var processId);
         try
         {
             using var process = Process.GetProcessById((int)processId);
-            return ShellOverlays.Contains(process.ProcessName);
+            return names.Contains(process.ProcessName);
         }
         catch (ArgumentException)
         {

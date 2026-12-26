@@ -492,6 +492,8 @@ public partial class DockWindow
         Window_MouseLeave(this, e);
     }
 
+    private bool _snippingOverFullscreen;
+
     private void UpdateFullscreenState()
     {
         // the benchmark's dock stands off every screen: a full-screen app in front is no reason to hide it
@@ -513,6 +515,7 @@ public partial class DockWindow
 
         if (fullscreen == _fullscreenHidden)
         {
+            _snippingOverFullscreen = false;
             return;
         }
 
@@ -523,7 +526,18 @@ public partial class DockWindow
             return;
         }
 
+        // The snipping frame lies over the full-screen app only while the picture is taken: the dock stays away, off
+        // the game and out of the picture.
+        if (!fullscreen && DockSettings.HideOnFullscreen && ScreenInput.IsSnippingFrameForeground(_monitor))
+        {
+            if (!_snippingOverFullscreen) Log("snipping frame over the full-screen app: the dock stays hidden");
+            _snippingOverFullscreen = true;
+            return;
+        }
+
+        _snippingOverFullscreen = false;
         _fullscreenHidden = fullscreen;
+        CaptureReveal.Asleep = fullscreen;
         var foreground = ScreenInput.GetForegroundInfo();
         Log($"fullscreen hide={fullscreen} appbar={_appbarFullscreen} fg='{foreground.ProcessName}' title='{foreground.Title}'");
 
