@@ -122,6 +122,13 @@ internal sealed class DesktopWallpaper : IDisposable
             if (now - lastCheck > Stopwatch.Frequency / 4)
             {
                 lastCheck = now;
+                if (!IsWindow(_hwnd))
+                {
+                    // Explorer restarted and took the layer with it
+                    Log("wallpaper: its window is gone");
+                    return;
+                }
+
                 bool was = covered;
                 string? why = Hidden();
                 covered = why is not null;
@@ -458,6 +465,9 @@ internal sealed class DesktopWallpaper : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr hwnd);
