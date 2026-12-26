@@ -1,9 +1,11 @@
 # Floe One
 
-A free dock for Windows with live GPU visualizers. One app with two docks: a liquid-glass dock and a Cyberpunk dock,
-switched from Settings.
+A living dock for Windows. Your apps, the music that is playing, the weather and the time sit in one piece of glass,
+and the bottom of your screen moves to the music. Free, in English and Turkish.
 
-![Floe Cyberpunk edition](docs/floe-poster.png)
+[![A few seconds of the Floe One film](docs/readme/film-preview.webp)](docs/readme/floe-one-film.mp4)
+
+**[Download Floe One](https://github.com/SFRSKZ/Floe/releases/latest)** · [Watch the 90 second film, with sound](docs/readme/floe-one-film.mp4)
 
 ## Download
 
@@ -13,26 +15,76 @@ their settings over on its first start; uninstall the old ones from Windows Sett
 
 Floe One needs Windows 10 version 2004 or later. The setups are not code signed, so Windows SmartScreen may warn you on first run.
 
-## Features
+## 22 lights inside the glass
 
-**Both docks**
+![Six docks, each with another light inside](docs/readme/lights.webp)
 
-- A dock at the bottom of the screen with your pinned and running apps
-- Window previews on hover
-- Media controls, weather and a clock in the dock
-- Live visualizers that react to the music you play
-- Apps with several windows show as a stack of cards; scroll on the icon to flip through the windows
-- WebGL2 visualizer plugins: drop a folder in and pick it in Settings (glass dock; Tidepool and Loom ship with the app)
-- Option to hide the Windows taskbar
-- English and Turkish
+Light ribbon, Neon tubes, Liquid, Edged columns, Prism and Crystal faces are six of them. They move with the music.
 
-**Cyberpunk dock**
+## How a new song arrives
 
-- 19 cyber visualizers, including Blackwall, Signal Lost, Circuit, Samurai, Breach, Braindance, Sandevistan, Pulse, Redline and Strand Curtain
-- Strand Curtain can also run as a live desktop wallpaper, and pauses while a game or full-screen window covers the desktop
-- 199 Cyberpunk icon cards, and apps without a card get one made from their own icon
+![A light beam, an edge current and a rolling record bring the cover into the dock](docs/readme/song-intro.webp)
+
+When music starts, the dock opens and takes the cover in. It then stays there as a block of crystal or a turning record.
+
+## It reacts to whatever you play
+
+![Ion Storm, Clouds and Spectrogram](docs/readme/visualizers.webp)
+
+The visualizer runs from one end of the screen to the other and listens to the sound your PC is making.
+Above: Ion Storm, Clouds and Spectrogram.
+
+## The CP77 theme
+
+![Blackwall, Signal loss, Redline and Canto Daemon](docs/readme/cp77.webp)
+
+The same app, another dock: cut corners, Relic glitches and visualizers of its own. Above: Blackwall, Signal loss,
+Redline and Canto Daemon.
+
 - 7 colour presets, plus your own colours for the body, accent, strip and ink
-- Click effects (Relic glitch, Datamosh, Bit crush, Hex dump and Blackwall), click sound, drag and file drop frames, and sleep and wake effects
+- 199 Cyberpunk icon cards, and apps without a card get one made from their own icon
+- Click effects (Relic glitch, Datamosh, Bit crush, Hex dump and Blackwall), click sound, drag and file drop frames
+
+## The Blade Runner theme
+
+![Lances, Solar flare, Warm columns and Glass bottles](docs/readme/blade-runner.webp)
+
+Lights from a rainy Los Angeles night. Above: Lances, Solar flare, Warm columns and Glass bottles.
+
+## The active app stands out
+
+![Six active icon effects](docs/readme/active-icons.webp)
+
+You can tell which window you are in from its icon. The effect and its colours are up to you; here are six.
+
+## Left alone, it goes up in smoke
+
+![Three docks falling asleep](docs/readme/sleep.webp)
+
+Walk away and the dock scatters in the wind, fades in rings or burns in the fire of a single eye. Come back and it returns.
+
+## It reaches beyond the dock
+
+![Strand Curtain as a live wallpaper](docs/readme/wallpaper.webp)
+
+- **Live wallpaper.** Strand Curtain can fill the whole desktop. It pauses when a game or a full-screen window covers it.
+- **Floe Keys** mirrors the dock's visualizer on your RGB keyboard. Get `FloeKeys.exe` from the same
+  [Releases](https://github.com/SFRSKZ/Floe/releases/latest) page.
+- **Voice control.** Press Ctrl+Alt+K and say what you want. Commands are in Turkish only for now.
+
+## Settings you can see
+
+![The settings window and its ten topics](docs/readme/settings.webp)
+
+Every option is a picture of what it does. Type to find one, or pick a scene and change the whole look in one click.
+
+## Also in the dock
+
+- Window previews on hover
+- Apps with several windows show as a stack of cards; scroll on the icon to flip through the windows
+- Media controls, weather and a clock
+- WebGL2 visualizer plugins (glass dock; Tidepool and Loom ship with the app)
+- Option to hide the Windows taskbar
 
 ## Using it
 
