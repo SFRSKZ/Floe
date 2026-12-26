@@ -118,7 +118,11 @@ window.chrome.webview.postMessage({ type: 'error', message: 'shader link failed:
 ```
 
 `error`, host tarafından ölümcül sayılır (eklenti kapatılır, Floe yerleşik stile düşer). Gölgelendirici
-derleme hatalarını yakalayıp `error` göndermek, sessiz siyah ekrandan iyidir.
+derleme hatalarını yakalayıp `error` göndermek, sessiz siyah ekrandan iyidir. Kapatılan eklenti, başka bir
+eklenti seçilene ya da Floe yeniden başlayana kadar bir daha denenmez.
+
+Tarayıcının GPU süreci ölürse (sürücü güncellemesi gibi) Floe sayfayı baştan yükler; durumunuzu bellekte
+tutuyorsanız bunu hesaba katın.
 
 ## Çizim kuralları
 

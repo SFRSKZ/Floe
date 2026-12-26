@@ -894,7 +894,17 @@ internal sealed class VisualizerWindow : Window
             return false;
         }
 
-        // a plugin that failed to start is retried only when the selection actually changes
+        // a host that failed while it played (its page reported an error, its browser is gone) gives way to a built-in look
+        if (_web?.Failure is { } why)
+        {
+            GpuLog($"plugin {_web.PluginId}: {why}");
+            _webFailed = true;
+            _failedPluginId = _web.PluginId;
+            _web.Dispose();
+            _web = null;
+        }
+
+        // a plugin that failed is retried only when the selection actually changes
         if (_webFailed && _failedPluginId == plugin.Id)
         {
             return false;

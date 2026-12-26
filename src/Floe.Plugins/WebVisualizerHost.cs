@@ -37,6 +37,13 @@ public sealed class WebVisualizerHost : IDisposable
 {
     private const int FadeOutMs = 450;
 
+    // a page that hangs is reported every few seconds and one whose GPU process died is loaded again; this many in a
+    // row (the page reporting nothing in between, the deaths less than a minute apart) and the plugin is given up
+    private const int MaxTroubles = 3;
+
+    // a page that has not come by then never will; a first start on a slow disk takes 8 seconds
+    private const double LoadSeconds = 30;
+
     private readonly VisualizerPlugin _plugin;
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _ready = new(false);
@@ -82,6 +89,12 @@ public sealed class WebVisualizerHost : IDisposable
     private CoreWebView2CompositionController? _controller;
     private CoreWebView2? _web;
     private bool _navigated;
+    // the page load that counts; one that was refused, or cut off by a newer one, says nothing about the page
+    private ulong _navigation;
+    private double _loadBy;
+    private int _hangs;
+    private int _gpuLosses;
+    private double _gpuLostAt;
     private bool _active;
     private bool _fadingOut;
     private double _fadeOutAt;
@@ -119,8 +132,9 @@ public sealed class WebVisualizerHost : IDisposable
 
     public IntPtr Handle => Volatile.Read(ref _hwnd);
 
-    public bool IsRunning => _runningWanted && !_disposed;
+    public bool IsRunning => _runningWanted && !_disposed && _failure is null;
 
+    /// <summary>Why the host ended by itself, or null while it is well. A host that failed stays so: it is disposed and made anew.</summary>
     public string? Failure => _failure;
 
     public string PluginId => _plugin.Id;
@@ -199,6 +213,7 @@ public sealed class WebVisualizerHost : IDisposable
 
         _disposed = true;
         _runningWanted = false;
+        _exit = true;
         _wake.Set();
         if (_thread.IsAlive)
         {
@@ -261,6 +276,12 @@ public sealed class WebVisualizerHost : IDisposable
             ApplyPlacement();
 
             double now = _clock.Elapsed.TotalSeconds;
+            if (!_navigated && now > _loadBy)
+            {
+                Fail("the page did not load in time");
+                break;
+            }
+
             bool wanted = _runningWanted;
 
             if (wanted && !_active)
@@ -682,30 +703,34 @@ public sealed class WebVisualizerHost : IDisposable
             if (!e.Uri.StartsWith("https://floe.plugin/", StringComparison.OrdinalIgnoreCase))
             {
                 e.Cancel = true;
+                return;
             }
+
+            _navigation = e.NavigationId;
         };
         web.WebMessageReceived += OnWebMessage;
         web.NavigationCompleted += (_, e) =>
         {
             Trace($"navigation completed success={e.IsSuccess} status={e.WebErrorStatus}");
+            if (e.NavigationId != _navigation) return;
+            // a page that stops its own loading counts as failed too, but it is there
+            if (!e.IsSuccess && e.HttpStatusCode != 200)
+            {
+                Fail($"the page did not load: {e.WebErrorStatus}, HTTP {e.HttpStatusCode}");
+                return;
+            }
+
             _navigated = true;
+            _stateSent = false;
             if (_active && _runningWanted)
             {
                 controller.IsVisible = true;
             }
         };
-        web.ProcessFailed += (_, e) =>
-        {
-            _failure = $"WebView2 process failed: {e.ProcessFailedKind}";
-            _exit = true;
-            _wake.Set();
-        };
+        web.ProcessFailed += (_, e) => OnProcessFailed(web, e.ProcessFailedKind);
 
         web.SetVirtualHostNameToFolderMapping("floe.plugin", _plugin.Folder, CoreWebView2HostResourceAccessKind.Allow);
-        var entry = Path.GetRelativePath(_plugin.Folder, _plugin.EntryPath).Replace('\\', '/');
-        web.Navigate($"https://floe.plugin/{entry}");
-
-        _navigated = false;
+        Load(web);
         var until = Environment.TickCount64 + 6000;
         while (!_navigated && Environment.TickCount64 < until && !_exit)
         {
@@ -733,8 +758,56 @@ public sealed class WebVisualizerHost : IDisposable
         }
     }
 
+    // not Reload: before the page is in place that loads the browser's own blank page again
+    private void Load(CoreWebView2 web)
+    {
+        _navigated = false;
+        _navigation = 0;
+        _loadBy = _clock.Elapsed.TotalSeconds + LoadSeconds;
+        var entry = Path.GetRelativePath(_plugin.Folder, _plugin.EntryPath).Replace('\\', '/');
+        web.Navigate($"https://floe.plugin/{entry}");
+    }
+
+    /// <summary>Ends the host: its window goes at once, and the dock plays a built-in look from its next look at the visualizer on.</summary>
+    private void Fail(string why)
+    {
+        _failure ??= why;
+        _exit = true;
+        _wake.Set();
+        Log(new InvalidOperationException(why));
+    }
+
+    private void OnProcessFailed(CoreWebView2 web, CoreWebView2ProcessFailedKind kind)
+    {
+        Trace($"process failed {kind}");
+        switch (kind)
+        {
+            case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+            case CoreWebView2ProcessFailedKind.RenderProcessExited:
+                Fail($"WebView2 process failed: {kind}");
+                break;
+
+            case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+                // a busy PC does this too, and the page may come back
+                if (++_hangs >= MaxTroubles) Fail("the page hangs");
+                break;
+
+            case CoreWebView2ProcessFailedKind.GpuProcessExited:
+                // the browser starts a new GPU process by itself, but the page's WebGL context went with the old one
+                double now = _clock.Elapsed.TotalSeconds;
+                if (now - _gpuLostAt > 60) _gpuLosses = 0;
+                _gpuLostAt = now;
+                if (++_gpuLosses >= MaxTroubles) Fail("the GPU process keeps failing");
+                else Load(web);
+                break;
+
+            // the browser replaces its other processes without the page noticing
+        }
+    }
+
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
+        _hangs = 0;
         try
         {
             using var document = JsonDocument.Parse(args.WebMessageAsJson);
@@ -755,9 +828,8 @@ public sealed class WebVisualizerHost : IDisposable
 
                     break;
                 case "error":
-                    var message = root.TryGetProperty("message", out var m) ? m.GetString() : "plugin error";
-                    _failure = message ?? "plugin error";
-                    Log(new InvalidOperationException(_failure));
+                    var message = root.TryGetProperty("message", out var m) ? m.GetString() : null;
+                    Fail(message ?? "plugin error");
                     break;
             }
         }
@@ -769,6 +841,19 @@ public sealed class WebVisualizerHost : IDisposable
 
     private void Teardown()
     {
+        try
+        {
+            _audio?.Dispose();
+            _meter?.Dispose();
+        }
+        catch
+        {
+            // the sound device is already gone
+        }
+
+        _audio = null;
+        _meter = null;
+
         try
         {
             _web?.Stop();

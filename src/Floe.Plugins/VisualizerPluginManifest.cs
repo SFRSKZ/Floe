@@ -8,8 +8,11 @@ namespace Floe.Plugins;
 /// <summary>A short text in both of Floe's languages.</summary>
 public sealed class LocalizedText
 {
-    public string En { get; init; } = string.Empty;
-    public string Tr { get; init; } = string.Empty;
+    private readonly string _en = string.Empty, _tr = string.Empty;
+
+    // a language written as null is one the plugin does not have
+    public string En { get => _en; init => _en = value ?? string.Empty; }
+    public string Tr { get => _tr; init => _tr = value ?? string.Empty; }
 
     /// <summary>Picks the Turkish text when it exists and the UI is Turkish; English otherwise.</summary>
     public string For(string language) =>
@@ -158,10 +161,20 @@ public static class VisualizerPluginReader
         {
             return VisualizerPluginLoad.Failed($"manifest.json is not valid JSON: {ex.Message}");
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return VisualizerPluginLoad.Failed($"manifest.json could not be read: {ex.Message}");
+        }
 
         if (manifest is null)
         {
             return VisualizerPluginLoad.Failed("manifest.json is empty");
+        }
+
+        CheckNulls(manifest, problems);
+        if (problems.Count > 0)
+        {
+            return new VisualizerPluginLoad { Problems = problems };
         }
 
         if (manifest.SchemaVersion != 1)
@@ -235,6 +248,31 @@ public static class VisualizerPluginReader
                 Source = source,
             },
         };
+    }
+
+    /// <summary>A field left out keeps its default, but one written as null comes in as null, whatever its type says here.</summary>
+    private static void CheckNulls(VisualizerPluginManifest manifest, List<string> problems)
+    {
+        void Need(object? value, string field)
+        {
+            if (value is null) problems.Add($"{field} is null; leave it out or give it a value");
+        }
+
+        Need(manifest.ApiVersion, "apiVersion");
+        Need(manifest.Id, "id");
+        Need(manifest.Name, "name");
+        Need(manifest.Entry, "entry");
+        Need(manifest.Capabilities, "capabilities");
+        Need(manifest.Audio, "audio");
+        Need(manifest.Render, "render");
+        Need(manifest.Options, "options");
+        foreach (var option in manifest.Options ?? [])
+        {
+            Need(option, "an option");
+            if (option is null) continue;
+            Need(option.Id, "an option's id");
+            Need(option.Values, $"option '{option.Id}' values");
+        }
     }
 
     private static void CheckAudio(AudioContract audio, List<string> problems)

@@ -112,6 +112,50 @@ public sealed class VisualizerPluginTests : IDisposable
         Assert.Contains(load.Problems, p => p.Contains("does not exist", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("\"id\": null", "id")]
+    [InlineData("\"name\": null", "name")]
+    [InlineData("\"apiVersion\": null", "apiVersion")]
+    [InlineData("\"entry\": null", "entry")]
+    [InlineData("\"audio\": null", "audio")]
+    [InlineData("\"render\": null", "render")]
+    [InlineData("\"capabilities\": null", "capabilities")]
+    [InlineData("\"options\": null", "options")]
+    [InlineData("\"options\": [null]", "option")]
+    [InlineData("\"options\": [{ \"id\": null, \"type\": \"bool\" }]", "option")]
+    [InlineData("\"options\": [{ \"id\": \"mode\", \"type\": \"enum\", \"values\": null }]", "option")]
+    public void A_field_written_as_null_is_rejected_by_name(string field, string named)
+    {
+        // the later of two same-named fields counts
+        var load = VisualizerPluginReader.Load(WritePlugin("floe.nulls", extra: field));
+
+        Assert.False(load.Ok);
+        Assert.Contains(load.Problems, p => p.Contains(named, StringComparison.Ordinal) && p.Contains("null", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_name_without_turkish_falls_back_to_english()
+    {
+        var load = VisualizerPluginReader.Load(WritePlugin("floe.english", extra: "\"name\": { \"en\": \"Tide\", \"tr\": null }"));
+
+        Assert.True(load.Ok, string.Join("; ", load.Problems));
+        Assert.Equal("Tide", load.Plugin!.DisplayName("tr"));
+    }
+
+    [Fact]
+    public void A_broken_plugin_leaves_the_others_in_the_catalog()
+    {
+        WritePlugin("floe.good");
+        WritePlugin("floe.nameless", extra: "\"name\": null");
+        var held = Path.Combine(WritePlugin("floe.held"), "manifest.json");
+        using var hold = new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var catalog = VisualizerPluginCatalog.Discover(new[] { _root });
+
+        Assert.Equal("floe.good", Assert.Single(catalog.Plugins).Id);
+        Assert.Equal(2, catalog.Rejected.Count);
+    }
+
     [Fact]
     public void The_catalog_prefers_the_user_folder_and_reports_the_rest()
     {

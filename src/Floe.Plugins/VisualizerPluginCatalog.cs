@@ -78,7 +78,17 @@ public sealed partial class VisualizerPluginCatalog
                     continue;
                 }
 
-                var load = VisualizerPluginReader.Load(folder, source: Path.GetFullPath(root));
+                VisualizerPluginLoad load;
+                try
+                {
+                    load = VisualizerPluginReader.Load(folder, source: Path.GetFullPath(root));
+                }
+                catch (Exception ex)
+                {
+                    // one folder nobody foresaw must not take the other plugins, and the settings window, with it
+                    load = VisualizerPluginLoad.Failed($"could not be read: {ex.Message}");
+                }
+
                 if (!load.Ok || load.Plugin is null)
                 {
                     catalog._rejected.Add(new PluginRejection(folder, load.Problems));
