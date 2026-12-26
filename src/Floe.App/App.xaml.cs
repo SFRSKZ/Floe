@@ -102,7 +102,7 @@ public partial class App : Application
 
         // Fatal exceptions on background threads cannot be handled; at least bring the
         // taskbar back before the process goes away.
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => TaskbarController.Show();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => GiveTaskbarBack();
 
         if (TryRunDiagnostic(e.Args))
         {
@@ -306,12 +306,9 @@ public partial class App : Application
             {
                 _taskbarTimer?.Stop();
                 Services.DockSettings.Changed -= OnDockSettingsChanged;
-                TaskbarController.Show();
+                GiveTaskbarBack();
             };
-            AppDomain.CurrentDomain.ProcessExit += (_, _) =>
-            {
-                TaskbarController.Show();
-            };
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => GiveTaskbarBack();
         }
 
         if (renderPath is null
@@ -404,6 +401,20 @@ public partial class App : Application
             _taskbarTimer?.Stop();
             if (restoreWhenVisible) TaskbarController.Show();
         }
+
+        // a dock that slides away reserves nothing: the hidden taskbar must not hold an empty band under the windows
+        _yieldTaskbarSpace = _hideTaskbar && (Services.DockSettings.AutoHide || _startupArgs.Contains("--autohide", StringComparer.OrdinalIgnoreCase));
+        TaskbarController.YieldSpace(_yieldTaskbarSpace, TaskbarNote);
+    }
+
+    private bool _yieldTaskbarSpace;
+
+    private static string TaskbarNote => Profiles.Shared("taskbar-yields.txt");
+
+    private static void GiveTaskbarBack()
+    {
+        TaskbarController.Show();
+        TaskbarController.YieldSpace(false, TaskbarNote);
     }
 
     private void EnforceTaskbarPreference(object? sender, EventArgs e)
@@ -412,6 +423,9 @@ public partial class App : Application
         {
             TaskbarController.Hide();
         }
+
+        // Explorer may have restarted, or the setting been changed in Windows
+        if (_yieldTaskbarSpace) TaskbarController.YieldSpace(true, TaskbarNote);
     }
 
     private static bool TryRenderSettings(string[] args)

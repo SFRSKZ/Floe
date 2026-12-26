@@ -31,6 +31,24 @@ public static class TaskbarController
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr hWnd);
 
+    private const uint AbmGetState = 4;
+    private const uint AbmSetState = 10;
+    private const int AbsAutoHide = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public int Size;
+        public IntPtr Window;
+        public uint CallbackMessage;
+        public uint Edge;
+        public ScreenInput.Rect Rect;
+        public IntPtr Param;
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern IntPtr SHAppBarMessage(uint message, ref AppBarData data);
+
     private static IntPtr[] TaskbarWindows()
     {
         var stale = _cached.Length == 0 || Environment.TickCount64 - _cachedAt > RescanMs;
@@ -82,6 +100,41 @@ public static class TaskbarController
         foreach (var taskbar in TaskbarWindows())
         {
             ShowWindow(taskbar, SwShow);
+        }
+    }
+
+    /// <summary>
+    /// A taskbar hidden by <see cref="Hide"/> keeps its strip of the work area, and maximized windows stop above an
+    /// empty band. Switched to hiding itself, the shell gives that strip to the windows. The switch is Windows' own
+    /// setting, so <paramref name="note"/> (a file) remembers that it was made here: only then is it taken back, also by
+    /// the next start after a run that was killed.
+    /// </summary>
+    public static void YieldSpace(bool yield, string note)
+    {
+        try
+        {
+            var taskbar = FindWindow(PrimaryClass, null);
+            if (taskbar == IntPtr.Zero) return;
+            var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = taskbar };
+            var state = (int)SHAppBarMessage(AbmGetState, ref data);
+            if (yield)
+            {
+                if ((state & AbsAutoHide) != 0) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(note)!);
+                File.WriteAllText(note, "The dock switched the Windows taskbar to hiding itself; it switches it back when it leaves.");
+                data.Param = state | AbsAutoHide;
+                SHAppBarMessage(AbmSetState, ref data);
+            }
+            else if (File.Exists(note))
+            {
+                data.Param = state & ~AbsAutoHide;
+                SHAppBarMessage(AbmSetState, ref data);
+                File.Delete(note);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // without the note the switch could not be taken back: it is not made
         }
     }
 

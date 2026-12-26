@@ -199,11 +199,14 @@ public partial class DockWindow
             return;
         }
 
-        // the root scales about its foot, which lies this far past the screen's edge (EdgeOffset)
-        var sunk = DockSettings.Edge == Floe.Core.Models.DockEdge.Bottom ? Sink + DockDrop - BottomMargin : (ShadowRoom * CompactScale) - BottomMargin;
-        var (share, scene) = Floe.Core.Services.StripShrink.Of(_dockScale, _targetDockScale, FullScale, ShadowRoom + RestBarHeight, sunk);
+        var (share, scene) = Floe.Core.Services.StripShrink.Of(_dockScale, _targetDockScale, FullScale, ShadowRoom + RestBarHeight, DockSunk);
         visualizer.SetShrink(share, scene);
     }
+
+    // the root scales about its foot, which lies this far past the screen's edge (EdgeOffset)
+    private static double DockSunk => DockSettings.Edge == Floe.Core.Models.DockEdge.Bottom
+        ? Sink + DockDrop - BottomMargin
+        : (ShadowRoom * CompactScale) - BottomMargin;
 
     // the GPU looks' dock span as it was last handed over, in the strip's DIPs; empty until one is handed over,
     // so the first frame after the taskbar goes off is not taken for the span it left behind

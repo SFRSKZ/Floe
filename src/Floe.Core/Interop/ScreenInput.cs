@@ -46,6 +46,9 @@ public static class ScreenInput
     private static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
 
     [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
@@ -246,13 +249,22 @@ public static class ScreenInput
             return false;
         }
 
+        return FillsScreen(rect, info.Monitor, IsZoomed(foreground)) && !IsShellOverlay(foreground);
+    }
+
+    /// <summary>
+    /// Whether a window at <paramref name="rect"/> is a full-screen one. Where no bar takes room a merely maximized
+    /// window covers the monitor too, but it hangs its frame over all four edges; a full-screen one ends on them.
+    /// </summary>
+    public static bool FillsScreen(Rect rect, Rect area, bool maximized)
+    {
         const int tolerance = 2;
-        var area = info.Monitor;
+        if (maximized && rect.Left < area.Left - tolerance && rect.Top < area.Top - tolerance
+            && rect.Right > area.Right + tolerance && rect.Bottom > area.Bottom + tolerance) return false;
         return rect.Left <= area.Left + tolerance
             && rect.Top <= area.Top + tolerance
             && rect.Right >= area.Right - tolerance
-            && rect.Bottom >= area.Bottom - tolerance
-            && !IsShellOverlay(foreground);
+            && rect.Bottom >= area.Bottom - tolerance;
     }
 
     // Windows' own see-through overlays span the whole monitor while a flyout or the snipping frame is up; they are

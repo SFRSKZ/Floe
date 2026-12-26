@@ -419,7 +419,13 @@ public partial class DockWindow
         // reserve up to the capsule's top as it rests: full size when the dock does not shrink, so maximized
         // windows end above it instead of under it
         var restTop = ((ShadowRoom + RestBarHeight) * CompactScale) + BottomMargin - Sink + 4 - DockDrop;
-        var height = (int)Math.Round((TaskbarOn ? TaskbarHeight : Math.Max((RestBarHeight + BottomMargin) * FullScale, restTop)) * DockScale);
+        // a dock that shrinks lets the windows come down to its small size, the visualizer strip having gone down with
+        // it. Under the pointer both grow over the windows' foot: giving way each time would lay out every maximized
+        // window anew at each pass of the pointer.
+        var reserved = GlassSettings.Shrink
+            ? ((ShadowRoom + RestBarHeight) * CompactScale) - DockSunk + 4
+            : Math.Max((RestBarHeight + BottomMargin) * FullScale, restTop);
+        var height = (int)Math.Round((TaskbarOn ? TaskbarHeight : reserved) * DockScale);
         _appBar.SetPosition(_monitorInfo.Monitor, height, DockSettings.Edge, TaskbarGone);
         if (IsLoaded)
         {

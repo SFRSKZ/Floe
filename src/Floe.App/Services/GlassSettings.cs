@@ -524,6 +524,7 @@ public static class GlassSettings
             if (lookArg is not null && Enum.TryParse<VisualizerStyle>(lookArg[7..], true, out var previewLook)) VisualizerLook = previewLook;
             // with --look: the strip shows even where the settings keep it off
             if (args.Contains("--viz", StringComparer.OrdinalIgnoreCase)) Visualizer = true;
+            if (args.Contains("--shrink", StringComparer.OrdinalIgnoreCase)) Shrink = true;
             if (args.Contains("--filmgrain", StringComparer.OrdinalIgnoreCase)) FilmGrain = true;
             if (args.Contains("--english", StringComparer.OrdinalIgnoreCase)) Language = AppLanguage.English;
             if (args.Contains("--negative", StringComparer.OrdinalIgnoreCase)) GlyphNegative = true;
