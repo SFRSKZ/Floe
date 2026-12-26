@@ -88,10 +88,11 @@ Every option is a picture of what it does. Type to find one, or pick a scene and
 
 ## Using it
 
-- **Left-click the leading button** to open the Windows Start menu; **right-click it** to show the desktop
-- **Right-click the clock** to open Settings
+- **Click the first button** to open the Windows Start menu, and **the last one** to show the desktop
+- **Right-click the gear** to open Floe One's settings; a left click opens the Windows quick settings
+- **Right-click the clock** for the Windows calendar and notifications; **scroll on it** to change the volume
 - **Right-click an icon** for its menu, where you can pin it or change its icon
-- **Right-click the dock** for quick actions such as Show Desktop, Task Manager and Quit
+- **Right-click the dock** for Show desktop, Veil mode, Task Manager, starting with Windows and Quit
 - **Ctrl+Alt+V** toggles veil mode
 
 ## Visualizer plugins
@@ -104,7 +105,7 @@ ships in `plugins/tidepool`.
 - Design notes and the WebGL2 host: [docs/visualizer-plugins.md](docs/visualizer-plugins.md)
 
 Drop a plugin folder into `%LOCALAPPDATA%\FloeOne\plugins` (or `plugins` next to `FloeOne.exe`), then pick it
-under **Settings → Glass → WebGL (plugin)**.
+under **Settings → Music → WebGL (plugin)**.
 
 ## Build from source
 
