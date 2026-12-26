@@ -13,21 +13,24 @@ internal sealed class PreciseTimer : IDisposable
 {
     private readonly Dispatcher _dispatcher;
     private readonly Action _tick;
+    private readonly DispatcherPriority _priority;
     private readonly TimerHandle _handle;
     private readonly RegisteredWaitHandle _wait;
     private int _pending;
     private volatile bool _stopped;
 
-    private PreciseTimer(Dispatcher dispatcher, Action tick, TimerHandle handle)
+    private PreciseTimer(Dispatcher dispatcher, Action tick, DispatcherPriority priority, TimerHandle handle)
     {
         _dispatcher = dispatcher;
         _tick = tick;
+        _priority = priority;
         _handle = handle;
         _wait = ThreadPool.RegisterWaitForSingleObject(handle, (_, _) => Post(), null, Timeout.Infinite, false);
     }
 
     /// <summary>Null when the system has no high-resolution timers (before Windows 10 1803).</summary>
-    public static PreciseTimer? Start(Dispatcher dispatcher, double perSecond, Action tick)
+    /// <remarks>Below <see cref="DispatcherPriority.Input"/> a tick waits for as long as messages stream in, as they do while a mouse moves.</remarks>
+    public static PreciseTimer? Start(Dispatcher dispatcher, double perSecond, Action tick, DispatcherPriority priority = DispatcherPriority.Background)
     {
         var raw = CreateWaitableTimerExW(IntPtr.Zero, null, HighResolution, AllAccess);
         if (raw == IntPtr.Zero) return null;
@@ -40,13 +43,13 @@ internal sealed class PreciseTimer : IDisposable
             return null;
         }
 
-        return new PreciseTimer(dispatcher, tick, handle);
+        return new PreciseTimer(dispatcher, tick, priority, handle);
     }
 
     private void Post()
     {
         if (_stopped || Interlocked.Exchange(ref _pending, 1) == 1) return;
-        _dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        _dispatcher.BeginInvoke(_priority, () =>
         {
             Volatile.Write(ref _pending, 0);
             if (!_stopped) _tick();

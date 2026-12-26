@@ -36,8 +36,11 @@ public partial class DockWindow
         }
         if (!_renderingHooked)
         {
-            CompositionTarget.Rendering += OnRendering;
+            _onBeat = MovesOnBeat;
+            if (_onBeat) Effects.Visualizer.DecorBeat.FastBeat += OnBeat;
+            else CompositionTarget.Rendering += OnRendering;
             _renderingHooked = true;
+            Effects.Visualizer.VisualizerPacing.DockOnBeat = _onBeat;
             Effects.Visualizer.VisualizerPacing.DockAnimating = true;
             _lastTick = Stopwatch.GetTimestamp();
             // the gap up to this first frame is idle time, not a late frame
@@ -47,8 +50,25 @@ public partial class DockWindow
         }
     }
 
+    /// <summary>
+    /// Whether the dock moves on the shared beat rather than on WPF's frames. After a frame that was done early WPF waits
+    /// for the next one with a timer of 10 to 20 ms; counting those out to 60 a second on a fast monitor, every eighth
+    /// frame under a moving pointer came 30 ms after the last. A monitor near the cap, and the quality mode, take every frame.
+    /// </summary>
+    private static bool MovesOnBeat => Performance.DockFrameCap > 0 && Performance.RefreshRate >= 1.8 * Performance.DockFrameCap;
+
+    private bool _onBeat;
+
+    private void OnBeat() => OnRendering(null, EventArgs.Empty);
+
     private void OnPerformanceChanged()
     {
+        if (_renderingHooked && _onBeat != MovesOnBeat)
+        {
+            StopAnimation();
+            EnsureAnimation();
+        }
+
         // the cap may have come or gone: restart the frame counter and skip the gap across the change
         _renderDrawn = false;
         _renderStamp = double.NaN;
@@ -125,7 +145,8 @@ public partial class DockWindow
     {
         if (_renderingHooked)
         {
-            CompositionTarget.Rendering -= OnRendering;
+            if (_onBeat) Effects.Visualizer.DecorBeat.FastBeat -= OnBeat;
+            else CompositionTarget.Rendering -= OnRendering;
             _renderingHooked = false;
             Effects.Visualizer.VisualizerPacing.DockAnimating = _derezzRendering;
         }

@@ -122,7 +122,8 @@ internal static class DecorBeat
         if (rate > 0)
         {
             var dispatcher = Ui ?? Dispatcher.CurrentDispatcher;
-            _precise = PreciseTimer.Start(dispatcher, rate, Tick);
+            // the fast one carries what follows the pointer, and a moving mouse would hold a background tick up
+            _precise = PreciseTimer.Start(dispatcher, rate, Tick, _fast is not null ? DispatcherPriority.Render : DispatcherPriority.Background);
             if (_precise is null) _timer = new DispatcherTimer(TimeSpan.FromSeconds(1 / rate), DispatcherPriority.Background, (_, _) => Tick(), dispatcher);
         }
 

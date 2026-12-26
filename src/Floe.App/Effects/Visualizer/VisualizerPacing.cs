@@ -25,6 +25,20 @@ public static class VisualizerPacing
         }
     }
 
+    private static bool _dockOnBeat;
+
+    /// <summary>The dock moves on <see cref="DecorBeat.FastBeat"/> instead of WPF's own frames, and what moves along with it does too.</summary>
+    public static bool DockOnBeat
+    {
+        get => _dockOnBeat;
+        set
+        {
+            if (_dockOnBeat == value) return;
+            _dockOnBeat = value;
+            if (_dockAnimating) DockAnimatingChanged?.Invoke();
+        }
+    }
+
     /// <summary>The rendering time of the last frame the dock drew, in seconds: what else moves in its window moves on the same frames.</summary>
     public static double DockFrame { get; set; } = double.NegativeInfinity;
 

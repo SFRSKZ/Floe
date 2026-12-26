@@ -77,6 +77,7 @@ public sealed class PacedClock
         VisualizerPacing.DockAnimatingChanged -= Sync;
         Performance.Changed -= Sync;
         UseFrames(false);
+        UseDockBeat(false);
         UseTimer(false);
     }
 
@@ -106,7 +107,8 @@ public sealed class PacedClock
     private void Sync()
     {
         bool animate = VisualizerPacing.DockAnimating && Performance.AmbientMotion;
-        UseFrames(animate);
+        UseFrames(animate && !VisualizerPacing.DockOnBeat);
+        UseDockBeat(animate && VisualizerPacing.DockOnBeat);
         // an idle rate of 0 means no idle ticks at all: the content keeps its last frame.
         UseTimer(!animate && IdleRate > 0);
     }
@@ -128,6 +130,23 @@ public sealed class PacedClock
         }
 
         _frameHooked = on;
+    }
+
+    private void UseDockBeat(bool on)
+    {
+        if (on == _onDockBeat) return;
+        _onDockBeat = on;
+        if (on) DecorBeat.FastBeat += OnDockBeat;
+        else DecorBeat.FastBeat -= OnDockBeat;
+    }
+
+    private bool _onDockBeat;
+
+    private void OnDockBeat()
+    {
+        double now = _clock.Elapsed.TotalSeconds;
+        if (_everyFrameWhileDockAnimates) Tick(now);
+        else AmbientTick(now);
     }
 
     // the beat everything else in the dock's window moves on, so that window is drawn once for all of it
@@ -186,7 +205,8 @@ public sealed class PacedClock
     {
         double fps = IdleRate;
         // a fast pace is kept by its timer; a beat close behind a late one still counts, or every late one costs two
-        double gap = _onFastBeat || _onBeat ? .5 / fps : 1 / fps;
+        // the dock's beats come faster than most clocks need: they take every n-th
+        double gap = _onDockBeat ? (1 / fps) - (.5 / DecorBeat.FastFps) : _onFastBeat || _onBeat ? .5 / fps : 1 / fps;
         if (!_running || fps <= 0 || now - _lastVisualizerRepaint <= VisualizerQuietSeconds || now - _lastTick < gap)
         {
             return;
