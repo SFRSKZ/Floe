@@ -35,7 +35,7 @@ public partial class DockWindow
     private readonly Grid _start = new() { Width = StartWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _startGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
     private readonly CyberStartGlyph _cyberStart = new(StartGlyph);
-    private readonly Rectangle _startDivider = new() { Width = 1, Height = 34, RadiusX = 0.5, RadiusY = 0.5, IsHitTestVisible = false };
+    private readonly DockLine _startDivider = new() { Height = 34, IsHitTestVisible = false };
     private readonly ScaleTransform _startScale = new(1, 1);
 
     private void InitializeStartButton()
@@ -141,7 +141,6 @@ public partial class DockWindow
         var left = StartButtonLeft;
         Canvas.SetLeft(_start, left);
         Canvas.SetTop(_start, RestTop + ((RestBarHeight - StartWidth) / 2));
-        Canvas.SetLeft(_startDivider, left + StartWidth + (StartGap / 2));
-        Canvas.SetTop(_startDivider, RestTop + ((RestBarHeight - _startDivider.Height) / 2));
+        PlaceLine(_startDivider, left + StartWidth + (StartGap / 2), RestTop + ((RestBarHeight - _startDivider.Height) / 2));
     }
 }

@@ -143,7 +143,7 @@ public partial class DockWindow : Window
     private string _activeAppId = string.Empty;
     private int _activeIndex = -1;
     private int _separatorIndex = -1;
-    private readonly Rectangle _separator = new()
+    private readonly DockLine _separator = new()
     {
         Width = 2,
         Height = 26,
@@ -202,7 +202,7 @@ public partial class DockWindow : Window
     private readonly StackPanel _clock = new();
     private readonly TextBlock _clockTime = new();
     private readonly TextBlock _clockDate = new();
-    private readonly Rectangle _clockDivider = new();
+    private readonly DockLine _clockDivider = new();
     private readonly SolidColorBrush _lineBrush = new(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF));
     private PreviewWindow? _preview;
     private IconSlot? _previewSlot;
@@ -324,11 +324,11 @@ public partial class DockWindow : Window
         _clock.Cursor = Cursors.Hand;
         _clock.Background = Brushes.Transparent;
 
-        _clockDivider.Width = 1;
+        SizeLines();
+        _clockDivider.Width = LineWidth;
         _clockDivider.Height = 34;
         _clockDivider.Fill = _lineBrush;
-        _clockDivider.RadiusX = 0.5;
-        _clockDivider.RadiusY = 0.5;
+        _clockDivider.Radius = LineWidth / 2;
 
         _clockLayer.Children.Add(_clock);
         _clockLayer.Children.Add(_clockDivider);

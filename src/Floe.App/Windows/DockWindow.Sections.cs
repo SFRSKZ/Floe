@@ -52,13 +52,13 @@ public partial class DockWindow
     private readonly TextBlock _mediaArtist = new() { Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)), FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ScaleTransform _mediaProgress = new(0, 1);
     private readonly Image _playGlyph = new() { Width = 22, Height = 22, IsHitTestVisible = false };
-    private readonly Rectangle _mediaDivider = new() { Width = 1, Height = 34 };
+    private readonly DockLine _mediaDivider = new() { Height = 34 };
 
     private readonly StackPanel _weather = new() { Orientation = Orientation.Horizontal, Width = WeatherWidth, Height = 40 };
     private readonly Image _weatherIcon = new() { Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _weatherTemp = new() { Foreground = Brushes.White, FontSize = 17, FontWeight = FontWeights.SemiBold, Text = "–" };
     private readonly TextBlock _weatherPlace = new() { Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)), FontSize = 10, TextTrimming = TextTrimming.CharacterEllipsis, Width = 46 };
-    private readonly Rectangle _sectionDivider = new() { Width = 1, Height = 34 };
+    private readonly DockLine _sectionDivider = new() { Height = 34 };
 
     private readonly Grid _quickSettings = new() { Width = StartWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _settingsGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
@@ -66,7 +66,7 @@ public partial class DockWindow
 
     private const double DesktopWidth = 34;
     private const double DesktopGap = 10;
-    private readonly Rectangle _desktopDivider = new() { Width = 1, Height = 34 };
+    private readonly DockLine _desktopDivider = new() { Height = 34 };
     private readonly Grid _showDesktop = new() { Width = DesktopWidth, Height = StartWidth, Background = Brushes.Transparent, Cursor = Cursors.Hand };
     private readonly Image _desktopGlyph = new() { Width = StartGlyph, Height = StartGlyph, IsHitTestVisible = false };
     // the glass show-desktop button: the windows (above) slide down into the line (below) on hover; the host clips
@@ -116,9 +116,6 @@ public partial class DockWindow
     {
         foreach (var divider in new[] { _mediaDivider, _sectionDivider, _desktopDivider })
         {
-            divider.Width = 1;
-            divider.Height = 34;
-            divider.RadiusX = divider.RadiusY = 0.5;
             divider.Fill = _lineBrush;
             divider.IsHitTestVisible = false;
             _clockLayer.Children.Add(divider);
@@ -742,8 +739,7 @@ public partial class DockWindow
         _taskbarRightStart = x;
 
         _sectionsX = x + (ClockGap / 2);
-        Canvas.SetLeft(_sectionDivider, _sectionsX);
-        Canvas.SetTop(_sectionDivider, lineTop);
+        PlaceLine(_sectionDivider, _sectionsX, lineTop);
         x += ClockGap;
 
         // now playing grows from its centre; its content fades in once there is room for it
@@ -759,8 +755,7 @@ public partial class DockWindow
         _media.IsHitTestVisible = reveal > 0.9;
         _media.Visibility = reveal > 0.01 ? Visibility.Visible : Visibility.Collapsed;
         x += mediaSpan;
-        Canvas.SetLeft(_mediaDivider, x - (ClockGap / 2));
-        Canvas.SetTop(_mediaDivider, lineTop);
+        PlaceLine(_mediaDivider, x - (ClockGap / 2), lineTop);
         _mediaDivider.Opacity = Math.Clamp(reveal, 0, 1);
 
         _dropX = x - (mediaSpan / 2);
@@ -775,8 +770,7 @@ public partial class DockWindow
         x += TrayWidth;
 
         _clockX = x + (ClockGap / 2);
-        Canvas.SetLeft(_clockDivider, _clockX - ((_clockDivider.Width - 1) / 2));
-        Canvas.SetTop(_clockDivider, RestTop + ((RestBarHeight - _clockDivider.Height) / 2));
+        PlaceLine(_clockDivider, _clockX, RestTop + ((RestBarHeight - _clockDivider.Height) / 2));
         x += ClockGap;
         if (vertical)
         {
@@ -801,8 +795,7 @@ public partial class DockWindow
         Canvas.SetTop(_quickSettings, RestTop + ((RestBarHeight - StartWidth) / 2));
         x += StartWidth;
 
-        Canvas.SetLeft(_desktopDivider, x + (DesktopGap / 2) - ((_desktopDivider.Width - 1) / 2));
-        Canvas.SetTop(_desktopDivider, lineTop);
+        PlaceLine(_desktopDivider, x + (DesktopGap / 2), lineTop);
         x += DesktopGap;
         Canvas.SetLeft(_showDesktop, x);
         Canvas.SetTop(_showDesktop, RestTop + ((RestBarHeight - StartWidth) / 2));

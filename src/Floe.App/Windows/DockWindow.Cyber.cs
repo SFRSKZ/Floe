@@ -319,9 +319,10 @@ public partial class DockWindow
 
         // the clock's divider is a warning light on the HUD
         bool br = Floe.Core.Services.Product.Br;
-        _clockDivider.Width = barcode ? (br ? 2 : ClockLight) : 1;
+        SizeLines();
+        _clockDivider.Width = barcode ? (br ? 2 : ClockLight) : LineWidth;
         _clockDivider.Height = barcode ? (br ? 15 : ClockLight) : 34;
-        _clockDivider.RadiusX = _clockDivider.RadiusY = barcode ? 0 : .5;
+        _clockDivider.Radius = barcode ? 0 : LineWidth / 2;
         _clockDivider.Fill = barcode ? CyberFxLayer.Solid(look.Accent) : _lineBrush;
         _clockDivider.Opacity = 1;
         _grain.Visibility = cyber ? Visibility.Collapsed : Visibility.Visible;

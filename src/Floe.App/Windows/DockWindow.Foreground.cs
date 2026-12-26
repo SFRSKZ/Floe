@@ -106,7 +106,7 @@ public partial class DockWindow
         _ambientLevel += (cpu - _ambientLevel) * 0.35;
         var opacity = 0.5 + (0.5 * (_ambientLevel / 100.0));
 
-        // sub-2% moves are invisible on a 1 px line and would redraw it every tick
+        // sub-2% moves are invisible on so thin a line and would redraw it every tick
         if (Math.Abs(opacity - _separator.Opacity) > 0.02)
         {
             _separator.Opacity = opacity;

@@ -64,6 +64,27 @@ public partial class DockWindow
         _network.ToolTip = title + Environment.NewLine + detail;
     }
 
+    // every upright line on the dock is as thick as the network's cable
+    private static double LineWidth
+        => NetworkGlyph.CableWidth(Product.Br ? NetworkGlyphStyle.Br : GlassSettings.Cyber ? NetworkGlyphStyle.Cyber : NetworkGlyphStyle.Glass, NetworkHeight);
+
+    private void SizeLines()
+    {
+        foreach (var line in new[] { _startDivider, _separator, _sectionDivider, _mediaDivider, _desktopDivider })
+        {
+            line.Width = LineWidth;
+            line.Radius = GlassSettings.Cyber ? 0 : LineWidth / 2;
+            line.InvalidateVisual();
+        }
+    }
+
+    // a divider keeps the middle it had when it was one DIP wide
+    private static void PlaceLine(DockLine line, double x, double top)
+    {
+        Canvas.SetLeft(line, x - ((line.Width - 1) / 2));
+        Canvas.SetTop(line, top);
+    }
+
     private void PaintNetwork()
     {
         var look = CyberLook.Current;

@@ -22,7 +22,9 @@ public enum NetworkGlyphStyle
 /// </summary>
 public sealed class NetworkGlyph : FrameworkElement
 {
-    private const double BoardWidth = 80, Middle = 26;
+    private const double BoardWidth = 80, Middle = 26, Cable = 2.6, CyberCable = 3.6;
+    // what the faint strokes round the cable add to the thickness the eye sees
+    private const double Glow = 1.1;
     private static readonly double[] Heights = { 0, 3.5, 8, 11.5, 15 };
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -41,6 +43,9 @@ public sealed class NetworkGlyph : FrameworkElement
         Unloaded += (_, _) => UpdateMotion();
         IsVisibleChanged += (_, _) => UpdateMotion();
     }
+
+    /// <summary>How thick the cable of a line this long looks, its glow counted in: the dock's dividers are cut to it.</summary>
+    public static double CableWidth(NetworkGlyphStyle style, double length) => (style == NetworkGlyphStyle.Cyber ? CyberCable : Cable + Glow) * length / BoardWidth;
 
     /// <summary>Asked on every beat: false while the dock dozes.</summary>
     public Func<bool>? Awake { get; set; }
@@ -153,7 +158,7 @@ public sealed class NetworkGlyph : FrameworkElement
     private void DrawCable(DrawingContext dc, double t)
     {
         bool cyber = _style == NetworkGlyphStyle.Cyber;
-        double width = cyber ? 3.6 : 2.6;
+        double width = cyber ? CyberCable : Cable;
         if (!_state.Connected)
         {
             if (cyber)
@@ -217,7 +222,7 @@ public sealed class NetworkGlyph : FrameworkElement
         dc.PushTransform(new TranslateTransform(2.2, 2.6));
         dc.DrawGeometry(null, Pen(_alert, 2.6, flat: true), line);
         dc.Pop();
-        dc.DrawGeometry(null, Pen(_ink, 3.6, flat: true), line);
+        dc.DrawGeometry(null, Pen(_ink, CyberCable, flat: true), line);
     }
 
     // wide faint strokes stand in for a blur: an effect would be rendered again on every tick
