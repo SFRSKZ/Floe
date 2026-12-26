@@ -33,6 +33,18 @@ public sealed record VoiceSetting(string Label, params string[] Names)
     /// <summary>The switch hides something: "gizle" turns it on and "göster" off.</summary>
     public bool Hides { get; init; }
 
+    /// <summary>
+    /// The names are what the switch hides, not the hiding itself: "kapat" puts it away and "aç" brings it back, unless the
+    /// sentence speaks of the hiding ("görev çubuğunu gizlemeyi kapat").
+    /// </summary>
+    public bool NamesTheHidden { get; init; }
+
+    /// <summary>
+    /// Said in full, the name makes the sentence this setting's: another one has to be named beside it. Without that, a
+    /// colour the dock does not have went to the effects, which share the word "renk".
+    /// </summary>
+    public bool OwnsName { get; init; }
+
     public Action? Run { get; init; }
 
     /// <summary>Takes note of the value now and returns the way back to it.</summary>
@@ -66,21 +78,33 @@ public static partial class VoiceGrammar
         bool up = Any(Up()), down = Any(Down()), most = Any(Most()), least = Any(Least());
         var number = Number(text, out bool target);
 
-        var heard = new List<string>(words);
-        for (int i = 0; i + 1 < words.Count; i++) heard.Add(words[i] + words[i + 1]); // "black wall", "yıldıztozu"
+        var heard = Heard(words);
+        var all = settings.ToList();
+        var owner = all.Where(setting => setting.OwnsName).MaxBy(setting => Spoken(setting, words).Count);
+        var owned = owner is null ? [] : Spoken(owner, words);
 
         var found = new List<(double Score, VoiceMatch Match)>();
-        foreach (var setting in settings)
+        foreach (var setting in all)
         {
             double name = setting.Names.Select(phrase => Hear(phrase, heard)).DefaultIfEmpty(0).Max();
+            var own = Spoken(setting, words);
+            bool named = owned.All(own.Contains); // it is the owner, goes by the same name, or nobody owns one here
+            if (!named && !NamedBeside(setting, owned, words, heard)) continue;
+
+            // the owner's words are no choice of another setting ("görev" is no "kor"), and a choice heard only in the words
+            // that already say its own setting counts half: "dock ışığını kenar tüpü yap" is no "kenar ışığı"
+            var said = named ? heard : Heard(Without(words, owned));
+            var rest = own.Count == 0 ? said : Heard(Without(words, named ? own : [.. own, .. owned]));
+
             // aç and kapat say it outright; gizle and göster only when neither is there ("gizlemeyi kapat")
-            bool? on = close ? false : open ? true : hide ? setting.Hides : show ? !setting.Hides : null;
+            bool away = setting.NamesTheHidden && !hide;
+            bool? on = close ? away : open ? !away : hide ? setting.Hides : show ? !setting.Hides : null;
 
             if (name > 0 && setting.Run is { } run) found.Add((name * 2, new VoiceMatch(setting, setting.Label, run)));
 
             foreach (var choice in setting.Choices)
             {
-                double value = choice.Names.Select(phrase => Hear(phrase, heard)).DefaultIfEmpty(0).Max();
+                double value = choice.Names.Select(phrase => (Hear(phrase, said) + Hear(phrase, rest)) / 2).DefaultIfEmpty(0).Max();
                 if (choice.IsOff && name > 0 && close) value = Math.Max(value, 5);
                 if (value <= 0 || (setting.NeedsName && name <= 0) || (close && !choice.IsOff)) continue;
                 found.Add(((value * 2) + name, new VoiceMatch(setting, $"{setting.Label}: {choice.Label}", choice.Apply)));
@@ -112,9 +136,41 @@ public static partial class VoiceGrammar
         return new VoiceMatch(null, string.Join(" / ", top.Select(match => match.Setting!.Label).Distinct()), null);
     }
 
+    /// <summary>The words, and each two in a row as one: "black wall", "yıldıztozu".</summary>
+    private static List<string> Heard(List<string> words)
+    {
+        var heard = new List<string>(words);
+        for (int i = 0; i + 1 < words.Count; i++) heard.Add(words[i] + words[i + 1]);
+        return heard;
+    }
+
+    /// <summary>Where the sentence says the setting's name of two words or more, letter for letter; the longest such name, empty when there is none.</summary>
+    private static List<int> Spoken(VoiceSetting setting, List<string> words)
+    {
+        List<int> best = [];
+        int longest = 0;
+        foreach (var name in setting.Names.Select(Words).Where(name => name.Count > 1))
+        {
+            var at = name.Select(part => words.FindIndex(word => Starts(part, word))).ToList();
+            int length = name.Sum(part => part.Length);
+            if (at.Contains(-1) || length <= longest) continue;
+            (best, longest) = (at, length);
+        }
+
+        return best;
+    }
+
+    private static List<string> Without(List<string> words, List<int> spent) => words.Where((_, at) => !spent.Contains(at)).ToList();
+
+    /// <summary>Whether a name of the setting is heard in a word that is not one of the <paramref name="owned"/>.</summary>
+    private static bool NamedBeside(VoiceSetting setting, List<int> owned, List<string> words, List<string> heard)
+        => setting.Names.Any(phrase => Hear(phrase, heard) > 0
+            && Words(phrase).Any(part => Without(words, owned).Any(word => Alike(part, word) > 0)));
+
     /// <summary>How much of the sentence a phrase accounts for, in letters; 0 unless all of its words are there.</summary>
     private static double Hear(string phrase, List<string> heard)
     {
+        if (heard.Count == 0) return 0;
         var words = Words(phrase);
         double apart = 0;
         foreach (var word in words)
@@ -134,13 +190,13 @@ public static partial class VoiceGrammar
         return Math.Max(apart, heard.Max(token => Alike(joined, token)));
     }
 
+    // a short word inside a much longer one is another word ("sol" in "solungaç")
+    private static bool Starts(string word, string token)
+        => token.StartsWith(word, StringComparison.Ordinal) && (word.Length > 3 || token.Length - word.Length <= 3);
+
     private static double Alike(string word, string token)
     {
-        if (token.StartsWith(word, StringComparison.Ordinal))
-        {
-            // a short word inside a much longer one is another word ("sol" in "solungaç")
-            return word.Length > 3 || token.Length - word.Length <= 3 ? word.Length : 0;
-        }
+        if (token.StartsWith(word, StringComparison.Ordinal)) return Starts(word, token) ? word.Length : 0;
 
         int allowed = word.Length >= 8 ? 2 : word.Length >= 5 ? 1 : 0;
         if (allowed == 0) return 0;

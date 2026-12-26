@@ -80,7 +80,7 @@ public static class VoiceCatalog
             Toggle("İmleç uzaktayken küçül", () => GlassSettings.Shrink, GlassSettings.SetShrink, "imleç uzaktayken küçül", "küçülme"),
             Toggle("Dock'u otomatik gizle", () => DockSettings.AutoHide, DockSettings.SetAutoHide, "otomatik gizle") with { Hides = true },
             Toggle("Tam ekranda gizle", () => DockSettings.HideOnFullscreen, DockSettings.SetHideOnFullscreen, "tam ekran") with { Hides = true },
-            Toggle("Windows görev çubuğunu gizle", () => DockSettings.HideWindowsTaskbar, DockSettings.SetHideWindowsTaskbar, "görev çubuğu", "windows görev çubuğu") with { Hides = true },
+            Toggle("Windows görev çubuğunu gizle", () => DockSettings.HideWindowsTaskbar, DockSettings.SetHideWindowsTaskbar, "görev çubuğu", "windows görev çubuğu") with { Hides = true, NamesTheHidden = true },
             Toggle("AI mesajları", () => DockSettings.AiMessages, DockSettings.SetAiMessages, "ai mesajları", "yapay zeka mesajları", "mesajlar"),
             Toggle("Uyku efekti", () => AuraSettings.Derezz, AuraSettings.SetDerezz, "uyku efekti", "uyku", "uyuma"),
             Toggle("Tıklama efekti", () => AuraSettings.ClickEffect, AuraSettings.SetClickEffect, "tıklama efekti", "tıklama"),
@@ -109,7 +109,7 @@ public static class VoiceCatalog
         {
             list.Add(Pick("Görev çubuğu modu", () => DockSettings.Taskbar, DockSettings.SetTaskbar,
                 [(TaskbarLayout.Off, "Dock", ["dock"]), (TaskbarLayout.Strip, "Cam şerit", ["cam şerit", "şerit"]), (TaskbarLayout.Crown, "Taç", ["taç"])],
-                "görev çubuğu modu", "görev çubuğu") with { NeedsName = true });
+                "görev çubuğu modu", "görev çubuğu") with { NeedsName = true, OwnsName = true });
         }
 
         if (cyber)
@@ -212,6 +212,7 @@ public static class VoiceCatalog
         list.Add(new VoiceSetting("Dock rengi", "dock rengi")
         {
             NeedsName = true,
+            OwnsName = true,
             Snapshot = Back(() => GlassSettings.DockColor, GlassSettings.SetDockColor),
             Choices =
             [
@@ -261,7 +262,11 @@ public static class VoiceCatalog
         => new(label, names)
         {
             Snapshot = Back(get, set),
-            Choices = choices.Select(choice => new VoiceChoice(choice.Label, () => set(choice.Value), choice.Names) { IsOff = choice.Label is "Kapalı" or "Gizle" }).ToList(),
+            Choices = choices.Select(choice => new VoiceChoice(choice.Label, () => set(choice.Value), choice.Names)
+            {
+                // the taskbar mode's off is the plain dock
+                IsOff = choice.Label is "Kapalı" or "Gizle" || choice.Value is TaskbarLayout.Off,
+            }).ToList(),
         };
 
     private static Func<Action> Back<T>(Func<T> get, Action<T> set) => () =>
