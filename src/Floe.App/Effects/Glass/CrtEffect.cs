@@ -45,12 +45,11 @@ internal sealed class CrtEffect : ShaderEffect
 
     internal void Run(bool on)
     {
-        if (!on) { BeginAnimation(TimeProperty, null); _running = false; return; }
+        if (!on) { Visualizer.DecorBeat.End(this, TimeProperty); _running = false; return; }
         if (_running) return;
         _running = true;
-        var run = new DoubleAnimation(0, 3600, TimeSpan.FromSeconds(3600)) { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(run, 30);
-        BeginAnimation(TimeProperty, run);
+        // on the shared beat: a clock of its own drew the whole dock once more for every step, and never slowed down
+        Visualizer.DecorBeat.Loop(this, TimeProperty, new DoubleAnimation(0, 3600, TimeSpan.FromSeconds(3600)));
     }
 
     private static DependencyProperty Register<T>(string name, T value, int register) =>

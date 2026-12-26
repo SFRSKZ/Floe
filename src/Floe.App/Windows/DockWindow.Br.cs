@@ -24,7 +24,7 @@ public partial class DockWindow
     // film dust and scratches (scanned textures) over the slab, and the amber airbrush glow along its foot
     private readonly Path _brDust = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed, Opacity = 0.4 };
     private readonly Path _brScratch = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed, Opacity = 0.2 };
-    private readonly Rectangle _brGlow = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed, Height = 20, Opacity = 0.45 };
+    private readonly BrStrands _brGlow = new() { Visibility = Visibility.Collapsed, Height = 20, Opacity = 0.45 };
     private static DrawingBrush? _brScanBrush;
     private Floe.App.Effects.Glass.CrtEffect? _brCrt;
 
@@ -123,7 +123,7 @@ public partial class DockWindow
         {
             _brDust.Fill = BrTexture("BrDust.png", 640, 160, true);
             _brScratch.Fill = BrTexture("BrScratch.png", 800, 200, true);
-            _brGlow.Fill = BrTexture("BrGlow.png", 0, 0, false);
+            _brGlow.Load((BitmapSource)BrTexture("BrGlow.png", 0, 0, false).ImageSource);
         }
         catch
         {
@@ -137,50 +137,25 @@ public partial class DockWindow
         ShapeLayer.Children.Add(_brFoot);
         ShapeLayer.Children.Add(_brDots);
 
-        // the amber light along the foot swells and sinks in patches, drifting along the dock, instead of lying still
-        _brGlowTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(70) };
-        _brGlowTimer.Tick += (_, _) => WaveBrGlow();
-        _brGlowTimer.Start();
+        // the amber light along the foot swells and sinks in patches, drifting along the dock, instead of lying still;
+        // on the shared beat, so it is drawn along with the picture's scanlines and holds still when they do
+        _brGlow.IsVisibleChanged += (_, _) =>
+        {
+            Floe.App.Effects.Visualizer.DecorBeat.Beat -= WaveBrGlow;
+            if (_brGlow.IsVisible) Floe.App.Effects.Visualizer.DecorBeat.Beat += WaveBrGlow;
+        };
     }
 
-    private System.Windows.Threading.DispatcherTimer? _brGlowTimer;
     private readonly System.Diagnostics.Stopwatch _brGlowClock = System.Diagnostics.Stopwatch.StartNew();
+    private double _brGlowAt;
 
     private void WaveBrGlow()
     {
-        if (_brGlow.Visibility != Visibility.Visible || _brGlow.Width < 20) return;
-        double t = _brGlowClock.Elapsed.TotalSeconds;
-        double w = _brGlow.Width, h = _brGlow.Height;
-        // thin strands side by side, each with its own height, like the hologram visualizer's filaments: a patch of them climbs
-        // while the next sinks, and every strand also flickers on its own
-        const double pitch = 4, bar = 3;
-        var geometry = new StreamGeometry();
-        using (var context = geometry.Open())
-        {
-            int index = 0;
-            for (double x = 0; x < w; x += pitch, index++)
-            {
-                double own = (Math.Sin((t * (0.7 + (1.9 * Hash(index, 1)))) + (6.283 * Hash(index, 2))) + 1) / 2;
-                double patch = 0.5 + (0.5 * Math.Sin((0.55 * t) + (x / 95))) * 0.6 + (0.4 * Math.Sin((0.9 * t) - (x / 41) + 2)) * 0.5;
-                double level = Math.Clamp((0.10 + (0.55 * Math.Clamp(patch, 0, 1))) * (0.35 + (0.65 * own)) + (0.08 * Hash(index, 3)), 0.03, 1);
-                double top = h - (h * level);
-                context.BeginFigure(new Point(x, h), true, true);
-                context.LineTo(new Point(x, top), false, false);
-                context.LineTo(new Point(Math.Min(x + bar, w), top), false, false);
-                context.LineTo(new Point(Math.Min(x + bar, w), h), false, false);
-            }
-        }
-
-        geometry.Freeze();
-        _brGlow.Clip = geometry;
-    }
-
-    private static double Hash(int i, int seed)
-    {
-        uint v = ((uint)i * 374761393u) + ((uint)seed * 668265263u);
-        v = (v ^ (v >> 13)) * 1274126177u;
-        v ^= v >> 16;
-        return (v & 0xFFFFFF) / 16777215.0;
+        // some fifteen times a second is enough for strands that climb this slowly
+        double now = _brGlowClock.Elapsed.TotalSeconds;
+        if (now - _brGlowAt < .05 || Floe.App.Effects.Visualizer.DecorBeat.Paused) return;
+        _brGlowAt = now;
+        _brGlow.Draw(now);
     }
 
     // 1 px of pale light every 3 px: the faint lines of a screen, 3 % strong
@@ -234,7 +209,9 @@ public partial class DockWindow
         _brDots.Data = Geometry.Empty;
         Canvas.SetLeft(_brGlow, left);
         Canvas.SetTop(_brGlow, bottom - _brGlow.Height);
-        _brGlow.Width = right - left;
+        bool first = _brGlow.Span == 0;
+        _brGlow.Span = right - left;
+        if (first || (Performance.AmbientFps <= 0 && _brGlow.Short)) _brGlow.Draw(_brGlowClock.Elapsed.TotalSeconds);
         _brScan.Visibility = _brTop.Visibility = _brFoot.Visibility = _brDots.Visibility = Visibility.Visible;
         _brDust.Visibility = _brScratch.Visibility = _brGlow.Visibility = Visibility.Visible;
         return true;
